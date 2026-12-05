@@ -71,11 +71,40 @@ import app from './app';
 
 `@meghjs/core` ships a single CommonJS build. ESM projects can import it, but
 the CLI (`serve`, `build`, `start`) and the scaffold assume a CommonJS app:
-`"module": "CommonJS"` in `tsconfig.json` and no `"type": "module"` in
-`package.json`. If you add `"type": "module"`, Node loads the compiled
-CommonJS files as ES modules and stops with
+no `"type": "module"` in `package.json`. With the scaffold's
+`"module": "nodenext"`, TypeScript then compiles to CommonJS. If you add
+`"type": "module"`, TypeScript switches to ES modules and stops at the
+compile step: relative imports without a `.js` extension fail with
+`TS2307: Cannot find module`. In older projects with `"module": "CommonJS"`,
+Node instead loads the compiled CommonJS files as ES modules and stops with
 `ReferenceError: exports is not defined in ES module scope`. Remove it, or
 compile and run the app yourself as real ESM.
+
+### `megh build` fails after upgrading to TypeScript 6
+
+Projects created with Megh 0.8.0 or earlier fail to build on TypeScript 6 with:
+
+```text
+error TS5011: The common source directory of 'tsconfig.build.json' is './src'. The 'rootDir' setting must be explicitly set ...
+error TS5107: Option 'moduleResolution=node10' is deprecated and will stop functioning in TypeScript 7.0. ...
+```
+
+Angular 22 needs TypeScript 6, so this also shows up when you add an Angular
+frontend. Change these lines in `tsconfig.json`, which works on TypeScript 5.7
+and later as well:
+
+```json [tsconfig.json]
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "rootDir": "./src"
+  }
+}
+```
+
+Don't silence it with `"ignoreDeprecations": "6.0"`: TypeScript 5 rejects that
+value, and TypeScript 7 drops the old setting.
 
 ### `Cannot access 'User' before initialization` between models
 
