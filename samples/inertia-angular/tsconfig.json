@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "outDir": "./dist",
+    // TypeScript 6 (required by Angular 22) wants rootDir explicit and warns
+    // that node10 resolution is going away. Spike-only workaround: the CLI's
+    // project template needs the real fix.
+    "rootDir": "./src",
+    "ignoreDeprecations": "6.0",
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "sourceMap": true,
+    "strict": false
+  },
+  "include": ["megh-env.d.ts", "src/**/*"],
+  "exclude": ["node_modules", "dist", "frontend"]
+}
