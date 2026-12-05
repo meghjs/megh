@@ -1,19 +1,462 @@
-/* Megh brand: the logo's cloud blues. */
+/*
+ * Megh docs: futuristic theme.
+ *
+ * Follows the Megh UI kit "Neo" edition: deep navy space with a faint grid,
+ * glass panels, neon edges in the logo's cloud blues (#016AD3 → #3AB3F4)
+ * and the logo red (#E40205) as the hot accent. Buttons have 6px corners,
+ * not pills. Designed dark-first (config.mts sets appearance: 'dark'); the
+ * light theme is a frosted version of the same look.
+ */
+
+/* ---------- tokens ---------- */
 :root {
+  --megh-blue-900: #013f80;
+  --megh-blue-700: #016ad3;
+  --megh-blue-500: #0183ef;
+  --megh-blue-300: #3ab3f4;
+  --megh-cyan: #5fd4ff;
+  --megh-red: #e40205;
+  --megh-gradient: linear-gradient(135deg, #016ad3 0%, #0183ef 45%, #3ab3f4 100%);
+  --megh-grid: rgba(1, 106, 211, 0.06);
+  --megh-glow-1: rgba(58, 179, 244, 0.28);
+  --megh-glow-2: rgba(228, 2, 5, 0.06);
+  --megh-edge: rgba(1, 106, 211, 0.18);
+  --megh-edge-strong: rgba(1, 106, 211, 0.38);
+  --megh-glass: rgba(255, 255, 255, 0.66);
+  --megh-blur: blur(14px) saturate(140%);
+  --megh-shadow: 0 10px 30px -14px rgba(1, 63, 128, 0.35);
+  --megh-label: #5a708a;
+
+  /* Light code blocks: milky bluish white instead of the page's grey-blue. */
+  --vp-code-block-bg: #fbfdff;
+
+  --vp-font-family-base: 'Space Grotesk', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --vp-font-family-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
   --vp-c-brand-1: #016ad3;
   --vp-c-brand-2: #0183ef;
   --vp-c-brand-3: #0157ad;
-  --vp-c-brand-soft: rgba(1, 106, 211, 0.14);
+  --vp-c-brand-soft: rgba(1, 106, 211, 0.12);
+
+  --vp-c-bg: #eef4fa;
+  --vp-c-bg-alt: #e6eef7;
+  --vp-c-bg-elv: #ffffff;
+  --vp-c-bg-soft: rgba(1, 106, 211, 0.05);
+  --vp-c-divider: rgba(1, 106, 211, 0.14);
+  --vp-c-gutter: rgba(1, 106, 211, 0.1);
+
+  --vp-nav-bg-color: rgba(238, 244, 250, 0.72);
+  --vp-sidebar-bg-color: rgba(230, 238, 247, 0.6);
+  --vp-local-nav-bg-color: rgba(238, 244, 250, 0.8);
+
+  --vp-button-brand-border: rgba(58, 179, 244, 0.6);
+  --vp-button-brand-text: #fff;
+  --vp-button-brand-bg: var(--megh-blue-700);
+  --vp-button-brand-hover-border: var(--megh-cyan);
+  --vp-button-brand-hover-text: #fff;
+  --vp-button-brand-hover-bg: var(--megh-blue-500);
+  --vp-button-brand-active-bg: var(--megh-blue-700);
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(100deg, #013f80 0%, #016ad3 40%, #0183ef 70%, #3ab3f4 100%);
+  /* Light: daylight behind the cloud. A white glow, brighter than the page,
+     with only a faint sky blue at its edge. (A blue glow on a pale page is
+     darker than its surroundings, so it reads as a smudge, not light.) */
+  --vp-home-hero-image-background-image: radial-gradient(circle, #ffffff 0%, rgba(255, 255, 255, 0.9) 35%, rgba(190, 228, 251, 0.35) 58%, transparent 72%);
+  --vp-home-hero-image-filter: blur(48px);
+
+  --vp-custom-block-tip-bg: rgba(1, 131, 239, 0.07);
+  --vp-custom-block-tip-border: rgba(1, 131, 239, 0.35);
 }
 
 .dark {
-  --vp-c-brand-1: #3ab3f4;
-  --vp-c-brand-2: #0183ef;
-  --vp-c-brand-3: #016ad3;
-  --vp-c-brand-soft: rgba(58, 179, 244, 0.16);
+  --megh-grid: rgba(58, 179, 244, 0.06);
+  --megh-glow-1: rgba(1, 131, 239, 0.24);
+  --megh-glow-2: rgba(228, 2, 5, 0.09);
+  --megh-edge: rgba(58, 179, 244, 0.16);
+  --megh-edge-strong: rgba(95, 212, 255, 0.4);
+  --megh-glass: rgba(14, 26, 42, 0.6);
+  --megh-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.75);
+  --megh-label: #7f9bb5;
+
+  --vp-c-brand-1: #5fd4ff;
+  --vp-c-brand-2: #3ab3f4;
+  --vp-c-brand-3: #0183ef;
+  --vp-c-brand-soft: rgba(58, 179, 244, 0.14);
+
+  --vp-c-bg: #040a13;
+  --vp-c-bg-alt: #060e1a;
+  --vp-c-bg-elv: #0b1625;
+  --vp-c-bg-soft: rgba(58, 179, 244, 0.06);
+  --vp-c-divider: rgba(58, 179, 244, 0.14);
+  --vp-c-gutter: rgba(58, 179, 244, 0.08);
+  --vp-c-text-1: #e6f1fb;
+  --vp-c-text-2: #9db5cc;
+  --vp-c-text-3: #6c8aa6;
+
+  --vp-nav-bg-color: rgba(4, 10, 19, 0.7);
+  --vp-sidebar-bg-color: rgba(6, 14, 26, 0.55);
+  --vp-local-nav-bg-color: rgba(4, 10, 19, 0.8);
+  --vp-code-block-bg: #0c1828;
+
+  --vp-button-brand-bg: var(--megh-blue-700);
+  --vp-button-brand-hover-bg: var(--megh-blue-500);
+  --vp-button-alt-bg: rgba(58, 179, 244, 0.06);
+  --vp-button-alt-border: rgba(58, 179, 244, 0.3);
+  --vp-button-alt-text: #e6f1fb;
+  --vp-button-alt-hover-bg: rgba(58, 179, 244, 0.12);
+  --vp-button-alt-hover-border: var(--megh-cyan);
+  --vp-button-alt-hover-text: #fff;
+
+  --vp-home-hero-name-background: linear-gradient(100deg, #ffffff 0%, #5fd4ff 45%, #3ab3f4 75%, #0183ef 100%);
+  --vp-home-hero-image-background-image: radial-gradient(circle, rgba(58, 179, 244, 0.6) 0%, rgba(1, 106, 211, 0.3) 45%, transparent 70%);
+
+  --vp-custom-block-tip-bg: rgba(58, 179, 244, 0.07);
+  --vp-custom-block-tip-border: rgba(58, 179, 244, 0.35);
+  --vp-custom-block-tip-text: #c9e9fb;
 }
 
+/* ---------- page: space, grid, glow ---------- */
+body {
+  background:
+    radial-gradient(900px 600px at 10% -10%, var(--megh-glow-1), transparent 60%),
+    radial-gradient(700px 500px at 100% 110%, var(--megh-glow-2), transparent 60%),
+    linear-gradient(var(--megh-grid) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, var(--megh-grid) 1px, transparent 1px) 0 0 / 40px 40px,
+    var(--vp-c-bg);
+  background-attachment: fixed;
+}
+::selection { background: rgba(58, 179, 244, 0.35); }
+
+/* ---------- nav bar: glass with a light-beam edge ---------- */
 /* The logo is a wordmark, so give it room in the nav bar. */
 .VPNavBarTitle .logo {
   height: 36px;
+  filter: drop-shadow(0 0 10px rgba(58, 179, 244, 0.45));
+}
+/* One glass bar on every page. VitePress paints the bar in pieces: on doc
+   pages the logo area (over the sidebar) and the search/menu area each get
+   their own background, so two blurs over different backdrops meet in a
+   seam; on the home page the bar is transparent at the top. Paint the whole
+   bar once and leave the pieces clear. */
+.VPNavBar {
+  background-color: var(--vp-nav-bg-color) !important;
+  backdrop-filter: var(--megh-blur);
+  -webkit-backdrop-filter: var(--megh-blur);
+}
+.VPNavBar .title,
+.VPNavBar .content-body {
+  background-color: transparent !important;
+}
+.VPLocalNav {
+  backdrop-filter: var(--megh-blur);
+  -webkit-backdrop-filter: var(--megh-blur);
+}
+@media (min-width: 960px) {
+  /* The logo area's own bottom line, and the light beam starting only after
+     the sidebar, split the bar too: one line, full width. */
+  .VPNavBarTitle.has-sidebar .title { border-bottom-color: transparent !important; }
+  .VPNavBar.has-sidebar .divider { padding-left: 0 !important; }
+  /* Start the sidebar under the bar, not behind it, so its glass and right
+     border don't show through the logo area. Its "curtain" only covered
+     that strip, so it goes. Items still start at the same height. */
+  .VPSidebar {
+    top: calc(var(--vp-layout-top-height, 0px) + var(--vp-nav-height)) !important;
+    padding-top: 0 !important;
+  }
+  .VPSidebar .curtain { display: none; }
+}
+.VPNavBar .divider-line {
+  background: linear-gradient(90deg, transparent, var(--megh-blue-300) 30%, var(--megh-cyan) 50%, var(--megh-blue-300) 70%, transparent) !important;
+  opacity: 0.55;
+  box-shadow: 0 0 10px var(--megh-blue-300);
+}
+.VPNavBarMenuLink.active,
+.VPNavBarMenuGroup.active .text { text-shadow: 0 0 12px rgba(95, 212, 255, 0.5); }
+
+/* Search: 6px corners and a glow on focus. */
+.DocSearch-Button,
+.VPNavBarSearch .DocSearch-Button {
+  border-radius: 6px !important;
+  border: 1px solid var(--megh-edge) !important;
+  background: var(--vp-c-bg-soft) !important;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.DocSearch-Button:hover {
+  border-color: var(--megh-blue-300) !important;
+  box-shadow: 0 0 16px rgba(58, 179, 244, 0.3);
+}
+.DocSearch-Button-Key { font-family: var(--vp-font-family-mono); }
+
+/* ---------- scrollbars: thin, no track, a blue thumb ---------- */
+/* Without this the browser draws its thick grey scrollbar (color-scheme: dark),
+   which shows as a broken strip beside the glass sidebar. */
+:root { --megh-scroll-thumb: rgba(1, 106, 211, 0.35); }
+.dark { --megh-scroll-thumb: rgba(58, 179, 244, 0.35); }
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--megh-scroll-thumb) transparent;
+}
+
+/* ---------- sidebar: glass rail, neon active marker ---------- */
+.VPSidebar {
+  backdrop-filter: var(--megh-blur);
+  -webkit-backdrop-filter: var(--megh-blur);
+  border-right: 1px solid var(--vp-c-divider);
+  /* The sidebar's scrollbar shows only while the pointer is over it. */
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.2s;
+}
+.VPSidebar:hover { scrollbar-color: var(--megh-scroll-thumb) transparent; }
+.VPSidebarItem.level-0 > .item > .text,
+.VPSidebarItem.level-0 > .item > h2.text {
+  font-family: var(--vp-font-family-mono);
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--megh-label) !important;
+}
+.VPSidebarItem.level-0 > .item > .text::before { content: '▸ '; color: var(--megh-blue-300); }
+.VPSidebarItem .item { border-radius: 6px; }
+.VPSidebarItem.is-active > .item > .link > .text {
+  color: var(--vp-c-brand-1) !important;
+  text-shadow: 0 0 10px rgba(95, 212, 255, 0.45);
+}
+.VPSidebarItem.is-active > .item > .indicator {
+  background: var(--megh-cyan) !important;
+  box-shadow: 0 0 8px var(--megh-cyan), 0 0 18px var(--megh-blue-500);
+}
+
+/* ---------- buttons: 6px corners, gradient, glow, light sweep ---------- */
+.VPButton {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 6px !important;
+  font-weight: 500 !important;
+  transition: box-shadow 0.2s, border-color 0.2s, filter 0.2s, background 0.2s !important;
+}
+.VPButton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.6s ease;
+}
+.VPButton:hover::after { transform: translateX(120%); }
+.VPButton.brand {
+  background: var(--megh-gradient) !important;
+  box-shadow: 0 0 0 1px rgba(1, 106, 211, 0.4), 0 8px 24px -8px rgba(1, 131, 239, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.VPButton.brand:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 0 0 1px rgba(95, 212, 255, 0.6), 0 0 22px rgba(58, 179, 244, 0.6), 0 0 48px rgba(1, 131, 239, 0.35);
+}
+.VPButton.alt { backdrop-filter: blur(6px); }
+.VPButton.alt:hover { box-shadow: 0 0 16px rgba(58, 179, 244, 0.3); }
+
+/* ---------- home: hero ---------- */
+.VPHero .name,
+.VPHero .name .clip {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.dark .VPHero .name .clip { filter: drop-shadow(0 0 22px rgba(95, 212, 255, 0.4)); }
+.VPHero .text { letter-spacing: -0.02em; }
+.VPHero .tagline { color: var(--vp-c-text-2); }
+.VPHero .image-src { filter: drop-shadow(0 0 24px rgba(58, 179, 244, 0.5)); }
+/* Light: no blue halo around the logo (it softens the cloud's edges); a
+   white rim and a faint shadow below instead, so the edges stay crisp. */
+html:not(.dark) .VPHero .image-src {
+  filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.95)) drop-shadow(0 10px 18px rgba(1, 63, 128, 0.12));
+}
+
+/* ---------- home: feature cards, glass with a gradient edge ---------- */
+.VPFeature {
+  position: relative;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--megh-glass) !important;
+  box-shadow: var(--megh-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: var(--megh-blur);
+  -webkit-backdrop-filter: var(--megh-blur);
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s !important;
+}
+.VPFeature::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(95, 212, 255, 0.6), rgba(1, 106, 211, 0.15) 40%, rgba(255, 255, 255, 0.04) 60%, rgba(58, 179, 244, 0.4));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.VPFeature::after {
+  content: '';
+  position: absolute;
+  right: -50px;
+  top: -50px;
+  width: 140px;
+  height: 140px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(58, 179, 244, 0.22), transparent 70%);
+  pointer-events: none;
+}
+.VPFeature:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--megh-shadow), 0 0 0 1px rgba(95, 212, 255, 0.4), 0 0 32px rgba(58, 179, 244, 0.25);
+}
+.VPFeature .title { letter-spacing: -0.01em; }
+.VPFeature .link-text-value { font-family: var(--vp-font-family-mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* ---------- doc content ---------- */
+.vp-doc h1 { letter-spacing: -0.02em; }
+.vp-doc h2 {
+  border-top: 0;
+  position: relative;
+  letter-spacing: -0.01em;
+}
+.vp-doc h2::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -24px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--megh-blue-300), transparent 70%);
+  box-shadow: 0 0 8px rgba(58, 179, 244, 0.45);
+}
+.vp-doc a { text-underline-offset: 3px; transition: color 0.15s, text-shadow 0.15s; }
+.dark .vp-doc a:hover { text-shadow: 0 0 10px rgba(95, 212, 255, 0.5); }
+.vp-doc :not(pre) > code {
+  border: 1px solid var(--megh-edge);
+  border-radius: 4px;
+}
+
+/* Code blocks: dark glass panel with a thin neon edge. */
+.vp-doc div[class*='language-'],
+.vp-code-group .tabs {
+  border: 1px solid var(--megh-edge);
+}
+.vp-doc div[class*='language-'] {
+  border-radius: 10px !important;
+  box-shadow: var(--megh-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.vp-code-group .tabs {
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: var(--vp-code-block-bg) !important;
+}
+.vp-code-group .tabs + .blocks div[class*='language-'] { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+/* Light: a milky white slice, a touch of blue towards the bottom, a soft
+   blue shadow and a bright top edge. */
+html:not(.dark) .vp-doc div[class*='language-'] {
+  background: linear-gradient(180deg, #fbfdff 0%, #f1f6fd 100%) !important;
+  border-color: rgba(1, 106, 211, 0.12);
+  box-shadow: 0 12px 28px -18px rgba(1, 63, 128, 0.3), 0 1px 3px rgba(1, 63, 128, 0.06), inset 0 1px 0 #ffffff;
+}
+html:not(.dark) .vp-code-group .tabs { border-color: rgba(1, 106, 211, 0.12); }
+/* Dark: a deep navy glass slice, a little darker towards the bottom, with a
+   faint cyan light along the top edge and a deep shadow under it. */
+.dark .vp-doc div[class*='language-'] {
+  background: linear-gradient(180deg, #0c1828 0%, #08111d 100%) !important;
+  border-color: rgba(58, 179, 244, 0.2);
+  box-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.85), 0 0 24px -12px rgba(58, 179, 244, 0.25), inset 0 1px 0 rgba(95, 212, 255, 0.14);
+}
+.dark .vp-code-group .tabs { border-color: rgba(58, 179, 244, 0.2); }
+.vp-code-group .tabs label { font-family: var(--vp-font-family-mono); font-size: 12px; }
+.vp-code-group .tabs input:checked + label::after {
+  background-color: var(--megh-cyan) !important;
+  box-shadow: 0 0 10px var(--megh-cyan);
+}
+.vp-doc [class*='language-'] > span.lang { font-family: var(--vp-font-family-mono); }
+.vp-doc [class*='language-'] > button.copy { border-radius: 6px; }
+
+/* Tip / info / warning / danger: tinted glass with a glowing left edge. */
+.custom-block {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px !important;
+  backdrop-filter: blur(6px);
+}
+.custom-block::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: currentColor;
+  opacity: 0.85;
+}
+.custom-block.tip::before { background: var(--megh-blue-300); box-shadow: 0 0 12px var(--megh-blue-300); }
+.custom-block.info::before { background: var(--vp-c-text-3); }
+.custom-block.warning::before { background: var(--vp-c-warning-1); box-shadow: 0 0 12px var(--vp-c-warning-1); }
+.custom-block.danger::before { background: var(--megh-red); box-shadow: 0 0 12px var(--megh-red); }
+.custom-block .custom-block-title {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Tables: mono uppercase headers, hover highlight. */
+.vp-doc table { border-radius: 10px; overflow: hidden; border: 1px solid var(--vp-c-divider); }
+.vp-doc th {
+  font-family: var(--vp-font-family-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--megh-label);
+}
+.vp-doc tr { transition: background 0.15s; }
+.vp-doc tbody tr:hover { background: var(--vp-c-brand-soft); }
+
+/* ---------- outline (right aside) ---------- */
+.VPDocAsideOutline .outline-title {
+  font-family: var(--vp-font-family-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--megh-label);
+}
+.VPDocAsideOutline .outline-marker {
+  background-color: var(--megh-cyan) !important;
+  box-shadow: 0 0 8px var(--megh-cyan);
+}
+.VPDocAsideOutline .outline-link.active { text-shadow: 0 0 10px rgba(95, 212, 255, 0.4); }
+
+/* ---------- prev / next pager ---------- */
+.VPDocFooter .pager-link {
+  border-radius: 10px !important;
+  border-color: var(--megh-edge) !important;
+  background: var(--megh-glass);
+  backdrop-filter: blur(6px);
+  transition: border-color 0.2s, box-shadow 0.2s !important;
+}
+.VPDocFooter .pager-link:hover {
+  border-color: var(--megh-blue-300) !important;
+  box-shadow: 0 0 22px rgba(58, 179, 244, 0.25);
+}
+.VPDocFooter .pager-link .desc {
+  font-family: var(--vp-font-family-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+
+/* ---------- motion preference ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .VPButton::after,
+  .VPFeature { transition: none !important; }
+  .VPFeature:hover { transform: none; }
 }
