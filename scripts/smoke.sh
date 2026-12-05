@@ -69,6 +69,19 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
+# npm 10 (Node 22's default) crashes resolving Vitest 4.1's optional peers
+# ("Cannot read properties of null (reading 'edgesOut')"), so a fresh
+# `megh new` app can't install with it. Until that is fixed upstream, run the
+# smoke installs with npm 11 when the system npm is older. Tracked in
+# https://github.com/meghjs/megh/issues/206.
+if [ "$(npm --version | cut -d. -f1)" -lt 11 ]; then
+  echo "smoke: npm $(npm --version) is older than 11; using npm 11 for the installs"
+  (cd "$WORK" && command npm install --silent --no-audit --no-fund --prefix "$WORK/npm11" npm@11 >/dev/null) ||
+    fail "could not install npm 11"
+  NPM11="$WORK/npm11/node_modules/.bin/npm"
+  npm() { "$NPM11" "$@"; }
+fi
+
 # ── 1. Pack ──────────────────────────────────────────────────────────────────
 step "Packing @meghjs/core and @meghjs/cli"
 for pkg in core cli; do
