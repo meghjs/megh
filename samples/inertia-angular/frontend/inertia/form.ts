@@ -5,7 +5,7 @@ type FormErrors<T> = Partial<Record<keyof T & string, string>>;
 
 /**
  * A signal-based form, the Angular counterpart of useForm() in the official
- * adapters. The spike covers data, errors, processing, submit and reset;
+ * adapters. It covers data, errors, processing, submit and reset;
  * the official ones also do remember, precognition and progress.
  */
 export class InertiaForm<T extends Record<string, unknown>> {

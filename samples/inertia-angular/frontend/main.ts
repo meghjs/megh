@@ -1,5 +1,6 @@
 import type { Type } from '@angular/core';
 import { createInertiaApp } from './inertia';
+import './css/megh-ui-future.css';
 import './css/app.css';
 
 createInertiaApp({

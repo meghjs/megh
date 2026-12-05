@@ -2,7 +2,7 @@
   "name": "inertia-angular",
   "version": "0.0.1",
   "private": true,
-  "description": "Megh + Inertia.js + Angular: a server-driven single-page app (spike)",
+  "description": "Megh + Inertia.js + Angular: a server-driven single-page app",
   "main": "dist/serve.js",
   "scripts": {
     "build:frontend": "vite build",

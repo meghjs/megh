@@ -1,9 +1,10 @@
-# inertia-angular (spike)
+# inertia-angular
 
 The [inertia-vue](../inertia-vue) contacts app with Angular pages. The server
-(`src/`, `views/`, `test/`) is the same; only `frontend/` changes. It is a
-spike: it checks whether Angular can be a fourth Inertia framework in Megh,
-next to Vue, React and Svelte.
+(`src/`, `test/`) is the same; only `frontend/` and the root view change.
+Angular is a fourth Inertia framework in Megh, next to Vue, React and Svelte.
+The pages use the Megh UI kit (`frontend/css/megh-ui-future.css`), dark by
+default, with a theme toggle in the header.
 
 - Angular 22 (target: 21 and later), zoneless, standalone components, signals
 - Compiled by [`@analogjs/vite-plugin-angular`](https://analogjs.org) 3, which
@@ -36,10 +37,10 @@ like the Inertia component (`Contacts/Index` → `pages/Contacts/Index.ts`).
 Shared props that a page does not declare (`errors`, `flash`, `appName`) are
 read with `usePage()`, because setting an undeclared input is an Angular error.
 
-Not done in the spike: persistent layouts, `<Head>`, remember, precognition,
+Not in the adapter yet: persistent layouts, `<Head>`, remember, precognition,
 prefetch, deferred props helpers, SSR.
 
-## What the spike found
+## Known issues and notes
 
 Checked in Chromium, both on the production build and under `megh serve`:
 first visit, client-side navigation without reloads, shared props, partial

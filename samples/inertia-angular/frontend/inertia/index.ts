@@ -1,5 +1,5 @@
-// The Angular adapter for Inertia.js. Kept in the sample for the spike;
-// it would move to its own package if the spike holds up.
+// The Angular adapter for Inertia.js, kept in the sample for now. It would
+// move to its own package once Megh supports Angular in `megh add inertia`.
 export { router } from '@inertiajs/core';
 export { InertiaApp } from './app.component';
 export { createInertiaApp, type CreateInertiaAppOptions } from './create-inertia-app';
