@@ -26,6 +26,11 @@ import {
   RunOptions,
   SchedulerScanOptions,
   CompressionOptions,
+  MultipartOptions,
+  SocketIoOptions,
+  AuthorizationHandlers,
+  RouteHandler,
+  InlineRoute,
 } from "./interfaces";
 import {
   MeghErrorHandler,
@@ -56,7 +61,7 @@ import { defineGate, type GateCheck } from "../security/gate";
 import { MeghScheduler } from "../scheduler";
 import { isScheduledTask } from "../scheduler/schedule-registry";
 import { isController } from "../common/container";
-import { AutoControllerOptions, IResponse } from "./types";
+import { AutoControllerOptions, IResponse, StaticFileOptions } from "./types";
 
 import { CacheManager } from "../observability/cache";
 import { Mailer } from "../mail/mailer";
@@ -471,7 +476,7 @@ export class MeghApplication implements IMeghApplication {
     return this;
   }
 
-  useMultipart(options?: any) {
+  useMultipart(options?: MultipartOptions) {
     this.fastify.register(requireMultipart(), {
       // ✅ lazy
       attachFieldsToBody: true,
@@ -626,7 +631,7 @@ export class MeghApplication implements IMeghApplication {
    *   @Authorized({ name: "oauth" })   // uses the "oauth" handler
    */
   useAuthorization(
-    authorization: Constructor<any> | Record<string, Constructor<any>>,
+    authorization: AuthorizationHandlers,
     options: UseAuthorizationOptions = {},
   ) {
     if (typeof authorization === "function") {
@@ -753,7 +758,7 @@ export class MeghApplication implements IMeghApplication {
     return this;
   }
 
-  useStaticFiles(options?: any) {
+  useStaticFiles(options: StaticFileOptions) {
     this.fastify.register(requireStatic(), options); // ✅ lazy
     return this;
   }
@@ -1111,9 +1116,9 @@ export class MeghApplication implements IMeghApplication {
     return this;
   }
 
-  useSocketIo(options?: any) {
+  useSocketIo(options?: SocketIoOptions) {
     this._hasWebsocket = true;
-    this.fastify.register(requireSocketIo(), options); // ✅ lazy
+    this.fastify.register(requireSocketIo(), options ?? {}); // ✅ lazy
     return this;
   }
 
@@ -1147,7 +1152,7 @@ export class MeghApplication implements IMeghApplication {
    *
    * Workers are closed automatically when the application shuts down.
    */
-  useWorker(workers: Constructor<any>[]) {
+  useWorker(workers: Constructor<object>[]) {
     if (!Array.isArray(workers)) {
       throw new SystemUseError(
         "[Megh] useWorker expects an array of queue or worker classes, e.g. app.useWorker([EmailQueue]).",
@@ -1155,7 +1160,10 @@ export class MeghApplication implements IMeghApplication {
     }
 
     for (const worker of workers) {
-      const instance = Container.get(worker) as any;
+      const instance = Container.get(worker) as {
+        start?: () => void;
+        isRunning?: () => boolean;
+      };
       // @MeghWorker({ autoStart: false }) defers starting until now.
       if (typeof instance?.start === "function" && !instance.isRunning?.()) {
         instance.start();
@@ -1268,19 +1276,19 @@ export class MeghApplication implements IMeghApplication {
 
   // ── Functional routing proxies ───────────────────────────────────────────
 
-  mapGet<T extends (...args: any[]) => any>(path: string = "", fn: T) {
+  mapGet<T extends RouteHandler>(path: string = "", fn: T): InlineRoute {
     return this.router.mapGet(path, fn);
   }
-  mapPost<T extends (...args: any[]) => any>(path: string = "", fn: T) {
+  mapPost<T extends RouteHandler>(path: string = "", fn: T): InlineRoute {
     return this.router.mapPost(path, fn);
   }
-  mapPut<T extends (...args: any[]) => any>(path: string = "", fn: T) {
+  mapPut<T extends RouteHandler>(path: string = "", fn: T): InlineRoute {
     return this.router.mapPut(path, fn);
   }
-  mapPatch<T extends (...args: any[]) => any>(path: string = "", fn: T) {
+  mapPatch<T extends RouteHandler>(path: string = "", fn: T): InlineRoute {
     return this.router.mapPatch(path, fn);
   }
-  mapDelete<T extends (...args: any[]) => any>(path: string = "", fn: T) {
+  mapDelete<T extends RouteHandler>(path: string = "", fn: T): InlineRoute {
     return this.router.mapDelete(path, fn);
   }
 

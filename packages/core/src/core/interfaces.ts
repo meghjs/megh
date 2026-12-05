@@ -7,8 +7,11 @@
 import { Constructor } from "../common/helpers";
 import {
   MeghMiddleware,
+  type AuthorizeClass,
   type UseAuthorizationOptions,
 } from "../http/middleware";
+import type { StaticFileOptions } from "./types";
+import type { MeghRouter } from "./router";
 import { MeghConfig } from "../config/config";
 import type { MeghAuthentication } from "../security/authentication";
 import { OpenApiUiOptions } from "../openapi/openapi";
@@ -57,11 +60,11 @@ export type CorsOptions = {
 export type GlobalOptions = {
   cors?: CorsOptions;
   openApi?: OpenApiUiOptions;
-  controllers?: any;
-  middlewares?: any;
-  authorization?: any;
-  multipart?: any;
-  staticFiles?: any;
+  controllers?: Constructor[] | AutoControllerOptions;
+  middlewares?: Constructor<MeghMiddleware>[];
+  authorization?: AuthorizationHandlers;
+  multipart?: MultipartOptions;
+  staticFiles?: StaticFileOptions;
   /** View engine options, or an engine, for `useViews()`. */
   views?: ViewEngineOptions | ViewEngine;
   /** `true` or options for `useSecurityHeaders()`. */
@@ -89,6 +92,49 @@ export type CompressionOptions = {
   customTypes?: RegExp | ((contentType: string) => boolean);
   [option: string]: unknown;
 };
+
+/**
+ * Options for `useMultipart()`, passed to `@fastify/multipart`. The common
+ * ones are typed; see its README for the rest.
+ */
+export type MultipartOptions = {
+  /** Size and count limits. Megh defaults `fileSize` to 10 MB. */
+  limits?: {
+    fieldNameSize?: number;
+    fieldSize?: number;
+    fields?: number;
+    fileSize?: number;
+    files?: number;
+    headerPairs?: number;
+    parts?: number;
+  };
+  [option: string]: unknown;
+};
+
+/**
+ * Options for `useSocketIo()`, passed to `fastify-socket.io` (Socket.IO's
+ * server options). The common ones are typed; see Socket.IO's docs for the rest.
+ */
+export type SocketIoOptions = {
+  /** URL path of the Socket.IO endpoint. Defaults to `"/socket.io"`. */
+  path?: string;
+  cors?: CorsOptions;
+  [option: string]: unknown;
+};
+
+/** One authorization handler class, or named ones for `@Authorized("name")`. */
+export type AuthorizationHandlers =
+  Constructor<AuthorizeClass> | Record<string, Constructor<AuthorizeClass>>;
+
+/** Any route handler: Megh injects its arguments, so their types are free. */
+export type RouteHandler = (...args: never[]) => unknown;
+
+/**
+ * What `app.mapGet()` and the other inline-route methods return: chain
+ * `.useMiddleware()`, `.authorized()`, `.public()`, `.rateLimit()` and
+ * `.useOpenApi()` on it.
+ */
+export type InlineRoute = ReturnType<MeghRouter["mapGet"]>;
 
 /** Options for `useScheduler({ path })`: scan a folder for task classes. */
 export type SchedulerScanOptions = {
@@ -157,7 +203,7 @@ export interface IMeghApplication {
   useSecurityHeaders: (options?: SecurityHeadersOptions) => this;
   /** Limit requests per client per window, answering 429 over the limit. */
   useRateLimit: (options?: RateLimitOptions) => this;
-  useMultipart: (options?: any) => this;
+  useMultipart: (options?: MultipartOptions) => this;
   useOpenApi: (
     options?: OpenApiUiOptions | Constructor<MeghConfig<OpenApiUiOptions>>,
   ) => this;
@@ -165,7 +211,7 @@ export interface IMeghApplication {
   /** Register the global authentication handler that populates `request.user`. */
   useAuthentication: (authentication: Constructor<MeghAuthentication>) => this;
   useAuthorization: (
-    authorization: Constructor<any> | Record<string, Constructor<any>>,
+    authorization: AuthorizationHandlers,
     options?: UseAuthorizationOptions,
   ) => this;
   /** Register global exception filters, run in order before the default error response. */
@@ -181,7 +227,7 @@ export interface IMeghApplication {
   /** Add a readiness check reported by `GET /ready`. */
   addHealthCheck: (name: string, check: HealthCheck) => this;
   useControllers: (controllers: Constructor[] | AutoControllerOptions) => this;
-  useStaticFiles: (options: any) => this;
+  useStaticFiles: (options: StaticFileOptions) => this;
   /** Configure the view engine used by `Results.View()`. */
   useViews: (options?: ViewEngineOptions | ViewEngine) => this;
   /** Serve a Vite build and print its tags with `@vite` in views. */
@@ -211,14 +257,14 @@ export interface IMeghApplication {
   /** Validate environment variables against a DTO class at boot. */
   useEnvSchema: (schema: Constructor<object>) => this;
   useGlobal: (options: GlobalOptions) => this;
-  useSocketIo: (options?: any) => this;
+  useSocketIo: (options?: SocketIoOptions) => this;
 
   // all map
-  mapGet: <T extends (...args: any[]) => any>(path: string, fn: T) => any;
-  mapPost: <T extends (...args: any[]) => any>(path: string, fn: T) => any;
-  mapPut: <T extends (...args: any[]) => any>(path: string, fn: T) => any;
-  mapPatch: <T extends (...args: any[]) => any>(path: string, fn: T) => any;
-  mapDelete: <T extends (...args: any[]) => any>(path: string, fn: T) => any;
+  mapGet: <T extends RouteHandler>(path: string, fn: T) => InlineRoute;
+  mapPost: <T extends RouteHandler>(path: string, fn: T) => InlineRoute;
+  mapPut: <T extends RouteHandler>(path: string, fn: T) => InlineRoute;
+  mapPatch: <T extends RouteHandler>(path: string, fn: T) => InlineRoute;
+  mapDelete: <T extends RouteHandler>(path: string, fn: T) => InlineRoute;
 
   // lifecycle
   /** Run during `run()`, after the database connects and before the server listens. */
@@ -247,7 +293,7 @@ export interface TestApplication {
   patch: (url: string, options?: InjectOptions) => TestResponse;
   delete: (url: string, options?: InjectOptions) => TestResponse;
   options: (url: string, options?: InjectOptions) => TestResponse;
-  getController: <T>(controller: Constructor<T>, deps?: any[]) => T;
+  getController: <T>(controller: Constructor<T>, deps?: unknown[]) => T;
 }
 
 export type TestAppOptions = {

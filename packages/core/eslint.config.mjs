@@ -28,8 +28,27 @@ export default [
       semi: ["error", "always"],
       quotes: ["error", "double"],
       "no-console": "off",
-      "@typescript-eslint/no-unused-vars": "warn",
+      // A leading underscore marks a deliberately unused name.
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          caughtErrorsIgnorePattern: "^_",
+          destructuredArrayIgnorePattern: "^_",
+          // `const { omitted, ...rest } = value` drops a key on purpose.
+          ignoreRestSiblings: true,
+        },
+      ],
       "@typescript-eslint/no-explicit-any": "warn",
+    },
+  },
+  // The public API types: no `any` (see #71). The rest of the code still
+  // warns while it is typed bit by bit.
+  {
+    files: ["src/core/interfaces.ts", "src/core/types.ts"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
     },
   },
   // The ORM is a plugin that will move to @meghjs/orm. Only orm/core.ts may

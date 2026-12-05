@@ -6,7 +6,6 @@ import {
   isValidType,
   isValidJsonString,
   jsonToJs,
-  normalizePath,
   pick,
   exclude,
 } from "./helpers";

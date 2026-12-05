@@ -420,13 +420,13 @@ export async function typeChecks() {
   await Post.where("id", 1).update({ title: 1 });
 
   type DB = DatabaseOf<typeof User | typeof Post>;
-  const raw = await Model.db<DB>()
+  const _raw = await Model.db<DB>()
     .selectFrom("posts")
     .innerJoin("users", "users.id", "posts.user_id")
     .select(["posts.title", "users.email"])
     .execute();
   type _3 = Expect<
-    Equal<(typeof raw)[number], { title: string; email: string }>
+    Equal<(typeof _raw)[number], { title: string; email: string }>
   >;
   await Model.db<DB>()
     .insertInto("users")

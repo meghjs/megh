@@ -9,8 +9,6 @@ import {
   Patch,
   Options,
   All,
-  RouteMethods,
-  RouteMethodOptions,
 } from "./route-methods";
 
 describe("Route Decorators", () => {

@@ -62,8 +62,8 @@ calls chain.
 | `useCors(options: CorsOptions)` | Enable CORS through `@fastify/cors`. |
 | `useSecurityHeaders(options?: SecurityHeadersOptions)` | Send CSP, HSTS, `X-Frame-Options`, `nosniff` and other security headers on every response. Throws if called twice. See [Security](/production/security#add-security-headers). |
 | `useRateLimit(options?: RateLimitOptions)` | Limit requests per client per window (default 100 a minute per IP, in memory) and answer 429 over it. Throws if called twice. See [Security](/production/security#add-rate-limits). |
-| `useMultipart(options?: any)` | Enable multipart bodies through `@fastify/multipart`. Defaults: `attachFieldsToBody: true`, 10 MB file size limit. |
-| `useStaticFiles(options?: any)` | Serve static files through `@fastify/static`. |
+| `useMultipart(options?: MultipartOptions)` | Enable multipart bodies through `@fastify/multipart`. Defaults: `attachFieldsToBody: true`, 10 MB file size limit. |
+| `useStaticFiles(options: StaticFileOptions)` | Serve static files through `@fastify/static`: `{ root, prefix?, ... }`. |
 | `useCompression(options?: CompressionOptions)` | Compress responses through `@fastify/compress`. |
 | `useMethodOverride()` | Route a form POST with `_method=PUT\|PATCH\|DELETE` (urlencoded or multipart) to that method's route, and parse urlencoded bodies. Throws if called twice. See [Views](/advanced/views#forms). |
 | `setGlobalPrefix(prefix: string, options?: { exclude?: (string \| RegExp)[] })` | Serve controller and inline routes under `prefix`. |
@@ -72,7 +72,7 @@ calls chain.
 | `useOpenApi(options?: OpenApiUiOptions \| Constructor<MeghConfig<OpenApiUiOptions>>)` | Generate the OpenAPI document and serve the docs page. |
 | `useMiddlewares(middlewares: Constructor<MeghMiddleware>[])` | Register global middleware, run before every route. |
 | `useAuthentication(authentication: Constructor<MeghAuthentication>)` | Register the authentication handler that sets `request.user`. |
-| `useAuthorization(authorization: Constructor<any> \| Record<string, Constructor<any>>, options?: UseAuthorizationOptions)` | Register one authorization handler, or several by name. `{ default }` protects every route without `@Authorized` or `@Public`. See [Deny by default](/core-concept/authentication#deny-by-default). |
+| `useAuthorization(authorization: AuthorizationHandlers, options?: UseAuthorizationOptions)` | Register one authorization handler, or several by name. `{ default }` protects every route without `@Authorized` or `@Public`. See [Deny by default](/core-concept/authentication#deny-by-default). |
 | `useExceptionFilters(filters: ExceptionFilterLike \| ExceptionFilterLike[])` | Register global exception filters, run in order before the default error response. |
 | `useErrorHandler(handler: ErrorHandlerFunction)` | Register a function filter that sees every error. |
 | `useErrorLogger(logger: ErrorLogger \| false)` | Replace how default error responses are logged, or turn logging off. |
@@ -80,10 +80,10 @@ calls chain.
 | `addHealthCheck(name: string, check: HealthCheck)` | Add a readiness check reported by `GET /ready`. |
 | `useCache(options?: CacheOptions)` | Configure `CacheManager` and register it in the container. |
 | `useScheduler(tasks: Constructor[] \| { path: string })` | Register `@ScheduledTask` classes, or scan a directory for them. |
-| `useWorker(workers: Constructor<any>[])` | Resolve and start `@Queue` and `@MeghWorker` classes. They close on shutdown. |
+| `useWorker(workers: Constructor<object>[])` | Resolve and start `@Queue` and `@MeghWorker` classes. They close on shutdown. |
 | `useMessaging(config?: MessagingConfig)` | Configure the messaging transport over `MEGH_MESSAGING_TRANSPORT` / `MEGH_MESSAGING_URL`, add a `messaging` readiness check, start the outbox relay when `outbox` is set, and close the transport on shutdown. See [Messaging](/advanced/messaging). |
 | `useMail(options?: MailConfig \| Constructor<MeghConfig<MailConfig>>)` | Configure `Mailer` over `MEGH_MAIL_*`, and start the mail queue's worker when `queue` is set. Throws when the default mailer is misconfigured. See [Mail](/advanced/mail). |
-| `useSocketIo(options?: any)` | Enable Socket.IO through `fastify-socket.io`. |
+| `useSocketIo(options?: SocketIoOptions)` | Enable Socket.IO through `fastify-socket.io`. |
 | `useGlobal(options: GlobalOptions)` | Call several `use*` methods from one object (`cors`, `openApi`, `controllers`, `middlewares`, `authorization`, `multipart`, `staticFiles`, `securityHeaders`, `rateLimit`). |
 | `useMeghORM(options?: DatabaseOptions \| MeghConfigClass<DatabaseOptions>)` | Connect Megh ORM. Added by the built-in ORM plugin. See [ORM](/advanced/orm). |
 | `useDatabase(db: Kysely<any>)` | Deprecated. Use an existing Kysely instance as the ORM connection. Use `useMeghORM()` instead. |
@@ -92,7 +92,7 @@ calls chain.
 
 | Method | Description |
 | --- | --- |
-| `mapGet(path: string, fn)` | Register a `GET` route handled by a function. |
+| `mapGet(path: string, fn): InlineRoute` | Register a `GET` route handled by a function. |
 | `mapPost(path: string, fn)` | Register a `POST` route handled by a function. |
 | `mapPut(path: string, fn)` | Register a `PUT` route handled by a function. |
 | `mapPatch(path: string, fn)` | Register a `PATCH` route handled by a function. |
@@ -142,6 +142,9 @@ and `useOpenApi(options: OpenApiOptions)`.
 | `ExperimentalOptions` | type | `{ compiledValidation?: boolean }`. |
 | `CorsOptions` | type | Options for `useCors()`. |
 | `GlobalOptions` | type | Options for `useGlobal()`. |
+| `MultipartOptions`, `StaticFileOptions`, `SocketIoOptions` | types | Options for `useMultipart()`, `useStaticFiles()` and `useSocketIo()`, passed to the Fastify plugin. The common fields are typed; others pass through. |
+| `AuthorizationHandlers` | type | `Constructor<AuthorizeClass> \| Record<string, Constructor<AuthorizeClass>>`, for `useAuthorization()`. |
+| `InlineRoute`, `RouteHandler` | types | What `mapGet()` and friends return (chain `.useMiddleware()`, `.authorized()`, `.public()`, `.rateLimit()`, `.useOpenApi()`), and the handler they take. |
 | `AutoControllerOptions` | type | `{ auto: true; path?: string }` for `useControllers()`. |
 | `CacheOptions` | type | `{ provider: "memory" \| "redis"; redis?: RedisConnectionOptions }` for `useCache()`. Megh opens and closes the connection. |
 

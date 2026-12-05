@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { generateClassSchema } from "./swagger-schema";
 import { registerSchemaProperty } from "./schema-properties";
 

@@ -9,6 +9,9 @@ export default defineConfig({
     environment: "node",
     include: ["**/*.test.ts"],
     exclude: ["**/node_modules/**", "**/dist/**"],
+    // Booting an app lazily imports Fastify plugins, which can take more than
+    // vitest's default 5 s on a cold or busy machine (pre-commit, CI).
+    testTimeout: 30_000,
     // Coverage is opt-in: `npm run test:coverage` (or `vitest run --coverage`).
     coverage: {
       provider: "v8",
