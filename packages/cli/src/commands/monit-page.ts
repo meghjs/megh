@@ -4,12 +4,15 @@
  * forwards to the app. Tabs: Overview, Traces, Routes and Logs, kept in the
  * URL hash (`#traces/<id>` opens one trace).
  */
+import { MEGH_SHORT_LOGO } from "./monit-logo";
+
 export const MONIT_PAGE = /* html */ `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Megh monitor</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>
 /* The Megh UI kit, futuristic edition (dark first): deep navy space with a
    faint grid, glass cards with a gradient hairline, neon edges in the logo's
@@ -97,9 +100,12 @@ header::after {
   box-shadow: 0 0 12px var(--blue-300);
 }
 .brand { display: flex; align-items: center; gap: 12px; }
-.logo { width: 34px; height: 34px; border-radius: 9px; background: var(--gradient); color: #fff;
-  display: grid; place-items: center; box-shadow: 0 0 18px rgba(58, 179, 244, .55), inset 0 1px 0 rgba(255, 255, 255, .3); }
-.logo svg { width: 22px; height: 22px; }
+/* The short Megh logo. The header is navy in both themes, so the brand's
+   dark-blue M is lightened and the red swoosh brightened to stay readable. */
+.logo { display: grid; place-items: center; }
+.logo svg { height: 40px; width: auto; display: block; filter: drop-shadow(0 0 10px rgba(58, 179, 244, .45)); }
+.logo .mark-m { fill: #eaf6ff; }
+.logo .mark-swoosh { fill: #ff2d4a; }
 .brand-divider { width: 1px; align-self: stretch; background: linear-gradient(transparent, var(--blue-300), transparent); }
 .brand h1 { font: 600 14px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; margin: 0;
   color: var(--cyan); text-shadow: 0 0 12px rgba(95, 212, 255, .6); }
@@ -208,7 +214,7 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(58, 179, 244, .1), tran
 
 /* Logs: a terminal panel. */
 .logbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
-.logbar input { flex: 1; min-width: 180px; }
+.logbar input[type="search"] { flex: 1; min-width: 180px; }
 .logs { height: 440px; overflow: auto; font: 12.5px/1.6 var(--mono); border: 1px solid var(--border); border-radius: 10px;
   padding: 8px 0; background: var(--terminal); box-shadow: inset 0 0 24px rgba(0, 0, 0, .25); }
 .log { display: grid; grid-template-columns: 76px 52px 1fr; gap: 10px; padding: 1px 14px; }
@@ -344,12 +350,37 @@ a.go { font: 600 10.5px var(--mono); color: var(--accent); text-decoration: none
 a.go:hover { color: var(--cyan); text-shadow: 0 0 8px currentColor; }
 #routes tr { cursor: pointer; }
 .hint { font: 11px var(--mono); color: var(--ink-2); text-align: center; margin-top: 6px; }
+
+/* Icon buttons and the log download menu. */
+.icon-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; }
+.icon-btn svg { width: 17px; height: 17px; }
+.card-head .actions .icon-btn { width: 30px; height: 30px; padding: 0; }
+.card-head .actions .icon-btn svg { width: 15px; height: 15px; }
+button svg { pointer-events: none; }
+#theme svg { transition: transform .4s ease; }
+#theme:hover svg { transform: rotate(-20deg); filter: drop-shadow(0 0 6px currentColor); }
+.with-icon { display: inline-flex; align-items: center; gap: 7px; }
+.with-icon svg { width: 15px; height: 15px; }
+.menu { position: relative; }
+.menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; width: 250px; display: grid; gap: 2px; padding: 6px;
+  background: var(--surface-solid); border: 1px solid var(--border-strong); border-radius: 10px;
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .6), 0 0 20px rgba(58, 179, 244, .18); }
+.menu-list[hidden] { display: none; }
+.menu-list .menu-note { font: 11px var(--mono); color: var(--ink-2); padding: 4px 8px 6px; }
+.menu-list label { display: flex; gap: 8px; align-items: center; font-size: 12.5px; padding: 6px 8px; cursor: pointer; border-radius: 6px; }
+.menu-list label:hover { background: var(--hover); }
+.menu-list input[type="checkbox"] { accent-color: var(--blue-500); margin: 0; padding: 0; width: 15px; height: 15px; flex: none; box-shadow: none; }
+.menu-list hr { border: 0; height: 1px; background: var(--border); margin: 4px 2px; }
+.menu-list button[role="menuitem"] { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left;
+  border: 0; background: transparent; box-shadow: none; padding: 7px 8px; }
+.menu-list button[role="menuitem"]:hover, .menu-list button[role="menuitem"]:focus-visible { background: var(--hover); box-shadow: none; }
+.menu-list button small { font: 11px var(--mono); color: var(--ink-2); }
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></div>
+    <div class="logo">${MEGH_SHORT_LOGO}</div>
     <span class="brand-divider" aria-hidden="true"></span>
     <div><h1 id="app-name">Megh monitor</h1><div class="target" title="The app being watched">__MEGH_TARGET__</div></div>
   </div>
@@ -363,7 +394,7 @@ a.go:hover { color: var(--cyan); text-shadow: 0 0 8px currentColor; }
   <span class="status" id="conn"><span class="dot" style="background:var(--warning);color:var(--warning)"></span><span>Connecting</span></span>
   <div class="pills"><span class="pill" id="m-env">–</span><span class="pill" id="m-pid">–</span><span class="pill" id="m-node">–</span><span class="pill" id="m-uptime">–</span></div>
   <button id="toggle-all" title="Collapse or expand every card on this tab">Collapse all</button>
-  <button id="theme" title="Switch light / dark">Theme</button>
+  <button id="theme" class="icon-btn" title="Switch the theme" aria-label="Switch the theme"></button>
 </header>
 
 <main>
@@ -497,6 +528,16 @@ a.go:hover { color: var(--cyan); text-shadow: 0 0 8px currentColor; }
         <input id="q" type="search" placeholder="Filter logs" aria-label="Filter logs">
         <button id="pause" aria-pressed="false">Pause</button>
         <button id="clear">Clear</button>
+        <div class="menu">
+          <button id="dl" class="with-icon" aria-haspopup="menu" aria-expanded="false" aria-controls="dl-menu" title="Download the logs"></button>
+          <div class="menu-list" id="dl-menu" role="menu" hidden>
+            <div class="menu-note" id="dl-note">–</div>
+            <label><input type="checkbox" id="dl-filtered" checked> Only lines matching the filters</label>
+            <hr>
+            <button role="menuitem" data-fmt="log"><span>Text</span><small>.log</small></button>
+            <button role="menuitem" data-fmt="json"><span>JSON</span><small>.json</small></button>
+          </div>
+        </div>
       </div>
       <div class="logs" id="logs" aria-live="off" style="height:calc(100vh - 260px);min-height:360px"></div>
     </div>
@@ -519,16 +560,38 @@ a.go:hover { color: var(--cyan); text-shadow: 0 0 8px currentColor; }
   let sortKey = "count", sortDir = -1;
   let startedAt = 0;
 
+  // ── Icons (stroke icons, drawn in the text colour) ──────
+  const svgIcon = (body) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>";
+  const ICON = {
+    sun: svgIcon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>'),
+    moon: svgIcon('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>'),
+    table: svgIcon('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 10v10"/>'),
+    chart: svgIcon('<path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-6"/>'),
+    download: svgIcon('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>'),
+  };
+
   // ── Theme ──────────────────────────────────────────────
   const savedTheme = localStorage.getItem("megh-monit-theme");
   if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  const isDark = () => getComputedStyle(document.documentElement).colorScheme.includes("dark");
+  // The button shows where a click takes you: a sun in dark mode, a moon in light.
+  function syncThemeButton() {
+    const dark = isDark();
+    $("theme").innerHTML = dark ? ICON.sun : ICON.moon;
+    const label = dark ? "Switch to the light theme" : "Switch to the dark theme";
+    $("theme").title = label;
+    $("theme").setAttribute("aria-label", label);
+  }
   $("theme").onclick = () => {
-    const dark = getComputedStyle(document.documentElement).colorScheme.includes("dark");
-    const next = dark ? "light" : "dark";
+    const next = isDark() ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     localStorage.setItem("megh-monit-theme", next);
+    syncThemeButton();
     drawAll();
+    if (typeof drawScatter === "function" && view === "traces") drawScatter();
   };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { syncThemeButton(); drawAll(); });
+  syncThemeButton();
 
   // ── Formatting ─────────────────────────────────────────
   const fmt = (n, d = 1) => (n == null || isNaN(n) ? "–" : Number(n).toLocaleString(undefined, { maximumFractionDigits: d }));
@@ -566,7 +629,8 @@ a.go:hover { color: var(--cyan); text-shadow: 0 0 8px currentColor; }
     const legend = c.series.length > 1
       ? el("div", { class: "legend" }, ...c.series.map((s) => el("span", {}, el("i", { style: "background:var(" + s.color + ");color:var(" + s.color + ")" }), s.name)))
       : "";
-    const tableBtn = el("button", { "aria-pressed": "false", class: "hide-collapsed", title: "Show the numbers as a table" }, "Table");
+    const tableBtn = el("button", { "aria-pressed": "false", class: "hide-collapsed icon-btn", title: "Show the numbers as a table", "aria-label": "Show " + c.title + " as a table" });
+    tableBtn.innerHTML = ICON.table;
     const toggle = el("button", { class: "toggle", "aria-expanded": "true", "aria-label": "Collapse " + c.title });
     toggle.innerHTML = CHEVRON;
     const head = el("div", { class: "card-head" }, toggle,
@@ -584,6 +648,9 @@ a.go:hover { color: var(--cyan); text-shadow: 0 0 8px currentColor; }
     tableBtn.onclick = () => {
       const on = tableBtn.getAttribute("aria-pressed") !== "true";
       tableBtn.setAttribute("aria-pressed", String(on));
+      tableBtn.innerHTML = on ? ICON.chart : ICON.table;
+      tableBtn.title = on ? "Show the chart" : "Show the numbers as a table";
+      tableBtn.setAttribute("aria-label", (on ? "Show " + c.title + " as a chart" : "Show " + c.title + " as a table"));
       box.style.display = on ? "none" : "";
       table.style.display = on ? "" : "none";
       drawTable(c);
@@ -816,6 +883,49 @@ a.go:hover { color: var(--cyan); text-shadow: 0 0 8px currentColor; }
     if (atBottom) logBox.scrollTop = logBox.scrollHeight;
     $("logcount").textContent = logs.length + " lines";
   }
+  // Download: the lines kept here (up to MAX_LOGS), as text or JSON.
+  $("dl").innerHTML = ICON.download + "<span>Download</span>";
+  const LEVEL_NAME = { 10: "trace", 20: "debug", 30: "info", 40: "warn", 50: "error" };
+  function logsToExport() { return $("dl-filtered").checked ? logs.filter(visible) : logs.slice(); }
+  function syncDownloadNote() {
+    const n = logsToExport().length;
+    $("dl-note").textContent = n + " of " + logs.length + " lines" + ($("dl-filtered").checked ? " (" + LEVEL_NAME[$("lvl").value] + "+" + ($("q").value ? ', "' + $("q").value + '"' : "") + ")" : "");
+  }
+  function setMenu(open) {
+    $("dl-menu").hidden = !open;
+    $("dl").setAttribute("aria-expanded", String(open));
+    if (open) { syncDownloadNote(); $("dl-menu").querySelector("[role=menuitem]").focus(); }
+  }
+  $("dl").onclick = (e) => { e.stopPropagation(); setMenu($("dl-menu").hidden); };
+  $("dl-filtered").onchange = syncDownloadNote;
+  document.addEventListener("click", (e) => { if (!$("dl-menu").hidden && !e.target.closest(".menu")) setMenu(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("dl-menu").hidden) { setMenu(false); $("dl").focus(); } });
+  const NL = String.fromCharCode(10);
+  function saveFile(name, type, text) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = el("a", { href: url, download: name, style: "display:none" });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  $("dl-menu").querySelectorAll("[data-fmt]").forEach((b) => b.onclick = () => {
+    const lines = logsToExport();
+    const app = ($("app-name").textContent || "megh").replace(/[^A-Za-z0-9_.-]+/g, "-");
+    // Local time in the file name (the lines inside keep UTC ISO times).
+    const d = new Date(), p2 = (n) => String(n).padStart(2, "0");
+    const stamp = d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
+    if (b.dataset.fmt === "json") {
+      saveFile(app + "-logs-" + stamp + ".json", "application/json",
+        JSON.stringify(lines.map((l) => ({ time: new Date(l.t).toISOString(), ...l })), null, 2));
+    } else {
+      saveFile(app + "-logs-" + stamp + ".log", "text/plain",
+        lines.map((l) => new Date(l.t).toISOString() + " " + l.level.toUpperCase().padEnd(5) + " " + l.msg +
+          (l.data ? "  " + JSON.stringify(l.data) : "") + (l.trace ? "  trace=" + l.trace : "")).join(NL) + NL);
+    }
+    setMenu(false);
+  });
+
   $("lvl").onchange = renderLogs;
   $("q").oninput = renderLogs;
   $("clear").onclick = () => { logs = []; renderLogs(); };

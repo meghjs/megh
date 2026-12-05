@@ -20,8 +20,9 @@ description: A live dashboard for a running app with megh monit.
 - **Routes** with request counts, 5xx counts and average time. Click a route
   to see its traces.
 - **Logs**, streamed live: every line the Megh logger writes, plus one line
-  per request. Filter by level or text, pause and clear. A line written
-  during a request links to that request's trace.
+  per request. Filter by level or text, pause and clear, and download them
+  as text (`.log`) or JSON, either the lines that match the filters or all
+  of them. A line written during a request links to that request's trace.
 
 Each tab has its own URL (`#traces`, `#logs`, …), and `#traces/<id>` opens one
 trace, so you can share a link. Keys: <kbd>1</kbd>–<kbd>4</kbd> switch tabs,

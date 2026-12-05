@@ -2,6 +2,7 @@ import { spawn } from "child_process";
 import http from "http";
 import { Readable } from "stream";
 import { CliError } from "../errors";
+import { MEGH_SHORT_LOGO } from "./monit-logo";
 import { MONIT_PAGE } from "./monit-page";
 
 export interface MonitOptions {
@@ -74,6 +75,12 @@ export async function monit(opts: MonitOptions = {}): Promise<void> {
             "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'",
         });
         res.end(MONIT_PAGE.replace("__MEGH_TARGET__", escapeHtml(target)));
+        return;
+      }
+
+      if (url === "/favicon.svg" || url === "/favicon.ico") {
+        res.writeHead(200, { "content-type": "image/svg+xml", "cache-control": "max-age=3600" });
+        res.end(MEGH_SHORT_LOGO);
         return;
       }
 
