@@ -167,3 +167,8 @@ See [Testing](/advanced/testing).
     allowedExtensions: [...DEFAULT_ALLOWED_UPLOAD_EXTENSIONS, '.heic'],
   });
   ```
+- Traces in `megh monit`: the app keeps a trace of each recent request, with
+  its lifecycle steps, ORM queries, logs and error, shown as a waterfall in
+  the new Traces tab. `withSpan(name, fn, attributes?)` adds your own spans.
+  Turn traces off with `app.useMonitor({ traces: 0 })`. See
+  [Monitoring → Traces](/advanced/monitoring#traces).

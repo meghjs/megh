@@ -24,6 +24,7 @@ export { loadPackageFromClient } from "../common/utils/common-utils";
 export { MeghConfig, type MeghConfigClass } from "../config/config";
 export { Environment } from "../config/environment-variables";
 export { definePlugin, type PluginContext } from "../plugins/plugin";
+export { instrumentKysely } from "../observability/traces";
 
 declare module "../core/application" {
   interface MeghApplication {

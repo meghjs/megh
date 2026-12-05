@@ -22,3 +22,10 @@ export type {
   MonitorService,
   MonitorRoute,
 } from "./monitor";
+export { withSpan, instrumentKysely } from "./traces";
+export type {
+  SpanAttributes,
+  MonitorSpan,
+  MonitorTrace,
+  MonitorTraceSummary,
+} from "./traces";
