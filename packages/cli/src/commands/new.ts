@@ -71,8 +71,11 @@ const DEP_VERSIONS: Record<string, string> = {
   tarn: "^3.0.2",
   typescript: "^5.7.2",
   "@types/node": "^22.20.5",
-  vitest: "^4.1.12",
-  "@vitest/coverage-v8": "^4.1.12",
+  // Vitest 4.1+ can't be installed with npm 10 (Node 22's default): npm
+  // crashes on its optional peers ("reading 'edgesOut'", #206). 4.0 installs
+  // on npm 10 and 11.
+  vitest: "~4.0.18",
+  "@vitest/coverage-v8": "~4.0.18",
   "unplugin-swc": "^2.0.0",
   "@swc/core": "^1.16.20",
   "@faker-js/faker": "^10.6.0",

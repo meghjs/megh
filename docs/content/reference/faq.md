@@ -106,6 +106,33 @@ and later as well:
 Don't silence it with `"ignoreDeprecations": "6.0"`: TypeScript 5 rejects that
 value, and TypeScript 7 drops the old setting.
 
+### `npm install` fails with `Cannot read properties of null (reading 'edgesOut')`
+
+On npm 10, which ships with Node 22, `npm install` crashes in projects
+created with Megh 0.8.0 or earlier:
+
+```text
+npm error Cannot read properties of null (reading 'edgesOut')
+```
+
+npm 10 can't resolve the optional peer dependencies of Vitest 4.1 and later
+([npm/cli#9787](https://github.com/npm/cli/issues/9787)). Either upgrade npm:
+
+```sh
+npm install -g npm@11
+```
+
+or pin Vitest to 4.0 in `package.json`, as new projects do:
+
+```json [package.json]
+{
+  "devDependencies": {
+    "vitest": "~4.0.18",
+    "@vitest/coverage-v8": "~4.0.18"
+  }
+}
+```
+
 ### `Cannot access 'User' before initialization` between models
 
 This happens only in ES module builds, when two models import each other and
