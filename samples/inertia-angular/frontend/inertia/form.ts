@@ -34,6 +34,11 @@ export class InertiaForm<T extends Record<string, unknown>> {
     );
   }
 
+  /** Make the current data the defaults, as the official adapters' `defaults()` does. */
+  setDefaults() {
+    this.defaults.set(structuredClone(this.data()));
+  }
+
   clearErrors() {
     this.errors.set({});
   }
