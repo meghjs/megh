@@ -295,5 +295,6 @@ describe("generated code", () => {
       .filter((d) => d.file && ours.has(path.normalize(d.file.fileName)))
       .map((d) => `${path.basename(d.file!.fileName)}: ${ts.flattenDiagnosticMessageText(d.messageText, "\n")}`);
     expect(errors).toEqual([]);
-  }, 60_000);
+  // Type-checking all of core is slow, and slower again under coverage.
+  }, 180_000);
 });
