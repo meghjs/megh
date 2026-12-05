@@ -200,6 +200,30 @@ A `302` after an Inertia `PUT`, `PATCH`, `DELETE` or `QUERY` request is sent
 as `303 See Other`, so the client follows it with a `GET`. Redirects for
 other clients, and after `POST`, are unchanged.
 
+## Login and error pages
+
+With `app.useSession({ loginPath: "/login" })`, an Inertia visit to a page
+that needs a login is redirected to `/login` like a browser, even though it
+is XHR. The client follows the redirect and shows the login page, and
+`session.intended()` returns the page it asked for. See
+[Sessions → Protecting pages](/advanced/sessions#protecting-pages).
+
+An exception filter can answer with an Inertia page instead of JSON, so a
+403 or 404 shows your own error page rather than the client's error modal.
+The response keeps the error's status:
+
+```ts
+import { inertia, isInertiaRequest } from "@meghjs/core";
+
+app.useExceptionFilters((_error, { request, response }) => {
+  const status = response.statusCode;
+  if (![403, 404].includes(status)) return undefined;
+  if (!isInertiaRequest(request) && !request.headers.accept?.includes("text/html"))
+    return undefined;
+  return inertia("Error", { status });
+});
+```
+
 ## Asset versioning
 
 With `app.useVite()`, the asset version is a hash of the Vite build manifest,
@@ -234,6 +258,7 @@ Coverage of the Inertia v3 protocol in this release:
 | Inertia JSON visits, `X-Inertia` and `Vary` headers      | Supported           |
 | Shared and route props, lazy function props              | Supported           |
 | Asset-version mismatch (409 reload)                      | Supported           |
+| Error pages from exception filters                       | Supported           |
 | 302 → 303 after PUT / PATCH / DELETE / QUERY             | Supported           |
 | Session validation errors and error bags                 | Supported           |
 | Partial reloads (`only` / `except`, top-level names)     | Supported           |

@@ -5,6 +5,8 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+# megh serve/build output, in any package or sample
+.megh/
 .internal/*
 # VitePress
 docs/.vitepress/dist/

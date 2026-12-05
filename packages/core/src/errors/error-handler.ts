@@ -7,6 +7,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { Container } from "../di";
 import { internalLogger } from "../observability/internal-logger";
+import { InertiaResult } from "../inertia/result";
+import { sendInertia } from "../inertia/protocol";
 import {
   BaseHttpException,
   NotFoundException,
@@ -263,6 +265,10 @@ export class MeghErrorHandler {
         current = result;
         continue;
       }
+      // An Inertia page (an error page, say) renders like a route's,
+      // keeping the error's status.
+      if (result instanceof InertiaResult)
+        return sendInertia(reply, result, reply.statusCode);
       if (result !== undefined) return reply.send(result);
     }
 

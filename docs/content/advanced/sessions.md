@@ -164,7 +164,9 @@ redirected to `/login` instead:
 - A GET remembers its URL, and `session.intended("/")` returns it after login.
   It is always a path on your site, so it can't send users elsewhere.
 - A form POST gets a 303 and isn't remembered, because it can't be replayed.
-- JSON requests (`Accept: application/json`), XHR (`X-Requested-With:
+- [Inertia](/advanced/inertia#login-and-error-pages) visits are redirected
+  too: the client follows the redirect and shows the login page.
+- Other JSON requests (`Accept: application/json`), XHR (`X-Requested-With:
   XMLHttpRequest`) and clients that don't ask for HTML keep the 401.
 - A 403 stays a 403: the user is logged in, just not allowed.
 
