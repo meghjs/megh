@@ -165,8 +165,9 @@ directly (ts-node, tsx, `node --experimental-strip-types src/serve.ts`) it
 loads the `.ts` files from `src`. Otherwise it loads the compiled `.js`
 files: it reads `rootDir` and `outDir` from `tsconfig.build.json` or
 `tsconfig.json` (defaults `src` and `dist`) and also tries the nested
-`dist/src/controllers` when `rootDir` isn't set. Paths are relative to the
-current working directory. Routes go missing when:
+`dist/src/controllers` when `rootDir` isn't set. Under `megh serve` it loads
+them from `.megh/build/` instead (the `MEGH_BUILD_DIR` the dev server sets).
+Paths are relative to the current working directory. Routes go missing when:
 
 - **The app wasn't built**, so the compiled folder doesn't exist yet.
 - **The tsconfig isn't in the working directory**, or `outDir` comes from a
