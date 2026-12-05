@@ -1,0 +1,9 @@
+/* Page layout only: colours, cards, forms and tables come from megh-ui-future.css. */
+.flash { margin-bottom: 1.25rem; }
+.stats { margin-bottom: 1.25rem; }
+.form-card { max-width: 560px; }
+.page > .row { align-items: flex-start; margin-bottom: .5rem; }
+@media (max-width: 800px) {
+  .app { flex-direction: column; }
+  .grid-2 { grid-template-columns: 1fr; }
+}
