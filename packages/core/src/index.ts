@@ -109,6 +109,7 @@ export {
 } from "./di";
 export type {
   ContainerApi,
+  ContainerResetOptions,
   Constructable,
   InjectOptions,
   ServiceIdentifier,

@@ -6,20 +6,17 @@
  */
 import { MeghApplication } from "./application";
 import { Container } from "../di";
-import { constructWith } from "../di/container";
+import { constructWith, ContainerResetOptions } from "../di/container";
 import { Constructor } from "../common/helpers";
 import {
   MeghApplicationOptions,
   TestApplication,
   TestAppOptions,
+  TestStartOptions,
 } from "./interfaces";
 import { InjectOptions } from "fastify";
 
 export class MeghTest {
-  private constructor() {
-    process.env.NODE_ENV = "test";
-  }
-
   /**
    * A new controller instance. `deps[i]` replaces constructor parameter `i`;
    * the rest are resolved from the container. Nothing is registered, so the
@@ -34,33 +31,48 @@ export class MeghTest {
     return constructWith(service, deps);
   }
 
-  static createTestApplication(options: TestAppOptions) {
+  /**
+   * A fresh app with only the listed controllers, started like
+   * {@link MeghTest.from}. Close it with `close()` on the result.
+   */
+  static createTestApplication(options: TestAppOptions): TestApplication {
+    const { controllers, ...startOptions } = options;
     const app = MeghApplication.getInternalApp();
-    // We need to cast options.controllers to any or Constructor[] for compatibility
-    if (options.controllers) {
-      app.useControllers(options.controllers as Constructor[]);
+    if (controllers) {
+      app.useControllers(controllers as Constructor[]);
     }
-    return MeghTest.from(app);
+    return MeghTest.from(app, startOptions);
   }
 
-  static from(app: MeghApplication): TestApplication {
-    // Controller routes are registered asynchronously; every request waits
-    // for that, so none can reach Fastify before its route exists. A mapping
-    // error is rethrown by each request.
-    const mapped: Promise<void> = (app as any)._mapControllers();
-    mapped.catch(() => {}); // reported through the requests, not as unhandled
-
-    // Same error handling as production, filters included.
-    app.installErrorHandling();
+  /**
+   * Wrap `app` for in-process requests. The app starts the way `run()`
+   * starts it, without opening a port: `onInit` hooks, controllers (including
+   * `useControllers({ auto: true })`), inline routes, OpenAPI, Socket.IO,
+   * `@Listener` classes, then `onReady` hooks. Every request waits for that,
+   * and a startup error is rethrown by each request (and by `ready()`).
+   *
+   * Calling it again for the same app returns a wrapper around the same
+   * startup. 5xx responses include their details unless
+   * `errorDetails: false` is passed.
+   */
+  static from(
+    app: MeghApplication,
+    options: TestStartOptions = {},
+  ): TestApplication {
+    const started: Promise<void> = app.startForTest(options);
+    started.catch(() => {}); // reported through the requests, not as unhandled
 
     const request =
       (method: InjectOptions["method"]) =>
       async (url: string, options?: InjectOptions) => {
-        await mapped;
+        await started;
         return app.inject({ method, url, ...options });
       };
 
     return {
+      app,
+      ready: () => started,
+      close: () => app.close(),
       get: request("GET"),
       post: request("POST"),
       put: request("PUT"),
@@ -73,8 +85,14 @@ export class MeghTest {
     };
   }
 
-  static clean() {
-    Container.reset();
+  /**
+   * Discard the container's built instances so the next test starts fresh.
+   * Values set for tokens and strings are kept, unless `all: true` is passed:
+   * then they are removed too, so a mock set with `Container.set(TOKEN, mock)`
+   * doesn't leak into the next test.
+   */
+  static clean(options: ContainerResetOptions = {}) {
+    Container.reset(options);
   }
 }
 

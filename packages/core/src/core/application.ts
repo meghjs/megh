@@ -172,6 +172,10 @@ export class MeghApplication implements IMeghApplication {
       close: [],
     };
   private closing: Promise<void> | null = null;
+  /** The startup begun by `run()` or `startForTest()`, shared by later callers. */
+  private starting: Promise<void> | null = null;
+  /** Set by MeghTest: 5xx responses carry their details, as in development. */
+  private exposeErrorDetails = false;
   private signalHandler: ((signal: NodeJS.Signals) => void) | null = null;
   private pluginNames: string[] = [];
   private viewEngine: ViewEngine | undefined;
@@ -197,7 +201,7 @@ export class MeghApplication implements IMeghApplication {
   private readonly trustProxy: unknown;
   private health = new HealthRegistry();
   private errorHandler = new MeghErrorHandler({
-    isDevelopment: () => this.isDevelopment(),
+    isDevelopment: () => this.exposeErrorDetails || this.isDevelopment(),
   });
 
   private constructor(options?: MeghApplicationOptions) {
@@ -1329,6 +1333,9 @@ export class MeghApplication implements IMeghApplication {
       process.removeListener("SIGINT", this.signalHandler);
       this.signalHandler = null;
     }
+    // Let a startup in progress (MeghTest's, or run()'s before it listens)
+    // finish first: closing Fastify mid-startup leaves it hanging.
+    if (this.starting) await this.starting.catch(() => {});
     await this.fastify.close();
     // Stops every job and waits for runs already in progress.
     await this.scheduler.stopAll();
@@ -1491,48 +1498,8 @@ export class MeghApplication implements IMeghApplication {
     const listenPort = port ?? portFromEnv();
     this.alreadyRun = true;
 
-    // Settings first: a bad environment or config fails before anything starts.
-    for (const schema of this.envSchemas) validateEnv(schema);
-    validateConfigSchemas();
-
-    if (this.hasSwagger) {
-      await this.initSwagger(this.globalSwaggerOptions);
-    }
-
-    await this.runHooks(this.lifecycleHooks.init);
-
-    if (this.registerControllerAuto) {
-      await this.autoControllers();
-    }
-
-    await this._mapControllers();
-    this.router.processFunctionalRoutes();
-
-    // Start scheduler after DB is ready and controllers are mapped,
-    // but before the HTTP server starts accepting traffic.
-    if (this.registerSchedulerAuto) {
-      await this._autoSchedulerTasks();
-    }
-    if (this.schedulerTasks.length > 0) {
-      this.scheduler.start();
-    }
-
-    try {
-      await this.finishStartup();
-      // @Listener classes: local ones join the in-process registry,
-      // distributed ones subscribe on the transport (and fail fast in
-      // production on a transport that can't reach other replicas).
-      if (getRegisteredListeners().length > 0) await startListeners();
-      // The database is connected by now (init hooks ran), so the relay can
-      // publish what an earlier run left in the outbox.
-      if (this.usesMessaging) Messaging.startOutboxRelay();
-    } catch (err) {
-      // Startup failed after the jobs started: stop them, or their timers
-      // keep running (and the process alive) for an app that never served.
-      await this.scheduler.stopAll();
-      await stopListeners();
-      throw err;
-    }
+    this.starting = this.startup({ scheduler: true });
+    await this.starting;
 
     const timeout = runOptions.shutdownTimeout ?? 10_000;
     const gracefulStop = async (signal: NodeJS.Signals) => {
@@ -1574,6 +1541,74 @@ export class MeghApplication implements IMeghApplication {
     );
     await this.runHooks(this.lifecycleHooks.ready);
     if (fn) fn();
+  }
+
+  /**
+   * Start the app the way `run()` does, without listening on a port or
+   * installing signal handlers: validate settings, set up OpenAPI, run the
+   * `onInit` hooks, find and map controllers and inline routes, set up
+   * Socket.IO, start `@Listener` classes, then run the `onReady` hooks.
+   * Scheduled tasks are found but only started with `scheduler: true`, so
+   * cron jobs don't fire during tests; `close()` stops them either way.
+   *
+   * Used by `MeghTest`. Calling it again (or after `run()`) returns the same
+   * startup. @internal
+   */
+  startForTest(options: { scheduler?: boolean; errorDetails?: boolean } = {}) {
+    this.exposeErrorDetails = options.errorDetails ?? true;
+    if (this.starting) return this.starting;
+    this.alreadyRun = true;
+    this.starting = (async () => {
+      await this.startup({ scheduler: options.scheduler ?? false });
+      await this.runHooks(this.lifecycleHooks.ready);
+    })();
+    return this.starting;
+  }
+
+  /** Everything `run()` does before it listens. */
+  private async startup(options: { scheduler: boolean }): Promise<void> {
+    // Settings first: a bad environment or config fails before anything starts.
+    for (const schema of this.envSchemas) validateEnv(schema);
+    validateConfigSchemas();
+
+    if (this.hasSwagger) {
+      await this.initSwagger(this.globalSwaggerOptions);
+    }
+
+    await this.runHooks(this.lifecycleHooks.init);
+
+    if (this.registerControllerAuto) {
+      await this.autoControllers();
+    }
+
+    await this._mapControllers();
+    this.router.processFunctionalRoutes();
+
+    // Start scheduler after DB is ready and controllers are mapped,
+    // but before the HTTP server starts accepting traffic.
+    if (this.registerSchedulerAuto) {
+      await this._autoSchedulerTasks();
+    }
+    if (options.scheduler && this.schedulerTasks.length > 0) {
+      this.scheduler.start();
+    }
+
+    try {
+      await this.finishStartup();
+      // @Listener classes: local ones join the in-process registry,
+      // distributed ones subscribe on the transport (and fail fast in
+      // production on a transport that can't reach other replicas).
+      if (getRegisteredListeners().length > 0) await startListeners();
+      // The database is connected by now (init hooks ran), so the relay can
+      // publish what an earlier run left in the outbox.
+      if (this.usesMessaging) Messaging.startOutboxRelay();
+    } catch (err) {
+      // Startup failed after the jobs started: stop them, or their timers
+      // keep running (and the process alive) for an app that never served.
+      await this.scheduler.stopAll();
+      await stopListeners();
+      throw err;
+    }
   }
 }
 

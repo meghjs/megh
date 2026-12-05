@@ -11,6 +11,7 @@ import {
 } from "../http/middleware";
 import { MeghConfig } from "../config/config";
 import type { MeghAuthentication } from "../security/authentication";
+import type { MeghApplication } from "./application";
 import { OpenApiUiOptions } from "../openapi/openapi";
 import {
   FastifyServerOptions,
@@ -248,8 +249,29 @@ export interface TestApplication {
   delete: (url: string, options?: InjectOptions) => TestResponse;
   options: (url: string, options?: InjectOptions) => TestResponse;
   getController: <T>(controller: Constructor<T>, deps?: any[]) => T;
+  /** The app under test. */
+  app: MeghApplication;
+  /** Resolves once the app has started; rejects with the startup error. */
+  ready: () => Promise<void>;
+  /** Shut the app down, like `app.close()`. */
+  close: () => Promise<void>;
 }
 
-export type TestAppOptions = {
+/** How `MeghTest.from()` and `createTestApplication()` start the app. */
+export type TestStartOptions = {
+  /**
+   * Include the message and stack in 5xx responses, as in development.
+   * Default `true`; pass `false` to test the production response.
+   */
+  errorDetails?: boolean;
+  /**
+   * Start scheduled tasks, so cron jobs run during the test. Default
+   * `false`: tasks are found and registered but don't fire. `close()`
+   * stops them.
+   */
+  scheduler?: boolean;
+};
+
+export type TestAppOptions = TestStartOptions & {
   controllers: Constructor[] | unknown[];
 };

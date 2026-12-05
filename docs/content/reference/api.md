@@ -482,7 +482,7 @@ Guide: [Dependency injection](/core-concept/dependency-injection).
 | `Inject` | decorator | `@Inject(id, options?: InjectOptions)`. Inject a token, string or class into a constructor parameter or property, for interface, union and primitive types. |
 | `Optional` | decorator | `@Optional()`. Inject `undefined` into a constructor parameter that can't be resolved, instead of failing. |
 | `createInjectDecorator` | function | `createInjectDecorator(factory: () => unknown)`. Build a property or parameter decorator that injects `factory()`. |
-| `MeghContainer` | const | The container: `get(id)`, `set(id, value)`, `has(id)`, `reset()`. |
+| `MeghContainer` | const | The container: `get(id)`, `set(id, value)`, `has(id)`, `reset(options?)`. |
 | `Token` | class | `new Token<T>(name?: string)`. A typed identifier for values that aren't classes. |
 | `ContainerError` | class | Thrown when the container can't resolve or construct a service. |
 | `ContainerApi` | interface | The `MeghContainer` surface. |
@@ -1054,8 +1054,10 @@ Guide: [Testing](/advanced/testing).
 | Export | Kind | Description |
 | --- | --- | --- |
 | `MeghTest` | class | Static test helpers (below). |
-| `TestApplication` | interface | Test client: `get`, `post`, `put`, `patch`, `delete`, `options` take `(url, options?: InjectOptions)`; plus `getController(controller, deps?)`. |
-| `TestAppOptions` | type | `{ controllers: Constructor[] }`. |
+| `TestApplication` | interface | Test client: `get`, `post`, `put`, `patch`, `delete`, `options` take `(url, options?: InjectOptions)`; plus `getController(controller, deps?)`, `app`, `ready()` and `close()`. |
+| `TestStartOptions` | type | `{ errorDetails?: boolean; scheduler?: boolean }`: show 5xx details (default `true`), start scheduled tasks (default `false`). |
+| `TestAppOptions` | type | `TestStartOptions & { controllers: Constructor[] }`. |
+| `ContainerResetOptions` | type | `{ all?: boolean }`, for `MeghContainer.reset()` and `MeghTest.clean()`. |
 | `TestResponse` | type | The Fastify inject response, or a promise of it. |
 
 `Messaging.fake()` and `MessagingFake`, for asserting on events, messages and
@@ -1063,11 +1065,14 @@ jobs, are under [Messaging](#messaging).
 
 ```ts
 MeghTest.createTestApplication(options: TestAppOptions): TestApplication
-MeghTest.from(app: MeghApplication): TestApplication
+MeghTest.from(app: MeghApplication, options?: TestStartOptions): TestApplication
 MeghTest.getController<T>(controller: Constructor<T>, deps?: any[]): T
 MeghTest.getProvider<T>(service: Constructor<T>, deps?: any[]): T
-MeghTest.clean(): void   // reset the container
+MeghTest.clean(options?: ContainerResetOptions): void   // reset the container
 ```
+
+`from()` starts the app like `run()` without listening; calling it again for
+the same app shares that startup.
 
 `getController` and `getProvider` register `deps` in place of the class's
 constructor dependencies, in order. `Megh.createTestApplication(options)` is the
