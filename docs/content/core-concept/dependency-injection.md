@@ -156,6 +156,7 @@ export class BillingService {
 | `MeghContainer.set(id, value)` | Register a value, or replace a class with another implementation |
 | `MeghContainer.has(id)` | Whether anything is registered for `id` |
 | `MeghContainer.reset()` | Drop created class instances so they're built again. Token values are kept. For tests |
+| `MeghContainer.reset({ all: true })` | Also remove every value set for a token or string. For tests |
 
 ## Testing
 
@@ -179,6 +180,20 @@ it('sends a welcome email', async () => {
 
 `MeghContainer.set(MailerService, fake)` works for both `inject()` and
 constructor injection.
+
+`reset()` rebuilds a class key such as `MailerService` on the next `get`, so
+the fake above is gone after it. A value set on a token or string is kept,
+though. To remove those too, use `MeghContainer.reset({ all: true })` (or
+`MeghTest.clean({ all: true })`):
+
+```ts
+afterEach(() => MeghContainer.reset({ all: true }));
+
+it('uses the fake gateway', async () => {
+  MeghContainer.set(PAYMENT_GATEWAY, fakeGateway);
+  // ...
+});
+```
 
 ## Errors
 
