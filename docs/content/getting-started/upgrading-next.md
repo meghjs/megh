@@ -1,6 +1,6 @@
 ---
 title: Upcoming changes
-description: "Changes on main since 0.8.0 that will ship in the next release: internal exports removed from @meghjs/core, renamed exports (ValidateOptions, ArrayNotEmpty, Injectable, generateSwaggerSchema, EventDispatchOptions, SocketDispatchOptions), and new HttpExceptions shortcuts."
+description: "Changes on main since 0.8.0 that will ship in the next release: megh serve compiles into .megh/build instead of dist/, internal exports removed from @meghjs/core, renamed exports (ValidateOptions, ArrayNotEmpty, Injectable, generateSwaggerSchema, EventDispatchOptions, SocketDispatchOptions), and new HttpExceptions shortcuts."
 ---
 
 # Upcoming changes
@@ -19,12 +19,43 @@ npx @meghjs/cli@next upgrade --tag next
 ```
 
 [`megh upgrade`](/cli/basic#upgrade) renames the exports listed under
-[Renamed exports](#renamed-exports) and leaves a `TODO(megh-upgrade)` comment
-on every import of a [removed export](#internal-exports-are-removed). Add
+[Renamed exports](#renamed-exports), leaves a `TODO(megh-upgrade)` comment
+on every import of a [removed export](#internal-exports-are-removed), and adds
+`.megh/` to `.gitignore` ([below](#megh-serve-compiles-into-megh-build)). Add
 `--dry-run` to see the changes first.
 :::
 
 Each item below says how to tell whether it affects you.
+
+## `megh serve` compiles into `.megh/build`
+
+`megh serve` used to compile `src/` into the tsconfig `outDir` (`dist/`),
+the same folder `megh build` writes. Serving after a build replaced the
+production output with the dev build, and a build while the dev server ran
+deleted the folder it ran from. Now `megh serve` compiles into
+`.megh/build/`, a folder Megh owns, recreates on every start and you can
+delete at any time. `dist/` only holds what `megh build` produced.
+`megh build` and `megh start` don't change.
+
+`megh migrate` and `megh route:list` also compile into `.megh/` now
+(`.megh/migrate/`, `.megh/route-list/`) instead of `node_modules/.cache/megh`,
+so everything Megh generates is in one folder.
+
+**Affects you if** your project is in git (`.megh/` must not be committed),
+or something you run during development expects `megh serve` to have filled
+`dist/`.
+
+- Add `.megh/` to `.gitignore`, and to `.dockerignore` if you have one.
+  `megh upgrade` adds it to `.gitignore` for you; `megh new` already does.
+- `"megh": { "entry": "dist/serve.js" }` keeps working: under `megh serve` it
+  runs `.megh/build/serve.js`.
+- Auto-registered controllers (`useControllers({ auto: true })`) and
+  scheduled tasks (`useScheduler()`) are loaded from `.megh/build/` under
+  `megh serve`, which passes the folder to the app as `MEGH_BUILD_DIR`, and
+  from `dist/` under `megh start`.
+- If you start the compiled app some other way during development and rely
+  on `dist/` holding the dev build, run `megh build` first, or point
+  `MEGH_BUILD_DIR` at the folder you compiled into.
 
 ## Renamed exports
 
@@ -103,6 +134,24 @@ longer exported, so 1.0 doesn't promise them:
 `transformAndValidate` or `validateDto` to validate a value against a DTO,
 `@Controller` for controllers, `@UseFilters` for filters. For a small helper
 such as `sleep` or `pick`, write your own.
+
+## `MeghTest` starts the app like `run()`
+
+`MeghTest.from(app)` and `MeghTest.createTestApplication()` now start the app
+through the same steps as `app.run()`, without listening on a port. Inline
+routes (`app.mapGet()` and friends), `onInit`/`onReady` hooks,
+`useControllers({ auto: true })`, OpenAPI and Socket.IO all work in tests.
+See [Testing](/advanced/testing).
+
+**Affects you if** your tests rely on what was skipped before:
+
+- A 5xx response under `MeghTest` now includes `message`, `error` and `stack`,
+  as in development. Pass `MeghTest.from(app, { errorDetails: false })` to
+  test the production response.
+- Scheduled tasks are registered but don't fire unless you pass
+  `{ scheduler: true }`.
+- After `MeghTest.from(app)`, the app counts as started: calling `onInit()`,
+  `onReady()` or `run()` on it throws, as it does after `run()`.
 
 ## Added
 

@@ -199,8 +199,17 @@ npm run start:dev
 npx megh serve
 ```
 
-Compiles `src/` with SWC into `dist/`, starts the app and restarts it on change.
-The entry point comes from `megh.entry` in `package.json`, falling back to `main`.
+Compiles `src/` with SWC into `.megh/build/`, starts the app and restarts it on
+change. The entry point comes from `megh.entry` in `package.json`, falling back
+to `main`; an entry inside `dist/` (`dist/serve.js`) runs from `.megh/build/`.
+
+`.megh/` belongs to Megh: `serve` recreates `.megh/build/` on every start, the
+folder is safe to delete, and it should be in `.gitignore` (`megh new` adds it,
+`megh upgrade` adds it to existing projects). `dist/` only ever holds what
+`megh build` produced, so `megh build` and `megh serve` can run at the same
+time. Auto-registered controllers and scheduled tasks are loaded from
+`.megh/build/` under `megh serve` (it passes the folder to the app as
+`MEGH_BUILD_DIR`) and from `dist/` under `megh start`.
 
 When the project has a `vite.config` file (after `megh add vite` or
 `add inertia`), `serve` also starts Vite's dev server. Its output is
