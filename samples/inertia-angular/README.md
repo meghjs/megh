@@ -55,11 +55,11 @@ All pass. `ngc` with `strictTemplates` passes.
    Renaming the file to `home.ts` fixes it. Reported to Analog as
    [analogjs/analog#2932](https://github.com/analogjs/analog/issues/2932);
    until it is fixed, Angular pages would need lowercase file names on Windows.
-2. **Angular 22 needs TypeScript 6.0, and Megh's project tsconfig fails under
+2. **Angular 22 needs TypeScript 6.0, and Megh's project tsconfig failed under
    it** (`rootDir` must be explicit; `moduleResolution: "node"` is
-   deprecated). `tsconfig.json` here works around it. The CLI's
-   `stubs/project/tsconfig.stub` needs the real fix, for every project, not
-   only Angular ones.
+   deprecated). Fixed for new projects in #203; `tsconfig.json` here uses the
+   same settings. Older projects need the change from the FAQ entry
+   "`megh build` fails after upgrading to TypeScript 6".
 3. **Angular 22 needs Node `^22.22.3 || ^24.15.0`**; npm only warns.
 4. **Analog skips type checking by default.** Run `npx ngc -p frontend/tsconfig.json --noEmit`
    to type-check pages and templates.
