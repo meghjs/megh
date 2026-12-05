@@ -170,8 +170,20 @@ export default defineConfigWithTheme<ThemeConfig>({
   description,
   cleanUrls: true,
   lastUpdated: true,
+  // The futuristic theme (theme/style.css) is designed dark-first; readers can still switch to light.
+  appearance: 'dark',
   head: [
     ['link', { rel: 'icon', href: '/favicon.ico' }],
+    // Theme fonts: Space Grotesk for text, JetBrains Mono for code and labels.
+    ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
+    ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
+    [
+      'link',
+      {
+        rel: 'stylesheet',
+        href: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap',
+      },
+    ],
     // Room above the navbar for the prerelease banner (theme/NextBanner.vue).
     ...(CHANNEL === 'next'
       ? ([['style', {}, ':root { --vp-layout-top-height: 40px; }']] as [string, Record<string, string>, string][])
@@ -217,7 +229,11 @@ export default defineConfigWithTheme<ThemeConfig>({
 
     outline: { level: [2, 3] },
 
-    socialLinks: [{ icon: 'github', link: 'https://github.com/meghjs/megh' }],
+    socialLinks: [
+      { icon: 'github', link: 'https://github.com/meghjs/megh' },
+      { icon: 'bluesky', link: 'https://bsky.app/profile/meghjs.bsky.social', ariaLabel: 'Megh on Bluesky' },
+      { icon: 'youtube', link: 'https://www.youtube.com/@meghjs', ariaLabel: 'Megh on YouTube' },
+    ],
 
     search: { provider: 'local' },
 
