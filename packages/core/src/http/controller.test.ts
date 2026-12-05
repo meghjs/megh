@@ -1,11 +1,6 @@
 import "reflect-metadata";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  Controller,
-  createControllerDecorator,
-  ControllerOptions,
-} from "./controller";
-import { Injectable } from "../di";
+import { Controller, ControllerOptions } from "./controller";
 import * as containerModule from "../common/container";
 describe("Controller Decorators", () => {
   beforeEach(() => {

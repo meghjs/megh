@@ -1,12 +1,25 @@
-export * from "./controller";
+export { MeghRequest, Controller } from "./controller";
+export type { ControllerOptions } from "./controller";
 export * from "./params";
-export * from "./route-methods";
+export {
+  Route,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Patch,
+  Options,
+  All,
+  HttpCode,
+  Redirect,
+  ResponseHeader,
+} from "./route-methods";
+export type { RouteMethods, RouteMethodOptions } from "./route-methods";
 export * from "./middleware";
 export * from "./multipart";
 export * from "./response";
 export * from "./results";
 export * from "./validation";
-export * from "./validator-extend";
 export * from "./map-types";
 export { parseForm, OVERRIDABLE_METHODS } from "./method-override";
 export { Version } from "./versioning";

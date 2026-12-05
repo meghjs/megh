@@ -62,8 +62,8 @@ calls chain.
 | `useCors(options: CorsOptions)` | Enable CORS through `@fastify/cors`. |
 | `useSecurityHeaders(options?: SecurityHeadersOptions)` | Send CSP, HSTS, `X-Frame-Options`, `nosniff` and other security headers on every response. Throws if called twice. See [Security](/production/security#add-security-headers). |
 | `useRateLimit(options?: RateLimitOptions)` | Limit requests per client per window (default 100 a minute per IP, in memory) and answer 429 over it. Throws if called twice. See [Security](/production/security#add-rate-limits). |
-| `useMultipart(options?: any)` | Enable multipart bodies through `@fastify/multipart`. Defaults: `attachFieldsToBody: true`, 10 MB file size limit. |
-| `useStaticFiles(options?: any)` | Serve static files through `@fastify/static`. |
+| `useMultipart(options?: MultipartOptions)` | Enable multipart bodies through `@fastify/multipart`. Defaults: `attachFieldsToBody: true`, 10 MB file size limit. |
+| `useStaticFiles(options: StaticFileOptions)` | Serve static files through `@fastify/static`: `{ root, prefix?, ... }`. |
 | `useCompression(options?: CompressionOptions)` | Compress responses through `@fastify/compress`. |
 | `useMethodOverride()` | Route a form POST with `_method=PUT\|PATCH\|DELETE` (urlencoded or multipart) to that method's route, and parse urlencoded bodies. Throws if called twice. See [Views](/advanced/views#forms). |
 | `setGlobalPrefix(prefix: string, options?: { exclude?: (string \| RegExp)[] })` | Serve controller and inline routes under `prefix`. |
@@ -72,7 +72,7 @@ calls chain.
 | `useOpenApi(options?: OpenApiUiOptions \| Constructor<MeghConfig<OpenApiUiOptions>>)` | Generate the OpenAPI document and serve the docs page. |
 | `useMiddlewares(middlewares: Constructor<MeghMiddleware>[])` | Register global middleware, run before every route. |
 | `useAuthentication(authentication: Constructor<MeghAuthentication>)` | Register the authentication handler that sets `request.user`. |
-| `useAuthorization(authorization: Constructor<any> \| Record<string, Constructor<any>>, options?: UseAuthorizationOptions)` | Register one authorization handler, or several by name. `{ default }` protects every route without `@Authorized` or `@Public`. See [Deny by default](/core-concept/authentication#deny-by-default). |
+| `useAuthorization(authorization: AuthorizationHandlers, options?: UseAuthorizationOptions)` | Register one authorization handler, or several by name. `{ default }` protects every route without `@Authorized` or `@Public`. See [Deny by default](/core-concept/authentication#deny-by-default). |
 | `useExceptionFilters(filters: ExceptionFilterLike \| ExceptionFilterLike[])` | Register global exception filters, run in order before the default error response. |
 | `useErrorHandler(handler: ErrorHandlerFunction)` | Register a function filter that sees every error. |
 | `useErrorLogger(logger: ErrorLogger \| false)` | Replace how default error responses are logged, or turn logging off. |
@@ -80,10 +80,10 @@ calls chain.
 | `addHealthCheck(name: string, check: HealthCheck)` | Add a readiness check reported by `GET /ready`. |
 | `useCache(options?: CacheOptions)` | Configure `CacheManager` and register it in the container. |
 | `useScheduler(tasks: Constructor[] \| { path: string })` | Register `@ScheduledTask` classes, or scan a directory for them. |
-| `useWorker(workers: Constructor<any>[])` | Resolve and start `@Queue` and `@MeghWorker` classes. They close on shutdown. |
+| `useWorker(workers: Constructor<object>[])` | Resolve and start `@Queue` and `@MeghWorker` classes. They close on shutdown. |
 | `useMessaging(config?: MessagingConfig)` | Configure the messaging transport over `MEGH_MESSAGING_TRANSPORT` / `MEGH_MESSAGING_URL`, add a `messaging` readiness check, start the outbox relay when `outbox` is set, and close the transport on shutdown. See [Messaging](/advanced/messaging). |
 | `useMail(options?: MailConfig \| Constructor<MeghConfig<MailConfig>>)` | Configure `Mailer` over `MEGH_MAIL_*`, and start the mail queue's worker when `queue` is set. Throws when the default mailer is misconfigured. See [Mail](/advanced/mail). |
-| `useSocketIo(options?: any)` | Enable Socket.IO through `fastify-socket.io`. |
+| `useSocketIo(options?: SocketIoOptions)` | Enable Socket.IO through `fastify-socket.io`. |
 | `useGlobal(options: GlobalOptions)` | Call several `use*` methods from one object (`cors`, `openApi`, `controllers`, `middlewares`, `authorization`, `multipart`, `staticFiles`, `securityHeaders`, `rateLimit`). |
 | `useMeghORM(options?: DatabaseOptions \| MeghConfigClass<DatabaseOptions>)` | Connect Megh ORM. Added by the built-in ORM plugin. See [ORM](/advanced/orm). |
 | `useDatabase(db: Kysely<any>)` | Deprecated. Use an existing Kysely instance as the ORM connection. Use `useMeghORM()` instead. |
@@ -92,7 +92,7 @@ calls chain.
 
 | Method | Description |
 | --- | --- |
-| `mapGet(path: string, fn)` | Register a `GET` route handled by a function. |
+| `mapGet(path: string, fn): InlineRoute` | Register a `GET` route handled by a function. |
 | `mapPost(path: string, fn)` | Register a `POST` route handled by a function. |
 | `mapPut(path: string, fn)` | Register a `PUT` route handled by a function. |
 | `mapPatch(path: string, fn)` | Register a `PATCH` route handled by a function. |
@@ -142,6 +142,9 @@ and `useOpenApi(options: OpenApiOptions)`.
 | `ExperimentalOptions` | type | `{ compiledValidation?: boolean }`. |
 | `CorsOptions` | type | Options for `useCors()`. |
 | `GlobalOptions` | type | Options for `useGlobal()`. |
+| `MultipartOptions`, `StaticFileOptions`, `SocketIoOptions` | types | Options for `useMultipart()`, `useStaticFiles()` and `useSocketIo()`, passed to the Fastify plugin. The common fields are typed; others pass through. |
+| `AuthorizationHandlers` | type | `Constructor<AuthorizeClass> \| Record<string, Constructor<AuthorizeClass>>`, for `useAuthorization()`. |
+| `InlineRoute`, `RouteHandler` | types | What `mapGet()` and friends return (chain `.useMiddleware()`, `.authorized()`, `.public()`, `.rateLimit()`, `.useOpenApi()`), and the handler they take. |
 | `AutoControllerOptions` | type | `{ auto: true; path?: string }` for `useControllers()`. |
 | `CacheOptions` | type | `{ provider: "memory" \| "redis"; redis?: RedisConnectionOptions }` for `useCache()`. Megh opens and closes the connection. |
 
@@ -326,7 +329,7 @@ string message is sent as `message`; an object is sent as `data`.
 | `BadGatewayException` | class | 502 |
 | `ServiceUnavailableException` | class | 503 |
 | `GatewayTimeoutException` | class | 504 |
-| `HttpExceptions` | const | Factory shortcuts, such as `HttpExceptions.notFound("User not found")` and `HttpExceptions.status(402, "Payment required")`. |
+| `HttpExceptions` | const | Factory shortcuts, such as `HttpExceptions.notFound("User not found")` and `HttpExceptions.status(402, "Payment required")`. One per exception above: `badRequest`, `validationError(message?, errors?)`, `unauthorized`, `forbidden`, `notFound`, `methodNotAllowed`, `notAcceptable`, `requestTimeout`, `conflict`, `gone`, `payloadTooLarge`, `unsupportedMediaType`, `unprocessableEntity`, `tooManyRequests`, `internalError`, `notImplemented`, `badGateway`, `serviceUnavailable`, `gatewayTimeout`, plus `status(status, message?, options?)`. |
 | `HttpExceptionOptions` | interface | `{ cause?, headers? }`. |
 | `HttpExceptionTypes` | type | Union of the not-found, bad-request, unauthorized, internal-error and forbidden exceptions. |
 
@@ -393,7 +396,6 @@ Every decorator takes an optional last argument, `options?: ValidationOptions`
 | `ArrayUnique` | decorator | `@ArrayUnique(identifier?: (item) => any, options?)` |
 | `ArrayContains` | decorator | `@ArrayContains(values: any[], options?)` |
 | `ArrayNotContains` | decorator | `@ArrayNotContains(values: any[], options?)` |
-| `IsArrayNotEmpty` | decorator | `@IsArrayNotEmpty(validationOptions?)`. `ArrayNotEmpty` with the constraint key `isArrayWithAtLeastOneElement`. |
 | `Equals` | decorator | `@Equals(comparison, options?)` |
 | `NotEquals` | decorator | `@NotEquals(comparison, options?)` |
 | `IsNotEmptyObject` | decorator | `@IsNotEmptyObject(objectOptions?: { nullable?: boolean }, options?)` |
@@ -465,7 +467,7 @@ Every decorator takes an optional last argument, `options?: ValidationOptions`
 | `RequestValidationResult` | type | Result of `transformAndValidate`. |
 | `ValidationRule` | type | A `Validator` rule: `{ type: "string" \| "number" \| "boolean", required?, optional?, message?, min?, max?, exact? }`. |
 | `ValidationProps` | type | `Record<string, ValidationRule>`. |
-| `ValidateOptons` | type | `{ location?: "header" \| "queryparam" \| "param" \| "body" \| "custom" }`, for `Validator`. |
+| `ValidateOptions` | type | `{ location?: "header" \| "queryparam" \| "param" \| "body" \| "custom" }`, for `Validator`. |
 | `ValidatorIssue` | type | One issue from `Validator`. |
 
 ## Dependency injection
@@ -476,13 +478,11 @@ Guide: [Dependency injection](/core-concept/dependency-injection).
 | --- | --- | --- |
 | `Injectable` | decorator | `@Injectable()`. Make a class resolvable by the container. Constructor parameters are injected from their types. |
 | `AppService` | decorator | `@AppService` or `@AppService()`. Same as `@Injectable()`, for service classes. |
-| `Utility` | decorator | Alias of `Injectable`: `@Utility()`. |
-| `Helper` | decorator | Alias of `Injectable`: `@Helper()`. |
 | `inject` | function | `inject<T>(id: ServiceIdentifier<T>, options?: InjectOptions): T`. Resolve a dependency, usually in a field initializer. With `{ optional: true }` it returns `undefined` when nothing is registered. |
 | `Inject` | decorator | `@Inject(id, options?: InjectOptions)`. Inject a token, string or class into a constructor parameter or property, for interface, union and primitive types. |
 | `Optional` | decorator | `@Optional()`. Inject `undefined` into a constructor parameter that can't be resolved, instead of failing. |
 | `createInjectDecorator` | function | `createInjectDecorator(factory: () => unknown)`. Build a property or parameter decorator that injects `factory()`. |
-| `MeghContainer` | const | The container: `get(id)`, `set(id, value)`, `has(id)`, `reset()`. |
+| `MeghContainer` | const | The container: `get(id)`, `set(id, value)`, `has(id)`, `reset(options?)`. |
 | `Token` | class | `new Token<T>(name?: string)`. A typed identifier for values that aren't classes. |
 | `ContainerError` | class | Thrown when the container can't resolve or construct a service. |
 | `ContainerApi` | interface | The `MeghContainer` surface. |
@@ -736,10 +736,10 @@ Guide: [Events](/advanced/events).
 | --- | --- | --- |
 | `MeghEvent` | abstract class | `new MyEvent(payload)`. Base class for events; sets `name` and `timestamp`. |
 | `MeghEventListener` | abstract class | `handler(event: TEvent): void \| Promise<void>`. Base class for listeners. |
-| `EventDispatcher` | class | `dispatch(event: MeghEvent, option?: DispatchOption): Promise<void>`. |
+| `EventDispatcher` | class | `dispatch(event: MeghEvent, option?: EventDispatchOptions): Promise<void>`. |
 | `EventRegistry` | class | `EventRegistry.getInstance()`, then `register(EventClass, listener)`, `once`, `unregister`, `getListeners`, `clear`. |
 | `EventQueue` | class | The in-memory queue for `queue: true` dispatches. `EventQueue.getInstance()`, `getFailedJobs()`, `clearFailed()`, `whenIdle()`. |
-| `DispatchOption` | type | `{ queue?, delay?, retry?, retryDelay?, broadcast?, outbox? }`. `delay` is ms or `"500ms"`, `"5s"`, `"2m"`, `"1h"`, `"1d"`. `outbox` applies to distributed events. |
+| `EventDispatchOptions` | type | `{ queue?, delay?, retry?, retryDelay?, broadcast?, outbox? }`. `delay` is ms or `"500ms"`, `"5s"`, `"2m"`, `"1h"`, `"1d"`. `outbox` applies to distributed events. |
 | `DistributedEvent` | decorator | `@DistributedEvent(type?: string)`. Dispatching the event publishes it on the messaging transport. `type` defaults to the class name. |
 | `Listener` | decorator | `@Listener(EventClass, options?: ListenerOptions)`. Register a listener class, resolved through DI and started in `app.run()`. |
 | `ListenerOptions` | interface | `{ group?, retry?, dedupe?, concurrency? }`. Apply to distributed events. |
@@ -899,7 +899,8 @@ Guide: [File uploads](/advanced/file-uploads).
 | `MultipartFile` | type | An uploaded file from `@fastify/multipart`. |
 | `FileStorageInterface` | interface | `transform`, `save`, `saveAll`, `remove`. |
 | `FileStorageOptions` | interface | `UploadPolicy` plus `baseDir?`. |
-| `UploadPolicy` | interface | `{ allowedExtensions?, allowedMimeTypes?, maxFileSize? }`. `maxFileSize` defaults to 50 MB. |
+| `UploadPolicy` | interface | `{ allowedExtensions?, allowedMimeTypes?, maxFileSize? }`. `allowedExtensions` defaults to `DEFAULT_ALLOWED_UPLOAD_EXTENSIONS`; `maxFileSize` defaults to 50 MB. |
+| `DEFAULT_ALLOWED_UPLOAD_EXTENSIONS` | const | `readonly string[]`. The file extensions (with the dot) uploads accept by default: common images, documents, archives, audio and video. Spread it to extend the list. |
 | `SaveOptions` | interface | `UploadPolicy` plus `overwrite?`, `to?`, `transform?`. |
 | `SaveOptionsSingle` | interface | `SaveOptions` for `save()`. |
 | `SavedFileInfo` | interface | `{ filename, originalFilename, size, uploadPath, staticPath }`. |
@@ -927,10 +928,10 @@ Guide: [WebSocket](/microservices/websocket).
 | `SocketIoServer` | const | `Token<Server>`. The Socket.IO server, registered by `useSocketIo()`. |
 | `Subscribe` | decorator | `@Subscribe(event: string)`. Handle a Socket.IO event. |
 | `PrivateChannel` | decorator | `@PrivateChannel(channelResolver?: (socket) => string)`. Mark a subscriber method as private. |
-| `DispatchNow` | decorator | `@DispatchNow(event: string, options?: DispatchOptions)`. Emit the method's return value as `event` after it runs. |
-| `SocketEventDispatcher` | class | `dispatch(event: string, data, options?: DispatchOptions)`. Emit an event over Socket.IO. |
+| `DispatchNow` | decorator | `@DispatchNow(event: string, options?: SocketDispatchOptions)`. Emit the method's return value as `event` after it runs. |
+| `SocketEventDispatcher` | class | `dispatch(event: string, data, options?: SocketDispatchOptions)`. Emit an event over Socket.IO. |
 | `SocketContextService` | class | The socket of the event being handled: `getSocket()`. |
-| `DispatchOptions` | type | `{ room?, broadcast?, transports?, retry?, retryDelay? }`. |
+| `SocketDispatchOptions` | type | `{ room?, broadcast?, transports?, retry?, retryDelay? }`. |
 
 ## OpenAPI
 
@@ -954,7 +955,6 @@ Guide: [OpenAPI](/microservices/openapi).
 | `registerSchemaProvider` | function | `registerSchemaProvider(provider: SchemaProvider)`. Describe classes the DTO reader doesn't. |
 | `generateClassSchema` | function | `generateClassSchema(classType, options?: ClassSchemaOptions)`. JSON schema for a DTO class. |
 | `generateSwaggerSchema` | function | `generateSwaggerSchema(classes, extraClasses?)`. `components.schemas` for `@OpenApiSchema` classes. |
-| `GetSchema` | function | Alias of `generateSwaggerSchema`. |
 | `inlineSchemaRefs` | function | Replace `#/components/schemas/*` refs with inline schemas. |
 | `normalizeParamsToJsonSchema` | function | `normalizeParamsToJsonSchema(params, requiredKeys?)`. Turn a `ParamsSchemaMap` into an object schema. |
 
@@ -1054,8 +1054,10 @@ Guide: [Testing](/advanced/testing).
 | Export | Kind | Description |
 | --- | --- | --- |
 | `MeghTest` | class | Static test helpers (below). |
-| `TestApplication` | interface | Test client: `get`, `post`, `put`, `patch`, `delete`, `options` take `(url, options?: InjectOptions)`; plus `getController(controller, deps?)`. |
-| `TestAppOptions` | type | `{ controllers: Constructor[] }`. |
+| `TestApplication` | interface | Test client: `get`, `post`, `put`, `patch`, `delete`, `options` take `(url, options?: InjectOptions)`; plus `getController(controller, deps?)`, `app`, `ready()` and `close()`. |
+| `TestStartOptions` | type | `{ errorDetails?: boolean; scheduler?: boolean }`: show 5xx details (default `true`), start scheduled tasks (default `false`). |
+| `TestAppOptions` | type | `TestStartOptions & { controllers: Constructor[] }`. |
+| `ContainerResetOptions` | type | `{ all?: boolean }`, for `MeghContainer.reset()` and `MeghTest.clean()`. |
 | `TestResponse` | type | The Fastify inject response, or a promise of it. |
 
 `Messaging.fake()` and `MessagingFake`, for asserting on events, messages and
@@ -1063,11 +1065,14 @@ jobs, are under [Messaging](#messaging).
 
 ```ts
 MeghTest.createTestApplication(options: TestAppOptions): TestApplication
-MeghTest.from(app: MeghApplication): TestApplication
+MeghTest.from(app: MeghApplication, options?: TestStartOptions): TestApplication
 MeghTest.getController<T>(controller: Constructor<T>, deps?: any[]): T
 MeghTest.getProvider<T>(service: Constructor<T>, deps?: any[]): T
-MeghTest.clean(): void   // reset the container
+MeghTest.clean(options?: ContainerResetOptions): void   // reset the container
 ```
+
+`from()` starts the app like `run()` without listening; calling it again for
+the same app shares that startup.
 
 `getController` and `getProvider` register `deps` in place of the class's
 constructor dependencies, in order. `Megh.createTestApplication(options)` is the
@@ -1083,43 +1088,15 @@ same as `MeghTest.createTestApplication(options)`.
 
 ## Other exports
 
-These are exported but are mostly used by Megh itself. They may change or be
-removed in a minor release, so prefer the APIs above.
-
-### Metadata keys
-
-| Export | Kind |
-| --- | --- |
-| `ROUTE_META_KEY`, `CONTROLLER_META_KEY`, `PARAM_META_KEY`, `QUERY_META_KEY`, `REQUEST_BODY_META_KEY`, `REQUEST_BODY_FILE_KEY`, `REQUEST_BODY_FILES_KEY`, `REQUEST_USER_META_KEY`, `REQUEST_HEADER_META_KEY`, `DATASOURCE_META_KEY`, `AUTHORIZATION_META_KEY`, `API_CONTROLLER_METADATA_KEY` | const (symbols) |
-| `REQUEST_METADATA_KEY`, `HTTP_CODE_META_KEY` | const (symbols) |
-| `CATCH_META_KEY`, `FILTERS_META_KEY` | const (strings) |
-
-### Registries and internals
-
-| Export | Kind | Description |
-| --- | --- | --- |
-| `registerController`, `getRegisteredControllers`, `isController` | function | The controller registry. |
-| `registerService`, `getRegisteredServices` | function | A service registry. |
-| `createControllerDecorator` | function | Factory behind `@Controller`. |
-| `getDeclaredFilters` | function | Filters declared with `@UseFilters` for a route. |
-| `registerSocketSubscriber`, `getSocketSubscribers`, `isPrivate`, `getPrivateChannelResolver` | function | Socket subscriber registry. |
-| `EventSubscriberRegistry` | class | Wires `@Subscribe` methods to a socket. |
-| `checkHelpers`, `stringLength`, `isLength` | const / function | Helpers called by compiled validation code. |
-| `ParamMetaOptions`, `ParamMetaFilesOptions`, `MethodParamMeta`, `IRoute`, `FuncRoute`, `StaticFileOptions` | type | Router metadata shapes. |
-
-### Utility functions
+These are exported for plugins and other `@meghjs` packages. Prefer the APIs
+above.
 
 | Export | Kind | Description |
 | --- | --- | --- |
 | `loadPackageFromClient` | function | Load an optional dependency from the app's `node_modules`. |
 | `PackageLoader` | type | Type of `loadPackageFromClient`. |
-| `isConstructor` | function | Whether a value is a class. |
-| `formatUrl`, `parsedPath`, `normalizePath` | function | Path helpers used by the router. |
-| `sleep` | function | `sleep(ms)`: a promise that resolves after `ms`. |
-| `pick`, `exclude` | function | Copy an object with only, or without, the given paths. |
-| `autoCast`, `normalizeQueryDeep` | function | Convert query and parameter strings to typed values. |
-| `transformObjectByInstanceToObject`, `jsonToJs`, `jsonToInstance` | function | Conversion and JSON helpers (Megh's conversion, or class-transformer for classes that use only its decorators). |
-| `getDataType`, `isValidType`, `isValidJsonString` | function | Type checks used for parameters. |
-| `isClassValidatorClass`, `validateObjectByInstance` | function | Validation helpers: whether a class has class-validator rules; validate a value with its DTO. |
-| `REQUEST_VALIDATION_OPTIONS` | const | class-validator options Megh uses for class-validator request DTOs. |
-| `formatValidationMessage` | function | One-line summary of validation issues. |
+
+Metadata keys, registries, router metadata types and the helpers Megh uses
+internally are not exported. See
+[Upcoming changes](/getting-started/upgrading-next#internal-exports-are-removed)
+for the list that was removed.

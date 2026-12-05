@@ -86,7 +86,6 @@ describe("global prefix and versioning (#60)", () => {
     const app = testApp().setGlobalPrefix("/api", { exclude: ["/ping"] });
     app.useControllers([ItemsController, PingController]);
     app.mapGet("/inline", () => ({ inline: true }));
-    (app as any).router.processFunctionalRoutes();
     const http = MeghTest.from(app);
     expect((await http.get("/api/items")).statusCode).toBe(200);
     expect((await http.get("/items")).statusCode).toBe(404);

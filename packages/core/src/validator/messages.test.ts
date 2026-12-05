@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, it } from "vitest";
 import { replaceMessageSpecialTokens } from "./messages";
 
 // class-validator's own implementation, the reference.

@@ -37,10 +37,20 @@ export interface ContainerApi {
   has(id: ServiceIdentifier): boolean;
   /**
    * Discard constructed class instances, so the next `get` builds them again.
-   * Values set for tokens and strings are kept. Intended for tests.
+   * Values set for tokens and strings are kept, unless `{ all: true }` is
+   * passed: then they are removed too. Intended for tests.
    */
-  reset(): void;
+  reset(options?: ContainerResetOptions): void;
 }
+
+export type ContainerResetOptions = {
+  /**
+   * Also remove values set for tokens and strings with `set()`, so a test
+   * double registered in one test doesn't leak into the next. Class entries
+   * are rebuilt on the next `get` either way. Default `false`.
+   */
+  all?: boolean;
+};
 
 /**
  * Thrown when the container can't resolve or construct a service. Extends
@@ -298,12 +308,14 @@ export const Container: ContainerApi = {
     });
   },
   has: (id: ServiceIdentifier): boolean => store().entries.has(id),
-  reset: (): void => {
+  reset: (options: ContainerResetOptions = {}): void => {
     // Instances are discarded without calling destroy() on them: closing
     // resources the app still owns (a DataSource, a connection pool) is the
     // app's job, in onClose.
-    for (const entry of store().entries.values()) {
+    const entries = store().entries;
+    for (const [id, entry] of entries) {
       if (entry.type) entry.value = EMPTY;
+      else if (options.all) entries.delete(id);
     }
   },
 };

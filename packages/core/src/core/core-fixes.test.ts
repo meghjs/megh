@@ -324,6 +324,32 @@ describe("resolveSourceDir (#104)", () => {
       resolveSourceDir("src/tasks", false, { rootDir: ".", outDir: "out" }),
     ).toBe(path.join(process.cwd(), "out", "src", "tasks"));
   });
+
+  it("uses MEGH_BUILD_DIR (megh serve's .megh/build) when set (#119)", () => {
+    const dev = path.join(process.cwd(), ".megh", "build");
+    vi.stubEnv("MEGH_BUILD_DIR", dev);
+    try {
+      expect(
+        resolveSourceDir("src/controllers", false, { outDir: "dist" }),
+      ).toBe(path.join(dev, "controllers"));
+      expect(
+        resolveSourceDir("src/tasks", false, { rootDir: ".", outDir: "dist" }),
+      ).toBe(path.join(dev, "src", "tasks"));
+      // A folder outside the source root is left alone.
+      expect(resolveSourceDir("lib/tasks", false, { outDir: "dist" })).toBe(
+        path.join(process.cwd(), "lib", "tasks"),
+      );
+      // TypeScript run directly still reads the sources.
+      expect(resolveSourceDir("src/controllers", true)).toBe(
+        path.join(process.cwd(), "src", "controllers"),
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(resolveSourceDir("src/controllers", false, { outDir: "dist" })).toBe(
+      path.join(process.cwd(), "dist", "controllers"),
+    );
+  });
 });
 
 // ─── #105 symlinks on save ───────────────────────────────────────────────────

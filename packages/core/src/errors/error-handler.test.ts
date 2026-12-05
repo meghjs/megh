@@ -417,9 +417,7 @@ describe("error handling", () => {
       app.useControllers([ErrorsController]);
       app.useErrorLogger(false);
       app.useExceptionFilters(EntityMissingFilter);
-      const testApp = MeghTest.from(app);
-      // MeghTest.from maps controllers without awaiting; let it settle.
-      await new Promise((r) => setTimeout(r, 0));
+      const testApp = MeghTest.from(app, { errorDetails: false });
       try {
         const missing = await testApp.get("/e/missing");
         expect(missing.statusCode).toBe(404);
@@ -428,6 +426,24 @@ describe("error handling", () => {
         expect(crash.body).not.toContain("10.0.0.5");
       } finally {
         await app.close();
+      }
+    });
+
+    it("shows 5xx details by default, though NODE_ENV is test", async () => {
+      expect(process.env.NODE_ENV).not.toBe("development");
+      const app = MeghApplication.getInternalApp();
+      app.useControllers([ErrorsController]);
+      app.useErrorLogger(false);
+      const testApp = MeghTest.from(app);
+      try {
+        const crash = await testApp.get("/e/crash");
+        expect(crash.statusCode).toBe(500);
+        expect(crash.json().message).toBe("db at 10.0.0.5 down");
+        expect(crash.json().stack).toBeInstanceOf(Array);
+        // Only the error response changes, not the app's mode.
+        expect(app.isDevelopment()).toBe(false);
+      } finally {
+        await testApp.close();
       }
     });
   });

@@ -107,6 +107,18 @@ describe("codemod fixtures", () => {
     expect(changes[0].after).toContain("@Controller\r\nexport class ShopController");
   });
 
+  it("merges Utility and Helper into one Injectable import", async () => {
+    project();
+    write(
+      "src/services.ts",
+      'import { Helper, Utility } from "@meghjs/core";\n\n@Utility()\nexport class A {}\n\n@Helper()\nexport class B {}\n',
+    );
+    const { changes } = await runCodemods(tmp, codemodsBetween("0.8.0", "0.9.0"));
+    expect(lf(changes[0].after)).toBe(
+      'import { Injectable } from "@meghjs/core";\n\n@Injectable()\nexport class A {}\n\n@Injectable()\nexport class B {}\n',
+    );
+  });
+
   it("reports the line of each manual step in the upgraded file", async () => {
     project();
     write("src/queues.ts", fs.readFileSync(path.join(FIXTURES, "queue-transport", "not-exact.input.ts"), "utf8"));
@@ -134,6 +146,26 @@ describe("text and project codemods", () => {
     expect(manual).toEqual([
       expect.objectContaining({ file: path.join(tmp, ".env.test"), line: 1, message: expect.stringContaining("sync") }),
     ]);
+  });
+
+  it("adds .megh/ to .gitignore after dist/, once (#119)", async () => {
+    project("0.8.0");
+    const mods = codemodsBetween("0.8.0", "0.9.0").filter((m) => m.id === "gitignore-megh");
+    expect(mods).toHaveLength(1);
+
+    write(".gitignore", "node_modules/\r\ndist/\r\n.env\r\n");
+    const first = await runCodemods(tmp, mods);
+    expect(first.changes).toHaveLength(1);
+    expect(first.changes[0].after).toBe("node_modules/\r\ndist/\r\n.megh/\r\n.env\r\n");
+    write(".gitignore", first.changes[0].after);
+    expect((await runCodemods(tmp, mods)).changes).toEqual([]);
+
+    write(".gitignore", "node_modules");
+    expect((await runCodemods(tmp, mods)).changes[0].after).toBe("node_modules\n.megh/\n");
+    write(".gitignore", "/.megh\n");
+    expect((await runCodemods(tmp, mods)).changes).toEqual([]);
+    // Not part of the upgrade to 0.8.
+    expect(codemodsBetween("0.7.3", "0.8.0").some((m) => m.id === "gitignore-megh")).toBe(false);
   });
 
   it("notes the memory default and replicated scheduler jobs", async () => {

@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { afterEach, describe, expect, it, test } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { Container, Injectable } from "../di";
 import { MeghApplication } from "../core/application";
 import { MeghTest } from "../core/testing";

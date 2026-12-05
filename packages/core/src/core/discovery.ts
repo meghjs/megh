@@ -39,7 +39,7 @@ export async function scanModules(
       `Could not auto-register ${kind}: ${dir} does not exist. ` +
         (ts
           ? "Check the path you passed."
-          : "Megh reads the compiled output (tsconfig outDir) when not running TypeScript directly; " +
+          : "Megh reads the compiled output (tsconfig outDir, or .megh/build under megh serve) when not running TypeScript directly; " +
             "build the app first, or pass the folder explicitly."),
     );
     return;

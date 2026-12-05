@@ -76,7 +76,8 @@ The scan works like controller auto-discovery:
 - Every exported class marked with `@ScheduledTask()` is registered. Other
   exports are ignored.
 - In a compiled app, the tsconfig `rootDir` (default `src`) is swapped for its
-  `outDir` (default `dist`) and `.js` files are loaded. When TypeScript runs
+  `outDir` (default `dist`, or `.megh/build` under `megh serve`) and `.js`
+  files are loaded. When TypeScript runs
   directly (ts-node, tsx), the `.ts` files in `src` are loaded. An absolute
   path is used as-is.
 - `useScheduler({})` and `useScheduler()` scan `src/tasks`.

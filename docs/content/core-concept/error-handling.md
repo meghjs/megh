@@ -182,4 +182,7 @@ classes, filter instances or functions. Register global filters before
 ## Testing
 
 `MeghTest` uses the same error handling as `run()`, filters included, so
-tests see the responses production sends.
+tests see the responses production sends, with one difference: 5xx responses
+include the error's message and stack, as in development, though `NODE_ENV`
+is `test`. Pass `errorDetails: false` to `MeghTest.from()` to get the
+production response. See [Testing](/advanced/testing#error-details).

@@ -39,7 +39,7 @@ export type BroadcastOption = SocketBroadcastOption | false;
 
 type DelayInput = string | number;
 
-export type DispatchOption =
+export type EventDispatchOptions =
   | {
       broadcast?: BroadcastOption;
       queue: true;
@@ -65,7 +65,7 @@ export type DispatchOption =
       outbox?: boolean;
     };
 
-const defaultDispatchOption: DispatchOption = {
+const defaultDispatchOptions: EventDispatchOptions = {
   broadcast: false,
   queue: false,
   delay: 0,
@@ -249,7 +249,7 @@ function listenerName(listener: MeghEventListenerInterface): string {
 type QueuedJob = {
   event: MeghEvent;
   entries: ListenerEntry[];
-  option: DispatchOption;
+  option: EventDispatchOptions;
   /**
    * Runs a function in the async context of the code that queued the job,
    * so listeners see that request's context (request ID, requestContext),
@@ -291,7 +291,7 @@ export class EventQueue {
    */
   enqueue(
     event: MeghEvent,
-    option: DispatchOption,
+    option: EventDispatchOptions,
     entries?: ListenerEntry[],
   ): void {
     const job: QueuedJob = {
@@ -465,8 +465,11 @@ export class EventDispatcher {
    * `once` listeners fire exactly once: they are claimed by the first
    * dispatch, before any listener runs.
    */
-  async dispatch(event: MeghEvent, option?: DispatchOption): Promise<void> {
-    const finalOption: DispatchOption = option ?? defaultDispatchOption;
+  async dispatch(
+    event: MeghEvent,
+    option?: EventDispatchOptions,
+  ): Promise<void> {
+    const finalOption: EventDispatchOptions = option ?? defaultDispatchOptions;
     const wait = parseDelay(finalOption.delay);
 
     // Messaging.fake(): record it; no listener, broadcast or publish runs.

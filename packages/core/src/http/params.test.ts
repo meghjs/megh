@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { describe, expect, it, test } from "vitest";
+import { describe, expect, it } from "vitest";
 import { Param, Query, Body, Header, AuthUser } from "./params";
 import {
   PARAM_META_KEY,
@@ -14,11 +14,11 @@ describe("Parameter Decorators", () => {
 
   class TestController {
     testMethod(
-      @Param("id") id: string,
-      @Query("search") search: string,
-      @Body() body: DummyValidator,
-      @Header("x-token") token: string,
-      @AuthUser() user: any,
+      @Param("id") _id: string,
+      @Query("search") _search: string,
+      @Body() _body: DummyValidator,
+      @Header("x-token") _token: string,
+      @AuthUser() _user: any,
     ) {}
   }
 
@@ -89,7 +89,7 @@ describe("Parameter Decorators", () => {
 
   it("should allow overriding required and validate options", () => {
     class AnotherController {
-      test(@Param("id", { required: false, validate: false }) id: string) {}
+      test(@Param("id", { required: false, validate: false }) _id: string) {}
     }
     const meta = Reflect.getMetadata(
       PARAM_META_KEY,

@@ -106,6 +106,33 @@ and later as well:
 Don't silence it with `"ignoreDeprecations": "6.0"`: TypeScript 5 rejects that
 value, and TypeScript 7 drops the old setting.
 
+### `npm install` fails with `Cannot read properties of null (reading 'edgesOut')`
+
+On npm 10, which ships with Node 22, `npm install` crashes in projects
+created with Megh 0.8.0 or earlier:
+
+```text
+npm error Cannot read properties of null (reading 'edgesOut')
+```
+
+npm 10 can't resolve the optional peer dependencies of Vitest 4.1 and later
+([npm/cli#9787](https://github.com/npm/cli/issues/9787)). Either upgrade npm:
+
+```sh
+npm install -g npm@11
+```
+
+or pin Vitest to 4.0 in `package.json`, as new projects do:
+
+```json [package.json]
+{
+  "devDependencies": {
+    "vitest": "~4.0.18",
+    "@vitest/coverage-v8": "~4.0.18"
+  }
+}
+```
+
 ### `Cannot access 'User' before initialization` between models
 
 This happens only in ES module builds, when two models import each other and
@@ -165,8 +192,9 @@ directly (ts-node, tsx, `node --experimental-strip-types src/serve.ts`) it
 loads the `.ts` files from `src`. Otherwise it loads the compiled `.js`
 files: it reads `rootDir` and `outDir` from `tsconfig.build.json` or
 `tsconfig.json` (defaults `src` and `dist`) and also tries the nested
-`dist/src/controllers` when `rootDir` isn't set. Paths are relative to the
-current working directory. Routes go missing when:
+`dist/src/controllers` when `rootDir` isn't set. Under `megh serve` it loads
+them from `.megh/build/` instead (the `MEGH_BUILD_DIR` the dev server sets).
+Paths are relative to the current working directory. Routes go missing when:
 
 - **The app wasn't built**, so the compiled folder doesn't exist yet.
 - **The tsconfig isn't in the working directory**, or `outDir` comes from a

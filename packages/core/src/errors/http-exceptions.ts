@@ -177,6 +177,10 @@ export const HttpExceptions = {
     new NotFoundException(message, options),
   methodNotAllowed: (message: any = "", options?: HttpExceptionOptions) =>
     new MethodNotAllowedException(message, options),
+  notAcceptable: (message: any = "", options?: HttpExceptionOptions) =>
+    new NotAcceptableException(message, options),
+  requestTimeout: (message: any = "", options?: HttpExceptionOptions) =>
+    new RequestTimeoutException(message, options),
   conflict: (message: any = "", options?: HttpExceptionOptions) =>
     new ConflictException(message, options),
   gone: (message: any = "", options?: HttpExceptionOptions) =>
@@ -193,8 +197,12 @@ export const HttpExceptions = {
     new InternalErrorException(message, options),
   notImplemented: (message: any = "", options?: HttpExceptionOptions) =>
     new NotImplementedException(message, options),
+  badGateway: (message: any = "", options?: HttpExceptionOptions) =>
+    new BadGatewayException(message, options),
   serviceUnavailable: (message: any = "", options?: HttpExceptionOptions) =>
     new ServiceUnavailableException(message, options),
+  gatewayTimeout: (message: any = "", options?: HttpExceptionOptions) =>
+    new GatewayTimeoutException(message, options),
   /** Any status: `HttpExceptions.status(402, "Payment required")`. */
   status: (status: number, message: any = "", options?: HttpExceptionOptions) =>
     new HttpException(status, message, options),

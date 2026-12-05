@@ -17,10 +17,3 @@ export function AppService(target?: any) {
     };
   }
 }
-
-export * from "../http/controller";
-export * from "../http/route-methods";
-export * from "../openapi/openapi";
-export const Utility = Injectable;
-export const Helper = Injectable;
-export * from "../http/params";

@@ -342,6 +342,9 @@ class BasicCollectionImpl<T> implements BasicCollection<T> {
 
 export interface Collection<T> extends BasicCollectionImpl<T> {}
 
+// T must match the merged `interface Collection<T>` above, even though the
+// class body itself doesn't use it.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export class Collection<T> {
   static from<T>(items: T[]): Collection<T> {
     return BasicCollectionImpl.from(items);

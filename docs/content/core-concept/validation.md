@@ -495,24 +495,6 @@ passes but a present one is still checked.
 The derived DTO doesn't extend the source: `instanceof CreateUserDto` is
 `false` for an `UpdateUserDto`.
 
-## Extra validators
-
-Megh adds validators on top of the class-validator set:
-
-```ts
-import { IsArrayNotEmpty } from '@meghjs/core';
-
-export class CreateOrderDto {
-  @IsArrayNotEmpty({ message: 'An order needs at least one item' })
-  items: number[];
-}
-```
-
-`IsArrayNotEmpty` is the same check as `ArrayNotEmpty`, with its own constraint
-key (`isArrayWithAtLeastOneElement`) and message. It is a Megh decorator, so a
-class-validator DTO that uses it fails at startup as a mixed DTO; use
-class-validator's `ArrayNotEmpty` there.
-
 ## Validating by hand
 
 To run a DTO's validation outside a route, use `validateDto`:

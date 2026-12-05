@@ -26,7 +26,7 @@ export function Route(
   pathOrOptions?: string | RouteMethodOptions,
   maybeOptions?: RouteMethodOptions,
 ): MethodDecorator {
-  return function (target, propertyKey, descriptor) {
+  return function (target, propertyKey, _descriptor) {
     let path = "/";
     let options: RouteMethodOptions = {};
 
