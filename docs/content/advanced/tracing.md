@@ -12,6 +12,12 @@ Jaeger, Grafana Tempo, Honeycomb, Datadog or any other OTLP backend.
 Megh only creates spans, through `@opentelemetry/api`. You choose the SDK and
 where the spans are sent.
 
+::: tip No backend yet?
+`app.useMonitor()` keeps a trace of each recent request in the app itself:
+lifecycle steps, ORM queries, `withSpan()` blocks and logs, in a waterfall.
+Open it with `npx megh monit`. See [Monitoring → Traces](./monitoring#traces).
+:::
+
 ## Setup
 
 Install the API, the Node SDK and an exporter:

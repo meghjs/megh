@@ -1,9 +1,17 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { monitorEventLoopDelay, type IntervalHistogram } from "perf_hooks";
-import { timingSafeEqual } from "crypto";
+import { randomBytes, timingSafeEqual } from "crypto";
 import pino from "pino";
 import { SKIP_GLOBAL_MIDDLEWARE } from "./health";
 import { LoggerService } from "./logger";
+import { otelTraceId } from "./tracing";
+import {
+  ActiveTrace,
+  currentTrace,
+  runInTrace,
+  type MonitorTrace,
+  type MonitorTraceSummary,
+} from "./traces";
 
 /** Options for `app.useMonitor()`. */
 export interface MonitorOptions {
@@ -21,6 +29,11 @@ export interface MonitorOptions {
   logBuffer?: number;
   /** Also send each request as a log line. Defaults to `true`. */
   logRequests?: boolean;
+  /**
+   * Recent requests kept as traces (spans, ORM queries, logs) for the
+   * Traces tab. Defaults to 200; `0` turns tracing in the monitor off.
+   */
+  traces?: number;
 }
 
 /** One second of metrics. */
@@ -49,6 +62,8 @@ export interface MonitorLog {
   msg: string;
   /** The rest of the log object, without pid/hostname/time/level/msg. */
   data?: Record<string, unknown>;
+  /** The monitor trace of the request that wrote it, if any. */
+  trace?: string;
 }
 
 export interface MonitorService {
@@ -90,6 +105,28 @@ function percentile(sorted: number[], p: number): number {
   return Math.round(sorted[Math.max(0, i)] * 100) / 100;
 }
 
+const TRACE = Symbol("megh.monitor.trace");
+
+/** The trace id in a W3C `traceparent` header, if it has a valid one. */
+function traceparentId(header: unknown): string | undefined {
+  const m = /^[\da-f]{2}-([\da-f]{32})-[\da-f]{16}-[\da-f]{2}$/.exec(
+    String(header ?? "").trim(),
+  );
+  return m && !/^0+$/.test(m[1]) ? m[1] : undefined;
+}
+
+const summary = ({
+  spans,
+  logs,
+  errorStack,
+  ...rest
+}: MonitorTrace): MonitorTraceSummary => {
+  void spans;
+  void logs;
+  void errorStack;
+  return rest;
+};
+
 const mb = (n: number) => Math.round((n / 1048576) * 10) / 10;
 
 function isLoopback(ip: string | undefined): boolean {
@@ -107,8 +144,10 @@ function safeEqual(a: string, b: string): boolean {
  * `megh monit`:
  *
  * - `GET {path}`: a snapshot (app, services, routes, health, history, logs)
- * - `GET {path}/stream`: Server-Sent Events, `metrics` every second and `log`
- *   for each log line
+ * - `GET {path}/stream`: Server-Sent Events, `metrics` every second, `log`
+ *   for each log line and `trace` for each finished request
+ * - `GET {path}/traces`: recent traces, newest first
+ * - `GET {path}/traces/:id`: one trace with its spans and logs
  */
 export class Monitor {
   private readonly path: string;
@@ -116,6 +155,7 @@ export class Monitor {
   private readonly historySize: number;
   private readonly logSize: number;
   private readonly logRequests: boolean;
+  private readonly traceSize: number;
   private readonly startedAt = Date.now();
 
   private readonly history: MonitorSample[] = [];
@@ -123,6 +163,9 @@ export class Monitor {
   private readonly routes = new Map<string, MonitorRoute>();
   private readonly routeList: { method: string; url: string }[] = [];
   private readonly clients = new Set<FastifyReply>();
+  private readonly traces: MonitorTrace[] = [];
+  private readonly traceIndex = new Map<string, MonitorTrace>();
+  private traceSeq = 0;
 
   private window: number[] = [];
   private windowErrors = 0;
@@ -142,6 +185,7 @@ export class Monitor {
     this.historySize = options.history ?? 300;
     this.logSize = options.logBuffer ?? 500;
     this.logRequests = options.logRequests ?? true;
+    this.traceSize = Math.max(0, options.traces ?? 200);
   }
 
   get hasToken(): boolean {
@@ -170,6 +214,8 @@ export class Monitor {
       },
     );
 
+    if (this.traceSize > 0) this.installTracing(fastify, own);
+
     fastify.addHook("onReady", async () => this.start());
     fastify.addHook("onClose", async () => this.stop());
 
@@ -191,6 +237,104 @@ export class Monitor {
       this.clients.add(reply);
       req.raw.on("close", () => this.clients.delete(reply));
     });
+
+    fastify.get(`${this.path}/traces`, { config }, async (req, reply) => {
+      if (!this.authorize(req, reply)) return;
+      return {
+        enabled: this.traceSize > 0,
+        size: this.traceSize,
+        traces: this.traces.map(summary).reverse(),
+      };
+    });
+
+    fastify.get(`${this.path}/traces/:id`, { config }, async (req, reply) => {
+      if (!this.authorize(req, reply)) return;
+      const { id } = req.params as { id: string };
+      const trace = this.traceIndex.get(id);
+      if (!trace) {
+        return reply.code(404).send({
+          code: 404,
+          status: "Error",
+          message: "No such trace. Only the most recent ones are kept.",
+        });
+      }
+      return trace;
+    });
+  }
+
+  /**
+   * A trace per request: marks for each lifecycle step, and an async context
+   * so ORM queries, withSpan() and log lines land on the right request.
+   */
+  private installTracing(
+    fastify: FastifyInstance,
+    own: (url: string) => boolean,
+  ): void {
+    const mark = (req: FastifyRequest, step: string) =>
+      ((req as any)[TRACE] as ActiveTrace | undefined)?.mark(step);
+
+    fastify.addHook("onRequest", (req, _reply, done) => {
+      if (own(req.url)) return done();
+      const trace = new ActiveTrace(
+        String(++this.traceSeq),
+        traceparentId(req.headers.traceparent) ??
+          randomBytes(16).toString("hex"),
+      );
+      (req as any)[TRACE] = trace;
+      runInTrace(trace, done);
+    });
+    fastify.addHook("preParsing", (req, _reply, payload, done) => {
+      mark(req, "preParsing");
+      done(null, payload);
+    });
+    fastify.addHook("preValidation", (req, _reply, done) => {
+      mark(req, "preValidation");
+      done();
+    });
+    fastify.addHook("preHandler", (req, _reply, done) => {
+      mark(req, "preHandler");
+      done();
+    });
+    fastify.addHook("preSerialization", (req, _reply, payload, done) => {
+      mark(req, "preSerialization");
+      done(null, payload);
+    });
+    fastify.addHook("onSend", (req, _reply, payload, done) => {
+      mark(req, "onSend");
+      done(null, payload);
+    });
+    fastify.addHook("onError", (req, _reply, error, done) => {
+      const trace: ActiveTrace | undefined = (req as any)[TRACE];
+      if (trace && !trace.error) {
+        trace.error = { message: error.message, stack: error.stack };
+      }
+      done();
+    });
+  }
+
+  private finishTrace(
+    req: FastifyRequest,
+    reply: FastifyReply,
+    route: string,
+  ): string | undefined {
+    const active: ActiveTrace | undefined = (req as any)[TRACE];
+    if (!active) return undefined;
+    (req as any)[TRACE] = undefined;
+    active.traceId = otelTraceId(req) ?? active.traceId;
+    const trace = active.finish({
+      reqId: String(req.id),
+      method: req.method,
+      path: req.url.split("?")[0],
+      route,
+      status: reply.statusCode,
+    });
+    this.traces.push(trace);
+    this.traceIndex.set(trace.id, trace);
+    while (this.traces.length > this.traceSize) {
+      this.traceIndex.delete(this.traces.shift()!.id);
+    }
+    this.send("trace", summary(trace));
+    return trace.id;
   }
 
   private authorize(req: FastifyRequest, reply: FastifyReply): boolean {
@@ -234,12 +378,15 @@ export class Monitor {
       Math.round((stat.avgMs + (ms - stat.avgMs) / stat.count) * 100) / 100;
     this.routes.set(key, stat);
 
+    const traceId = this.finishTrace(req, reply, url);
+
     if (this.logRequests) {
       this.pushLog({
         t: Date.now(),
         level: error ? "error" : reply.statusCode >= 400 ? "warn" : "info",
         msg: `${req.method} ${req.url.split("?")[0]} ${reply.statusCode} ${ms.toFixed(1)}ms`,
         data: { reqId: req.id, route: url },
+        trace: traceId,
       });
     }
   }
@@ -340,12 +487,18 @@ export class Monitor {
       const { level, time, msg, pid, hostname, ...data } = obj;
       void pid;
       void hostname;
-      this.pushLog({
+      // Logger writes are synchronous, so the request's trace (if any) is
+      // still the current async context here.
+      const trace = currentTrace();
+      const entry: MonitorLog = {
         t: typeof time === "number" ? time : Date.now(),
         level: LEVELS[Number(level)] ?? "info",
         msg: String(msg ?? ""),
         data: Object.keys(data).length ? data : undefined,
-      });
+        trace: trace?.id,
+      };
+      trace?.log(entry);
+      this.pushLog(entry);
     }
   }
 

@@ -35,6 +35,7 @@ interface OtelSpan {
   recordException(error: Error): void;
   updateName(name: string): void;
   end(): void;
+  spanContext?(): { traceId: string };
 }
 
 const SPAN = Symbol("megh.span");
@@ -44,6 +45,16 @@ let apiOverride: OtelApi | undefined;
 /** Tests only: use this object instead of loading `@opentelemetry/api`. */
 export function setOtelApiForTesting(api: unknown): void {
   apiOverride = api as OtelApi | undefined;
+}
+
+/**
+ * The OpenTelemetry trace id of the request's span, when `useTracing()`
+ * traced it. Lets the monitor show the same id the exporter sends.
+ */
+export function otelTraceId(req: FastifyRequest): string | undefined {
+  const span: OtelSpan | undefined = (req as any)[SPAN];
+  const id = span?.spanContext?.().traceId;
+  return id && !/^0+$/.test(id) ? id : undefined;
 }
 
 function ignored(url: string, ignore: (string | RegExp)[]): boolean {
