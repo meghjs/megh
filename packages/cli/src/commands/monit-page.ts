@@ -1,6 +1,8 @@
 /**
  * The `megh monit` dashboard: one self-contained page, no dependencies. It
- * reads `/api/snapshot` and `/api/stream`, which the CLI forwards to the app.
+ * reads `/api/snapshot`, `/api/stream` and `/api/traces[/:id]`, which the CLI
+ * forwards to the app. Tabs: Overview, Traces, Routes and Logs, kept in the
+ * URL hash (`#traces/<id>` opens one trace).
  */
 export const MONIT_PAGE = /* html */ `<!DOCTYPE html>
 <html lang="en">
@@ -224,6 +226,124 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(58, 179, 244, .1), tran
   background: linear-gradient(90deg, rgba(255, 45, 74, .14), var(--surface) 60%); border: 1px solid rgba(255, 45, 74, .4); }
 .banner::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--critical); box-shadow: 0 0 12px var(--critical); }
 .banner b { color: var(--critical); }
+
+/* Tabs in the header: the kit's button group. */
+.tabs { display: flex; gap: 3px; padding: 3px; border-radius: 9px; border: 1px solid rgba(95, 212, 255, .25); background: rgba(58, 179, 244, .05); }
+header .tabs button { border: 1px solid transparent; background: transparent; color: var(--header-muted); padding: 5px 12px; font-weight: 500;
+  box-shadow: none; display: inline-flex; gap: 6px; align-items: center; }
+header .tabs button:hover { color: var(--header-ink); background: rgba(58, 179, 244, .1); border-color: transparent; box-shadow: none; }
+header .tabs button[aria-selected="true"] { background: var(--gradient); color: #fff; border-color: rgba(95, 212, 255, .5);
+  box-shadow: 0 0 14px rgba(58, 179, 244, .45); font-weight: 600; }
+.tabs .n { font: 600 10px/1.6 var(--mono); padding: 0 6px; border-radius: 999px; background: var(--red); color: #fff; box-shadow: 0 0 8px rgba(255, 45, 74, .6); }
+.tabs .n[hidden] { display: none; }
+.view { display: grid; gap: 18px; min-width: 0; }
+.view[hidden] { display: none; }
+kbd { font: 10.5px var(--mono); border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: var(--ink-2); }
+
+/* Traces */
+.trace-layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 18px; align-items: start; }
+@media (max-width: 1150px) { .trace-layout { grid-template-columns: minmax(0, 1fr); } }
+.trace-detail-card { position: sticky; top: 76px; }
+.trace-detail-card .card-body { max-height: calc(100vh - 160px); overflow: auto; }
+@media (max-width: 1150px) { .trace-detail-card { position: static; } .trace-detail-card .card-body { max-height: none; } }
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.toolbar input[type="search"] { flex: 1; min-width: 170px; }
+.toolbar input[type="number"] { width: 104px; }
+.chip { display: inline-flex; gap: 4px; align-items: center; font: 500 11px var(--mono); border: 1px solid rgba(95, 212, 255, .4);
+  background: rgba(58, 179, 244, .1); color: var(--accent); border-radius: 999px; padding: 2px 3px 2px 10px; }
+.chip button { padding: 0 6px; border: 0; background: transparent; box-shadow: none; color: inherit; font-size: 14px; line-height: 1.2; }
+.scatter svg { display: block; width: 100%; height: 170px; font-family: var(--mono); overflow: visible; }
+.scatter circle { cursor: pointer; }
+.scatter-legend { display: flex; gap: 14px; font: 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin-bottom: 8px; }
+.scatter-legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; box-shadow: 0 0 6px currentColor; }
+.trace-list { max-height: 640px; }
+.trace-list td { padding: 7px 8px; vertical-align: middle; }
+.trace-list th { padding: 9px 8px; }
+.trace-list tbody tr { cursor: pointer; }
+.trace-list tbody tr.selected { background: linear-gradient(90deg, rgba(58, 179, 244, .2), transparent 85%); box-shadow: inset 3px 0 0 var(--cyan); }
+.trace-list .time { font: 12px var(--mono); color: var(--ink-2); white-space: nowrap; }
+.path { font: 12.5px var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+.route-sub { font: 11px var(--mono); color: var(--ink-2); overflow-wrap: anywhere; }
+.st { font: 600 11px var(--mono); padding: 1px 6px; border-radius: 4px; border: 1px solid; white-space: nowrap; }
+.st-1, .st-2, .st-3 { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); background: color-mix(in srgb, var(--good) 10%, transparent); }
+.st-4 { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 45%, transparent); background: color-mix(in srgb, var(--warning) 10%, transparent); }
+.st-5 { color: var(--critical); border-color: color-mix(in srgb, var(--critical) 50%, transparent); background: color-mix(in srgb, var(--critical) 12%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--critical) 30%, transparent); }
+.dur { display: flex; align-items: center; gap: 8px; justify-content: flex-end; font: 12px var(--mono); white-space: nowrap; color: var(--ink); }
+.dur .bar { width: 56px; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; flex: none; }
+.dur .bar i { display: block; height: 100%; background: var(--s1); box-shadow: 0 0 6px var(--s1); }
+.dur.slow .bar i { background: var(--warning); box-shadow: 0 0 6px var(--warning); }
+.dur.err .bar i { background: var(--critical); box-shadow: 0 0 6px var(--critical); }
+.placeholder { display: grid; place-items: center; gap: 6px; min-height: 280px; color: var(--ink-2); text-align: center; padding: 20px; }
+.placeholder b { color: var(--ink); font-weight: 600; }
+
+.trace-title { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.trace-title .path { font-size: 15px; font-weight: 600; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 11.5px var(--mono); color: var(--ink-2); margin: 10px 0 14px; }
+.meta b { color: var(--ink); font-weight: 500; }
+.meta button { font-size: 10.5px; padding: 0 7px; margin-left: 6px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.fact { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--surface-2); }
+.fact .label { font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.fact .v { font: 500 17px/1.4 var(--mono); color: var(--ink); }
+.err-box { position: relative; border: 1px solid rgba(255, 45, 74, .45); background: rgba(255, 45, 74, .08); border-radius: 8px;
+  padding: 10px 12px 10px 16px; margin-bottom: 14px; color: var(--ink); overflow: hidden; }
+.err-box::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--critical); box-shadow: 0 0 10px var(--critical); }
+.err-box b { color: var(--critical); }
+.err-box pre, .span-detail pre { margin: 8px 0 0; font: 11.5px/1.55 var(--mono); color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 200px; overflow: auto; }
+.block-title { font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--ink-2); margin: 16px 0 8px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.block-title::before { content: "// "; color: var(--blue-300); margin-right: -10px; }
+.kinds { display: inline-flex; gap: 12px; text-transform: none; letter-spacing: 0; }
+.kinds span { display: inline-flex; align-items: center; gap: 5px; }
+
+/* Waterfall: one row per span, bars on a shared time axis. */
+.wf { font: 12px var(--mono); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+.wf-ruler, .wf-row { display: grid; grid-template-columns: minmax(140px, 36%) 1fr 76px; align-items: center; }
+.wf-ruler { background: var(--surface-solid); border-bottom: 1px solid var(--border); color: var(--ink-2); font-size: 10.5px; height: 26px; }
+.wf-ruler > span:first-child { padding-left: 10px; text-transform: uppercase; letter-spacing: .08em; }
+.ticks { position: relative; height: 100%; }
+.ticks span { position: absolute; top: 6px; transform: translateX(-50%); white-space: nowrap; }
+.ticks span:first-child { transform: none; }
+.ticks span:last-child { transform: translateX(-100%); }
+.wf-row { min-height: 26px; cursor: pointer; border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent); }
+.wf-row:last-child { border-bottom: 0; }
+.wf-row:hover { background: var(--hover); }
+.wf-row.sel { background: linear-gradient(90deg, rgba(58, 179, 244, .18), transparent); box-shadow: inset 3px 0 0 var(--cyan); }
+.wf-name { display: flex; align-items: center; gap: 6px; padding: 3px 8px; min-width: 0; color: var(--ink); }
+.wf-name .label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wf-name .caret { width: 14px; height: 14px; flex: none; display: grid; place-items: center; color: var(--ink-2); border: 0; background: none; padding: 0; box-shadow: none; font-size: 9px; }
+.wf-name .caret:hover { color: var(--cyan); box-shadow: none; }
+.wf-row.phase .wf-name { color: var(--ink-2); }
+.wf-track { position: relative; height: 26px;
+  background: linear-gradient(90deg, transparent calc(25% - .5px), var(--grid) calc(25% - .5px) calc(25% + .5px), transparent calc(25% + .5px) calc(50% - .5px), var(--grid) calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px) calc(75% - .5px), var(--grid) calc(75% - .5px) calc(75% + .5px), transparent calc(75% + .5px)); }
+.wf-bar { position: absolute; top: 7px; height: 12px; border-radius: 3px; min-width: 2px; background: var(--k); box-shadow: 0 0 8px color-mix(in srgb, var(--k) 55%, transparent); }
+.wf-row.phase .wf-bar { top: 9px; height: 8px; opacity: .7; }
+.wf-dur { text-align: right; padding-right: 10px; color: var(--ink-2); white-space: nowrap; }
+.k-request { --k: var(--blue-500); }
+.k-phase { --k: var(--s1); }
+.k-span { --k: var(--cyan); }
+.k-db { --k: var(--warning); }
+.is-err { --k: var(--critical); }
+.kind-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--k); box-shadow: 0 0 6px color-mix(in srgb, var(--k) 60%, transparent); flex: none; }
+.span-detail { margin-top: 14px; border: 1px solid var(--border-strong); border-radius: 10px; padding: 12px 14px; background: var(--surface-2); }
+.span-detail h3 { margin: 0 0 4px; font-size: 14px; color: var(--ink); display: flex; gap: 8px; align-items: center; }
+.span-detail .when { font: 11.5px var(--mono); color: var(--ink-2); margin-bottom: 8px; }
+.attrs td { padding: 6px 8px; vertical-align: top; }
+.attrs td:first-child { color: var(--ink-2); font-family: var(--mono); font-size: 12px; width: 38%; white-space: nowrap; }
+.attrs td:last-child { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; color: var(--ink); }
+.trace-logs { max-height: 240px; overflow: auto; font: 12.5px/1.6 var(--mono); border: 1px solid var(--border); border-radius: 10px; padding: 6px 0; background: var(--terminal); }
+
+/* Overview lists: recent errors, slowest requests. */
+.items { display: grid; }
+.item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 8px;
+  border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; border-radius: 6px; transition: background .15s; }
+.item:last-child { border-bottom: 0; }
+.item:hover { background: linear-gradient(90deg, rgba(58, 179, 244, .1), transparent 80%); box-shadow: inset 2px 0 0 var(--cyan); }
+.item .ago { font: 11px var(--mono); color: var(--ink-2); white-space: nowrap; }
+a.go { font: 600 10.5px var(--mono); color: var(--accent); text-decoration: none; margin-left: 10px; white-space: nowrap; letter-spacing: .04em; }
+a.go:hover { color: var(--cyan); text-shadow: 0 0 8px currentColor; }
+#routes tr { cursor: pointer; }
+.hint { font: 11px var(--mono); color: var(--ink-2); text-align: center; margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -233,18 +353,25 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(58, 179, 244, .1), tran
     <span class="brand-divider" aria-hidden="true"></span>
     <div><h1 id="app-name">Megh monitor</h1><div class="target" title="The app being watched">__MEGH_TARGET__</div></div>
   </div>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" data-view="overview" aria-selected="true" title="Overview (1)">Overview</button>
+    <button role="tab" data-view="traces" aria-selected="false" title="Traces (2)">Traces<span class="n" id="tab-traces-n" hidden></span></button>
+    <button role="tab" data-view="routes" aria-selected="false" title="Routes (3)">Routes</button>
+    <button role="tab" data-view="logs" aria-selected="false" title="Logs (4)">Logs</button>
+  </nav>
+  <span class="spacer"></span>
   <span class="status" id="conn"><span class="dot" style="background:var(--warning);color:var(--warning)"></span><span>Connecting</span></span>
   <div class="pills"><span class="pill" id="m-env">–</span><span class="pill" id="m-pid">–</span><span class="pill" id="m-node">–</span><span class="pill" id="m-uptime">–</span></div>
-  <span class="spacer"></span>
-  <button id="toggle-all" title="Collapse or expand every card">Collapse all</button>
+  <button id="toggle-all" title="Collapse or expand every card on this tab">Collapse all</button>
   <button id="theme" title="Switch light / dark">Theme</button>
 </header>
 
 <main>
   <div class="banner" id="banner" role="alert"></div>
 
+  <div class="view" data-view="overview">
   <section class="card" data-card="overview">
-    <div class="card-head"><button class="toggle" aria-expanded="true" aria-label="Collapse Overview"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="card-head"><button class="toggle" aria-expanded="true" aria-label="Collapse"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div class="titles"><h2>Overview</h2><p class="sub">Current values, updated every second</p></div></div>
     <div class="card-body">
       <div class="kpis">
@@ -261,42 +388,104 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(58, 179, 244, .1), tran
   <div class="section-title">Last 5 minutes</div>
   <section class="charts" id="charts" aria-label="Charts, last 5 minutes"></section>
 
+  <div class="section-title">Requests to look at</div>
+  <section class="cols">
+    <div class="card" data-card="errors">
+      <div class="card-head"><button class="toggle" aria-expanded="true" aria-label="Collapse"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="titles"><h2>Recent errors</h2><p class="sub">Requests that ended in a 5xx. Click one for its trace.</p></div>
+        <div class="actions"><span class="count" id="o-err-count">–</span></div></div>
+      <div class="card-body"><div class="items" id="o-errors"><div class="empty">Waiting for the app…</div></div></div>
+    </div>
+    <div class="card" data-card="slowest">
+      <div class="card-head"><button class="toggle" aria-expanded="true" aria-label="Collapse"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="titles"><h2>Slowest requests</h2><p class="sub">Among the traces the app kept</p></div>
+        <div class="actions"><a class="go" href="#traces">All traces →</a></div></div>
+      <div class="card-body"><div class="items" id="o-slow"><div class="empty">Waiting for the app…</div></div></div>
+    </div>
+  </section>
+
   <div class="section-title">App</div>
   <section class="cols">
     <div class="card" data-card="services">
-      <div class="card-head"><button class="toggle" aria-expanded="true" aria-label="Collapse Services"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="card-head"><button class="toggle" aria-expanded="true" aria-label="Collapse"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="titles"><h2>Services</h2><p class="sub">What this app turned on with <span class="mono">app.use…()</span></p></div>
         <div class="actions"><span class="count" id="svc-count">–</span></div></div>
       <div class="card-body"><div class="services" id="services"><div class="empty">Waiting for the app…</div></div></div>
     </div>
     <div class="card" data-card="health">
-      <div class="card-head"><button class="toggle" aria-expanded="true" aria-label="Collapse Health"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="card-head"><button class="toggle" aria-expanded="true" aria-label="Collapse"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <div class="titles"><h2>Health</h2><p class="sub">Readiness checks, refreshed every 5 seconds</p></div>
         <div class="actions"><span id="health-badge"></span></div></div>
       <div class="card-body"><div id="health"><div class="empty">Waiting for the app…</div></div></div>
     </div>
   </section>
+  </div>
 
+  <div class="view" data-view="traces" hidden>
+  <section class="card" data-card="scatter">
+    <div class="card-head"><button class="toggle" aria-expanded="true" aria-label="Collapse"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="titles"><h2>Requests over time</h2><p class="sub">Each dot is one request: higher is slower. Click a dot to open its trace.</p></div>
+      <div class="actions"><span class="count" id="t-range">–</span></div></div>
+    <div class="card-body">
+      <div class="scatter-legend"><span><i style="background:var(--s1);color:var(--s1)"></i>2xx / 3xx</span><span><i style="background:var(--warning);color:var(--warning)"></i>4xx</span><span><i style="background:var(--critical);color:var(--critical)"></i>5xx</span></div>
+      <div class="scatter"><svg id="t-scatter" role="img" aria-label="Request durations over time"></svg></div>
+    </div>
+  </section>
+  <div class="trace-layout">
+    <section class="card" data-card="traces">
+      <div class="card-head"><button class="toggle" aria-expanded="true" aria-label="Collapse"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="titles"><h2>Traces</h2><p class="sub">Recent requests, newest first. <kbd>j</kbd> <kbd>k</kbd> to step through.</p></div>
+        <div class="actions"><span class="count" id="t-count">–</span></div></div>
+      <div class="card-body">
+        <div class="toolbar">
+          <input id="t-q" type="search" placeholder="Search path, route, trace or request id" aria-label="Search traces">
+          <select id="t-status" aria-label="Status">
+            <option value="all">All statuses</option><option value="2">2xx</option><option value="3">3xx</option><option value="4">4xx</option><option value="5">5xx</option>
+          </select>
+          <input id="t-min" type="number" min="0" step="1" placeholder="Min ms" aria-label="Slower than, in ms">
+          <button id="t-pause" aria-pressed="false" title="Stop new requests from moving the list">Pause</button>
+          <span id="t-route"></span>
+        </div>
+        <div class="trace-list scroll">
+          <table>
+            <thead><tr><th>Time</th><th>Request</th><th>Status</th><th class="num">Duration</th><th class="num" title="Spans in the trace">Spans</th><th class="num" title="ORM queries">DB</th></tr></thead>
+            <tbody id="t-rows"><tr><td colspan="6" class="empty">Waiting for the app…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section class="card trace-detail-card" data-card="trace">
+      <div class="card-head"><button class="toggle" aria-expanded="true" aria-label="Collapse"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="titles"><h2>Trace</h2><p class="sub" id="t-sub">Where the time of one request went</p></div>
+        <div class="actions"><button id="t-close" class="hide-collapsed" hidden title="Close (Esc)">Close</button></div></div>
+      <div class="card-body"><div id="t-detail"><div class="placeholder"><b>No request picked</b>Click a row or a dot to see its spans, queries and logs.</div></div></div>
+    </section>
+  </div>
+  </div>
+
+  <div class="view" data-view="routes" hidden>
   <section class="card" data-card="routes">
-    <div class="card-head"><button class="toggle" aria-expanded="true" aria-label="Collapse Routes"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div class="titles"><h2>Routes</h2><p class="sub">Requests since the app started. Click a column to sort.</p></div>
+    <div class="card-head"><button class="toggle" aria-expanded="true" aria-label="Collapse"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="titles"><h2>Routes</h2><p class="sub">Requests since the app started. Click a column to sort, a row for its traces.</p></div>
       <div class="actions"><span class="count" id="route-count">–</span></div></div>
     <div class="card-body">
-      <div class="scroll">
+      <div class="scroll" style="max-height:none">
         <table>
           <thead><tr>
             <th data-sort="method">Method</th><th data-sort="url">Path</th>
             <th class="num" data-sort="count">Requests</th><th class="num" data-sort="errors">5xx</th>
-            <th class="num" data-sort="avgMs">Avg ms</th>
+            <th class="num" data-sort="avgMs">Avg ms</th><th class="num">Traces</th>
           </tr></thead>
-          <tbody id="routes"><tr><td colspan="5" class="empty">Waiting for the app…</td></tr></tbody>
+          <tbody id="routes"><tr><td colspan="6" class="empty">Waiting for the app…</td></tr></tbody>
         </table>
       </div>
     </div>
   </section>
+  </div>
 
+  <div class="view" data-view="logs" hidden>
   <section class="card" data-card="logs">
-    <div class="card-head"><button class="toggle" aria-expanded="true" aria-label="Collapse Logs"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="card-head"><button class="toggle" aria-expanded="true" aria-label="Collapse"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div class="titles"><h2>Logs</h2><p class="sub">Every line the Megh logger writes, plus one per request</p></div>
       <div class="actions"><span class="count" id="logcount">0 lines</span></div></div>
     <div class="card-body">
@@ -309,9 +498,11 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(58, 179, 244, .1), tran
         <button id="pause" aria-pressed="false">Pause</button>
         <button id="clear">Clear</button>
       </div>
-      <div class="logs" id="logs" aria-live="off"></div>
+      <div class="logs" id="logs" aria-live="off" style="height:calc(100vh - 260px);min-height:360px"></div>
     </div>
   </section>
+  </div>
+  <p class="hint">Keys: <kbd>1</kbd>–<kbd>4</kbd> switch tabs · <kbd>/</kbd> search · <kbd>Esc</kbd> close a trace</p>
 </main>
 
 <script>
@@ -416,7 +607,7 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(58, 179, 244, .1), tran
     syncToggleAll();
   }
   function syncToggleAll() {
-    const cards = [...document.querySelectorAll(".card")];
+    const cards = [...document.querySelectorAll(".view:not([hidden]) .card")];
     const anyOpen = cards.some((c) => !c.classList.contains("collapsed"));
     $("toggle-all").textContent = anyOpen ? "Collapse all" : "Expand all";
   }
@@ -428,7 +619,7 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(58, 179, 244, .1), tran
   });
   $("toggle-all").onclick = () => {
     const open = $("toggle-all").textContent === "Expand all";
-    document.querySelectorAll(".card").forEach((c) => setOpen(c, open));
+    document.querySelectorAll(".view:not([hidden]) .card").forEach((c) => setOpen(c, open));
   };
 
   function niceMax(v) {
@@ -579,12 +770,20 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(58, 179, 244, .1), tran
       const va = a[sortKey], vb = b[sortKey];
       return (typeof va === "string" ? va.localeCompare(vb) : va - vb) * sortDir;
     });
-    $("routes").replaceChildren(...(rows.length ? rows.map((r) => el("tr", {},
-      el("td", {}, el("span", { class: "method" }, r.method)),
-      el("td", { class: "mono" }, r.url),
-      el("td", { class: "num" }, fmt(r.count, 0)),
-      el("td", { class: "num" }, fmt(r.errors, 0)),
-      el("td", { class: "num" }, r.count ? fmt(r.avgMs, 2) : "–"))) : [el("tr", {}, el("td", { colspan: 5, class: "empty" }, "No routes."))]));
+    const kept = new Map();
+    for (const t of traces) kept.set(t.method + " " + t.route, (kept.get(t.method + " " + t.route) || 0) + 1);
+    $("routes").replaceChildren(...(rows.length ? rows.map((r) => {
+      const key = r.method + " " + r.url;
+      const tr = el("tr", { title: "Show the traces of " + key },
+        el("td", {}, el("span", { class: "method" }, r.method)),
+        el("td", { class: "mono" }, r.url),
+        el("td", { class: "num" }, fmt(r.count, 0)),
+        el("td", { class: "num", style: r.errors ? "color:var(--critical)" : "" }, fmt(r.errors, 0)),
+        el("td", { class: "num" }, r.count ? fmt(r.avgMs, 2) : "–"),
+        el("td", { class: "num" }, kept.get(key) ? el("a", { class: "go", href: "#traces" }, kept.get(key) + " →") : "–"));
+      tr.onclick = (e) => { e.preventDefault(); tf.route = key; location.hash = "#traces"; renderTraceViews(); };
+      return tr;
+    }) : [el("tr", {}, el("td", { colspan: 6, class: "empty" }, "No routes."))]));
   }
   document.querySelectorAll("th[data-sort]").forEach((th) => th.onclick = () => {
     const k = th.dataset.sort;
@@ -597,10 +796,11 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(58, 179, 244, .1), tran
   const logBox = $("logs");
   const visible = (l) => LEVEL_NUM[l.level] >= Number($("lvl").value) &&
     (!$("q").value || (l.msg + " " + (l.data ? JSON.stringify(l.data) : "")).toLowerCase().includes($("q").value.toLowerCase()));
-  const logRow = (l) => el("div", { class: "log" },
+  const logRow = (l, link = true) => el("div", { class: "log" },
     el("span", { class: "time" }, clock(l.t)),
     el("span", { class: "lvl lvl-" + l.level }, l.level),
-    el("span", { class: "msg" }, l.msg, l.data ? el("span", { class: "data" }, "  " + JSON.stringify(l.data)) : ""));
+    el("span", { class: "msg" }, l.msg, l.data ? el("span", { class: "data" }, "  " + JSON.stringify(l.data)) : "",
+      link && l.trace ? el("a", { class: "go", href: "#traces/" + encodeURIComponent(l.trace), title: "Open the trace of this request" }, "trace →") : ""));
   function renderLogs() {
     logBox.replaceChildren(...logs.filter(visible).slice(-500).map(logRow));
     logBox.scrollTop = logBox.scrollHeight;
@@ -625,6 +825,354 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(58, 179, 244, .1), tran
     $("pause").textContent = paused ? "Resume" : "Pause";
     if (!paused) renderLogs();
   };
+
+  // ── Traces ─────────────────────────────────────────────
+  const MAX_TRACES = 1000;
+  let traces = [];                    // summaries, newest first
+  let tracing = "loading";            // loading | on | off | unsupported | error
+  let tracesPaused = false, tracesDirty = false;
+  let selectedId = null, selected = null, selectedSpan = null;
+  const collapsedSpans = new Set();
+  const tf = { q: "", status: "all", min: 0, route: "" };
+
+  const ms = (v) => v == null || isNaN(v) ? "–"
+    : v < 1 ? Math.round(v * 1000) + " µs"
+    : v < 1000 ? fmt(v, v < 10 ? 2 : 1) + " ms"
+    : fmt(v / 1000, 2) + " s";
+  const ago = (t) => {
+    const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+    return s < 60 ? s + "s ago" : s < 3600 ? Math.floor(s / 60) + "m ago" : Math.floor(s / 3600) + "h ago";
+  };
+  const statusBadge = (s) => el("span", { class: "st st-" + String(s)[0] }, s);
+  const statusColor = (s) => s >= 500 ? "--critical" : s >= 400 ? "--warning" : "--s1";
+  const traceHref = (id) => "#traces/" + encodeURIComponent(id);
+
+  function filtered() {
+    const q = tf.q.trim().toLowerCase();
+    return traces.filter((t) =>
+      (tf.status === "all" || String(t.status)[0] === tf.status) &&
+      (!tf.min || t.durationMs >= tf.min) &&
+      (!tf.route || t.method + " " + t.route === tf.route) &&
+      (!q || (t.method + " " + t.path + " " + t.route + " " + t.traceId + " " + t.reqId + " " + t.status).toLowerCase().includes(q)));
+  }
+
+  async function loadTraces() {
+    try {
+      const res = await fetch("/api/traces", { cache: "no-store" });
+      if (res.status === 404) { tracing = "unsupported"; traces = []; }
+      else if (!res.ok) { tracing = "error"; }
+      else {
+        const body = await res.json();
+        tracing = body.enabled ? "on" : "off";
+        traces = body.traces || [];
+      }
+    } catch { tracing = "error"; }
+    renderTraceViews();
+  }
+
+  function addTrace(t) {
+    traces.unshift(t);
+    if (traces.length > MAX_TRACES) traces.pop();
+    tracesDirty = true;
+  }
+
+  function renderTraceViews() {
+    tracesDirty = false;
+    const errs = traces.filter((t) => t.status >= 500).length;
+    $("tab-traces-n").hidden = !errs;
+    $("tab-traces-n").textContent = errs > 99 ? "99+" : String(errs);
+    if (view === "traces") { renderTraceList(); drawScatter(); }
+    if (view === "overview") renderOverviewTraces();
+    if (view === "routes") renderRoutes();
+  }
+  setInterval(() => { if (tracesDirty && !tracesPaused) renderTraceViews(); }, 400);
+
+  function traceNotice() {
+    if (tracing === "unsupported") return ["Tracing needs a newer @meghjs/core", "Update the app's @meghjs/core to record a trace for each request."];
+    if (tracing === "off") return ["Tracing is off", "The app runs app.useMonitor({ traces: 0 }). Remove that option to keep recent traces."];
+    if (tracing === "error") return ["Couldn't load traces", "Check that the app is running."];
+    if (tracing === "loading") return ["Loading traces…", ""];
+    return null;
+  }
+
+  function itemRow(t) {
+    return el("a", { class: "item", href: traceHref(t.id), title: t.method + " " + t.path },
+      el("span", { class: "method" }, t.method),
+      el("div", {}, el("div", { class: "path" }, t.path), t.error ? el("div", { class: "route-sub", style: "color:var(--critical)" }, t.error) : ""),
+      statusBadge(t.status),
+      el("div", { style: "text-align:right" }, el("div", { class: "dur" }, ms(t.durationMs)), el("div", { class: "ago" }, ago(t.t))));
+  }
+
+  function renderOverviewTraces() {
+    const notice = traceNotice();
+    if (notice) {
+      for (const id of ["o-errors", "o-slow"]) $(id).replaceChildren(el("div", { class: "empty" }, notice[0] + (notice[1] ? ". " + notice[1] : "")));
+      $("o-err-count").textContent = "–";
+      return;
+    }
+    const errs = traces.filter((t) => t.status >= 500);
+    $("o-err-count").textContent = errs.length + " of " + traces.length;
+    $("o-errors").replaceChildren(...(errs.length ? errs.slice(0, 6).map(itemRow) : [el("div", { class: "empty" }, "✓ No 5xx among the last " + traces.length + " requests.")]));
+    const slow = [...traces].sort((a, b) => b.durationMs - a.durationMs).slice(0, 6);
+    $("o-slow").replaceChildren(...(slow.length ? slow.map(itemRow) : [el("div", { class: "empty" }, "No requests yet. Send one to the app.")]));
+  }
+
+  function renderTraceList() {
+    const list = filtered();
+    $("t-count").textContent = list.length === traces.length ? traces.length + " traces" : list.length + " of " + traces.length;
+    $("t-route").replaceChildren(tf.route ? el("span", { class: "chip" }, tf.route, (() => {
+      const b = el("button", { "aria-label": "Clear the route filter", title: "Clear the route filter" }, "×");
+      b.onclick = () => { tf.route = ""; renderTraceViews(); };
+      return b;
+    })()) : "");
+    const notice = traceNotice();
+    if (notice || !list.length) {
+      const msg = notice ? notice[0] + (notice[1] ? ". " + notice[1] : "") : traces.length ? "No trace matches the filters." : "No requests yet. Send one to the app.";
+      $("t-rows").replaceChildren(el("tr", {}, el("td", { colspan: 6, class: "empty" }, msg)));
+      return;
+    }
+    const slowAt = Math.max(1, ...list.map((t) => t.durationMs));
+    $("t-rows").replaceChildren(...list.slice(0, 300).map((t) => {
+      const tr = el("tr", { class: t.id === selectedId ? "selected" : "", "data-id": t.id },
+        el("td", { class: "time" }, clock(t.t)),
+        el("td", {}, el("div", { class: "path" }, el("span", { class: "method", style: "margin-right:8px" }, t.method), t.path),
+          t.route !== t.path ? el("div", { class: "route-sub" }, t.route) : ""),
+        el("td", {}, statusBadge(t.status)),
+        el("td", {}, el("div", { class: "dur" + (t.status >= 500 ? " err" : t.durationMs >= Math.max(200, slowAt * 0.6) ? " slow" : "") },
+          el("span", { class: "bar" }, el("i", { style: "width:" + Math.max(3, (t.durationMs / slowAt) * 100).toFixed(1) + "%" })), ms(t.durationMs))),
+        el("td", { class: "num" }, t.spanCount),
+        el("td", { class: "num", title: t.queryCount ? ms(t.queryMs) + " in the database" : "" }, t.queryCount || "–"));
+      tr.onclick = () => { location.hash = traceHref(t.id); };
+      return tr;
+    }));
+  }
+
+  function drawScatter() {
+    const svg = $("t-scatter");
+    const W = svg.clientWidth || 600, H = 170, L = 52, R = 12, T = 8, B = 22;
+    const pw = Math.max(10, W - L - R), ph = H - T - B;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.replaceChildren();
+    const list = filtered();
+    const ink2 = cssVar("--ink-2"), grid = cssVar("--grid"), axis = cssVar("--axis");
+    let t1 = list.length ? list[0].t : Date.now(), t0 = list.length ? list[list.length - 1].t : t1 - 60000;
+    if (t1 - t0 < 10000) { t0 -= 5000; t1 += 5000; }
+    $("t-range").textContent = list.length ? clock(t0) + " – " + clock(t1) : "–";
+    const max = niceMax(Math.max(1, ...list.map((t) => t.durationMs)) * 1.1);
+    const x = (t) => L + ((t - t0) / (t1 - t0)) * pw;
+    const y = (v) => T + ph - (v / max) * ph;
+    for (let i = 0; i <= 3; i++) {
+      const v = (max / 3) * i, yy = Math.round(y(v)) + 0.5;
+      svg.append(svgEl("line", { x1: L, x2: L + pw, y1: yy, y2: yy, stroke: i === 0 ? axis : grid, "stroke-width": 1 }));
+      const label = svgEl("text", { x: L - 8, y: yy + 4, "text-anchor": "end", fill: ink2, "font-size": 11 });
+      label.textContent = ms(v).replace(" ", "");
+      svg.append(label);
+    }
+    for (const f of [0, 0.5, 1]) {
+      const label = svgEl("text", { x: L + f * pw, y: H - 4, "text-anchor": f === 0 ? "start" : f === 1 ? "end" : "middle", fill: ink2, "font-size": 11 });
+      label.textContent = clock(t0 + f * (t1 - t0));
+      svg.append(label);
+    }
+    if (!list.length) {
+      const msg = svgEl("text", { x: L + pw / 2, y: T + ph / 2, "text-anchor": "middle", fill: ink2, "font-size": 12 });
+      msg.textContent = traceNotice()?.[0] ?? "No requests to show";
+      svg.append(msg);
+      return;
+    }
+    // Oldest first, so new and failed dots land on top.
+    const dots = list.slice(0, 1000).reverse().sort((a, b) => (a.status >= 500) - (b.status >= 500));
+    for (const t of dots) {
+      const color = cssVar(statusColor(t.status)), sel = t.id === selectedId;
+      const c = svgEl("circle", { cx: x(t.t).toFixed(1), cy: y(t.durationMs).toFixed(1), r: sel ? 6 : 3.5, fill: color,
+        "fill-opacity": sel ? 1 : 0.75, stroke: sel ? cssVar("--ink") : "none", "stroke-width": 2 });
+      const title = svgEl("title", {});
+      title.textContent = t.method + " " + t.path + " · " + t.status + " · " + ms(t.durationMs) + " · " + clock(t.t);
+      c.append(title);
+      c.addEventListener("click", () => { location.hash = traceHref(t.id); });
+      svg.append(c);
+    }
+  }
+
+  async function openTrace(id) {
+    if (selectedId === id && selected) return;
+    selectedId = id; selected = null; selectedSpan = null; collapsedSpans.clear();
+    $("t-close").hidden = false;
+    $("t-sub").textContent = "Loading…";
+    $("t-detail").replaceChildren(el("div", { class: "placeholder" }, "Loading the trace…"));
+    renderTraceList(); drawScatter();
+    let trace = null, gone = false;
+    try {
+      const res = await fetch("/api/traces/" + encodeURIComponent(id), { cache: "no-store" });
+      if (res.ok) trace = await res.json(); else gone = res.status === 404;
+    } catch {}
+    if (selectedId !== id) return;
+    if (!trace) {
+      $("t-sub").textContent = "Not available";
+      $("t-detail").replaceChildren(el("div", { class: "placeholder" },
+        el("b", {}, gone ? "This trace is gone" : "Couldn't load this trace"),
+        gone ? "The app keeps only its most recent traces (app.useMonitor({ traces }))." : "Check that the app is running."));
+      return;
+    }
+    selected = trace;
+    selectedSpan = trace.spans.find((s) => s.error && s.kind !== "request") || trace.spans.find((s) => s.kind === "request");
+    renderDetail();
+  }
+
+  function closeTrace() {
+    selectedId = null; selected = null; selectedSpan = null;
+    $("t-close").hidden = true;
+    $("t-sub").textContent = "Where the time of one request went";
+    $("t-detail").replaceChildren(el("div", { class: "placeholder" }, el("b", {}, "No request picked"), "Click a row or a dot to see its spans, queries and logs."));
+    renderTraceList(); drawScatter();
+  }
+
+  function copyBtn(text) {
+    const b = el("button", { title: "Copy" }, "Copy");
+    b.onclick = async () => {
+      try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch { b.textContent = "Can't copy"; }
+      setTimeout(() => { b.textContent = "Copy"; }, 1200);
+    };
+    return b;
+  }
+
+  function spanRows(trace) {
+    const kids = new Map();
+    for (const s of trace.spans) {
+      if (!kids.has(s.parent)) kids.set(s.parent, []);
+      kids.get(s.parent).push(s);
+    }
+    const out = [];
+    const walk = (parent, depth) => {
+      for (const s of (kids.get(parent) || []).sort((a, b) => a.start - b.start || a.id - b.id)) {
+        out.push({ s, depth, hasKids: kids.has(s.id) });
+        if (!collapsedSpans.has(s.id)) walk(s.id, depth + 1);
+      }
+    };
+    walk(null, 0);
+    return out;
+  }
+
+  function renderDetail() {
+    const t = selected;
+    if (!t) return;
+    const root = t.spans.find((s) => s.kind === "request");
+    const total = Math.max(0.001, root ? root.duration : t.durationMs);
+    const handler = t.spans.find((s) => s.kind === "phase" && s.name === "Handler");
+    $("t-sub").textContent = clock(t.t) + " · " + ago(t.t);
+
+    const kinds = el("span", { class: "kinds" },
+      ...[["k-phase", "Lifecycle"], ["k-span", "withSpan"], ["k-db", "Query"], ["is-err", "Failed"]].map(([k, label]) =>
+        el("span", { class: k }, el("span", { class: "kind-dot" }), label)));
+
+    const wf = el("div", { class: "wf", role: "tree", "aria-label": "Spans" },
+      el("div", { class: "wf-ruler" }, el("span", {}, "Span"),
+        el("div", { class: "ticks" }, ...[0, 0.25, 0.5, 0.75, 1].map((f) => el("span", { style: "left:" + f * 100 + "%" }, ms(total * f)))),
+        el("span", { class: "wf-dur" }, "Took")));
+    for (const { s, depth, hasKids } of spanRows(t)) {
+      const caret = hasKids ? el("button", { class: "caret", "aria-label": collapsedSpans.has(s.id) ? "Expand" : "Collapse" }, collapsedSpans.has(s.id) ? "▶" : "▼") : el("span", { class: "caret" });
+      if (hasKids) caret.onclick = (e) => {
+        e.stopPropagation();
+        collapsedSpans.has(s.id) ? collapsedSpans.delete(s.id) : collapsedSpans.add(s.id);
+        renderDetail();
+      };
+      const k = s.error ? "is-err" : "k-" + s.kind;
+      const left = (s.start / total) * 100, width = Math.max(0.25, (s.duration / total) * 100);
+      const row = el("div", { class: "wf-row " + s.kind + (selectedSpan && selectedSpan.id === s.id ? " sel" : ""), role: "treeitem",
+          title: s.kind === "db" && s.attrs ? String(s.attrs["db.statement"] || "") : s.name },
+        el("div", { class: "wf-name", style: "padding-left:" + (8 + depth * 14) + "px" }, caret, el("span", { class: "kind-dot " + k }), el("span", { class: "label" }, s.name)),
+        el("div", { class: "wf-track" }, el("div", { class: "wf-bar " + k, style: "left:" + Math.min(left, 99.75).toFixed(3) + "%;width:" + Math.min(width, 100 - Math.min(left, 99.75)).toFixed(3) + "%" })),
+        el("div", { class: "wf-dur" }, ms(s.duration)));
+      row.onclick = () => { selectedSpan = s; renderDetail(); };
+      wf.append(row);
+    }
+
+    const parts = [
+      el("div", { class: "trace-title" }, el("span", { class: "method" }, t.method), el("span", { class: "path" }, t.path), statusBadge(t.status)),
+      el("div", { class: "meta" },
+        el("span", {}, "route ", el("b", {}, t.route)),
+        el("span", {}, "trace ", el("b", {}, t.traceId), copyBtn(t.traceId)),
+        el("span", {}, "request ", el("b", {}, t.reqId), copyBtn(t.reqId))),
+      el("div", { class: "facts" },
+        ...[["Duration", ms(t.durationMs)], ["Handler", handler ? ms(handler.duration) : "–"], ["Queries · DB time", t.queryCount + (t.queryCount ? " · " + ms(t.queryMs) : "")],
+          ["Spans", t.spanCount], ["Logs", t.logs.length]].map(([label, v]) => el("div", { class: "fact" }, el("div", { class: "label" }, label), el("div", { class: "v" }, v)))),
+    ];
+    if (t.error || t.errorStack) {
+      parts.push(el("div", { class: "err-box" }, el("b", {}, "✕ " + (t.error || "Failed")), t.errorStack ? el("pre", {}, t.errorStack) : ""));
+    }
+    parts.push(el("div", { class: "block-title" }, "Waterfall", kinds), wf);
+
+    if (selectedSpan) {
+      const s = selectedSpan;
+      const attrs = Object.entries(s.attrs || {}).filter(([key]) => key !== "db.statement");
+      parts.push(el("div", { class: "span-detail" },
+        el("h3", {}, el("span", { class: "kind-dot " + (s.error ? "is-err" : "k-" + s.kind) }), s.name),
+        el("div", { class: "when" }, ({ request: "Request", phase: "Lifecycle step", span: "withSpan()", db: "ORM query" })[s.kind] + " · started at " + ms(s.start) + " · took " + ms(s.duration) +
+          " · " + fmt((s.duration / total) * 100, 1) + "% of the request"),
+        s.error ? el("div", { class: "err-box", style: "margin:8px 0" }, el("b", {}, "✕ " + s.error)) : "",
+        s.attrs && s.attrs["db.statement"] ? el("pre", {}, s.attrs["db.statement"]) : "",
+        attrs.length ? el("table", { class: "attrs", style: "margin-top:8px" }, el("tbody", {}, ...attrs.map(([key, v]) => el("tr", {}, el("td", {}, key), el("td", {}, String(v)))))) : ""));
+    }
+
+    parts.push(el("div", { class: "block-title" }, "Logs from this request · " + t.logs.length));
+    parts.push(t.logs.length
+      ? el("div", { class: "trace-logs" }, ...t.logs.map((l) => logRow(l, false)))
+      : el("div", { class: "empty" }, "Nothing was logged while it ran."));
+    $("t-detail").replaceChildren(...parts);
+  }
+
+  $("t-q").oninput = () => { tf.q = $("t-q").value; renderTraceViews(); };
+  $("t-status").onchange = () => { tf.status = $("t-status").value; renderTraceViews(); };
+  $("t-min").oninput = () => { tf.min = Number($("t-min").value) || 0; renderTraceViews(); };
+  $("t-pause").onclick = () => {
+    tracesPaused = !tracesPaused;
+    $("t-pause").setAttribute("aria-pressed", String(tracesPaused));
+    $("t-pause").textContent = tracesPaused ? "Resume" : "Pause";
+    if (!tracesPaused) renderTraceViews();
+  };
+  $("t-close").onclick = () => { location.hash = "#traces"; };
+
+  // ── Tabs (in the URL hash, so a trace link can be shared) ──
+  const VIEWS = ["overview", "traces", "routes", "logs"];
+  let view = "overview";
+  function showView(v) {
+    view = v;
+    document.querySelectorAll(".view").forEach((s) => { s.hidden = s.dataset.view !== v; });
+    document.querySelectorAll(".tabs [data-view]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === v)));
+    if (v === "overview") { drawAll(); renderOverviewTraces(); }
+    if (v === "traces") { renderTraceList(); drawScatter(); }
+    if (v === "routes") renderRoutes();
+    if (v === "logs") { logBox.scrollTop = logBox.scrollHeight; }
+    syncToggleAll();
+  }
+  function onHash() {
+    const [v, id] = location.hash.slice(1).split("/");
+    showView(VIEWS.includes(v) ? v : "overview");
+    if (v === "traces") id ? openTrace(decodeURIComponent(id)) : selectedId && closeTrace();
+  }
+  document.querySelectorAll(".tabs [data-view]").forEach((b) => b.onclick = () => { location.hash = "#" + b.dataset.view; });
+  window.addEventListener("hashchange", onHash);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, select, textarea")) return;
+    const i = ["1", "2", "3", "4"].indexOf(e.key);
+    if (i >= 0) { location.hash = "#" + VIEWS[i]; return; }
+    if (e.key === "/") {
+      const s = document.querySelector(".view:not([hidden]) input[type=search]");
+      if (s) { e.preventDefault(); s.focus(); }
+    }
+    if (e.key === "Escape" && view === "traces" && selectedId) location.hash = "#traces";
+    if ((e.key === "j" || e.key === "k") && view === "traces") {
+      const list = filtered();
+      if (!list.length) return;
+      const at = list.findIndex((t) => t.id === selectedId);
+      const next = at < 0 ? 0 : Math.max(0, Math.min(list.length - 1, at + (e.key === "j" ? 1 : -1)));
+      location.hash = traceHref(list[next].id);
+      requestAnimationFrame(() => document.querySelector('#t-rows tr[data-id="' + list[next].id + '"]')?.scrollIntoView({ block: "nearest" }));
+    }
+  });
+
+  document.querySelector('[data-card="scatter"]').redraw = drawScatter;
+  window.addEventListener("resize", () => { if (view === "traces") drawScatter(); });
 
   // ── Connection ─────────────────────────────────────────
   function setConn(state, text) {
@@ -660,6 +1208,7 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(58, 179, 244, .1), tran
         renderLogs();
         updateKpis();
         drawAll();
+        loadTraces();
       }
       return true;
     } catch (err) {
@@ -679,6 +1228,7 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(58, 179, 244, .1), tran
       drawAll();
     });
     es.addEventListener("log", (e) => addLog(JSON.parse(e.data)));
+    es.addEventListener("trace", (e) => addTrace(JSON.parse(e.data)));
     es.addEventListener("error", () => {
       setConn("down", "Disconnected, retrying");
       if (es.readyState === EventSource.CLOSED) setTimeout(connect, 3000);
@@ -690,6 +1240,7 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(58, 179, 244, .1), tran
   }, 1000);
   setInterval(() => loadSnapshot(false), 5000);
 
+  onHash();
   setConn("wait", "Connecting");
   loadSnapshot(true).then(connect);
 })();

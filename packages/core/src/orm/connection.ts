@@ -11,7 +11,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { Kysely, Transaction } from "kysely";
-import { Container, Token, setMessagingStore } from "./core";
+import { Container, Token, instrumentKysely, setMessagingStore } from "./core";
 import { ormMessagingStore } from "./messaging";
 import { kysely } from "./engine";
 import { usesAdapter } from "./casts";
@@ -23,6 +23,8 @@ const currentTransaction = new AsyncLocalStorage<Transaction<any>>();
 
 export function setConnection(db: Kysely<any>) {
   Container.set(ORM_CONNECTION, db);
+  // Queries show up as spans in `megh monit` traces (no-op outside one).
+  instrumentKysely(db);
   // Messaging keeps its outbox, locks and dedupe through the ORM. (messaging.ts
   // imports this module back; that's fine, the store is only read here.)
   setMessagingStore(ormMessagingStore);

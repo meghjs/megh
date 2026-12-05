@@ -77,8 +77,13 @@ export async function monit(opts: MonitOptions = {}): Promise<void> {
         return;
       }
 
-      if (url === "/api/snapshot") {
-        const upstream = await fetch(target, { headers });
+      // `/api/traces` and `/api/traces/:id` map to the app's `{path}/traces…`.
+      const traces = /^\/api\/traces(?:\/([\w-]+))?$/.exec(url);
+      if (url === "/api/snapshot" || traces) {
+        const upstream = await fetch(
+          traces ? `${target}/traces${traces[1] ? `/${traces[1]}` : ""}` : target,
+          { headers },
+        );
         res.writeHead(upstream.status, { "content-type": "application/json", "cache-control": "no-store" });
         res.end(await upstream.text());
         return;
