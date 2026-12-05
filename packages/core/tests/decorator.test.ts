@@ -1,6 +1,6 @@
 import "reflect-metadata";
 import { describe, expect, it } from "vitest";
-import { Controller } from "../src/common/decorators";
+import { Controller } from "../src/http/controller";
 import {
   CONTROLLER_META_KEY,
   getRegisteredControllers,

@@ -1,5 +1,13 @@
 export * from "./http-exceptions";
-export * from "./exception-filter";
+export { Catch, UseFilters } from "./exception-filter";
+export type {
+  ErrorResponse,
+  ErrorResponseBody,
+  ErrorContext,
+  ExceptionFilter,
+  ErrorHandlerFunction,
+  ExceptionFilterLike,
+} from "./exception-filter";
 export {
   MeghErrorHandler,
   defaultErrorResponse,
