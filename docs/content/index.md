@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: MEGH
-  text: TypeScript-first web framework built on Fastify
-  tagline: Decorator-based routing, dependency injection, validation and OpenAPI docs, with minimal boilerplate.
+  text: The batteries-included full-stack TypeScript framework for Node.js
+  tagline: Routing, dependency injection, validation, an ORM, auth, queues and OpenAPI on the server; server-rendered views or Vue, React and Svelte pages with Inertia in the browser. Built on Fastify, without the boilerplate.
   image:
     src: /megh-logo.svg
     alt: Megh
