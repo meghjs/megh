@@ -1,0 +1,7 @@
+/* Page layout only: colours, cards and buttons come from megh-ui-future.css. */
+.sprite { position: absolute; }
+.notes-layout { margin-top: 1.25rem; align-items: start; }
+.list li > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+}
