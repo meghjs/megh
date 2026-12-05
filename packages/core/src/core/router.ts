@@ -32,7 +32,8 @@ import {
 } from "../common/container";
 import { SystemUseError } from "../common/exceptions/system-exception";
 import { sessionOf } from "../http/session";
-import { MethodParamMeta, IRequest, FuncRoute } from "./types";
+import { IRequest } from "./types";
+import type { MethodParamMeta, FuncRoute } from "./route-types";
 import {
   BadRequestException,
   ForbiddenException,

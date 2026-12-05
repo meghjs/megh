@@ -329,7 +329,7 @@ string message is sent as `message`; an object is sent as `data`.
 | `BadGatewayException` | class | 502 |
 | `ServiceUnavailableException` | class | 503 |
 | `GatewayTimeoutException` | class | 504 |
-| `HttpExceptions` | const | Factory shortcuts, such as `HttpExceptions.notFound("User not found")` and `HttpExceptions.status(402, "Payment required")`. |
+| `HttpExceptions` | const | Factory shortcuts, such as `HttpExceptions.notFound("User not found")` and `HttpExceptions.status(402, "Payment required")`. One per exception above: `badRequest`, `validationError(message?, errors?)`, `unauthorized`, `forbidden`, `notFound`, `methodNotAllowed`, `notAcceptable`, `requestTimeout`, `conflict`, `gone`, `payloadTooLarge`, `unsupportedMediaType`, `unprocessableEntity`, `tooManyRequests`, `internalError`, `notImplemented`, `badGateway`, `serviceUnavailable`, `gatewayTimeout`, plus `status(status, message?, options?)`. |
 | `HttpExceptionOptions` | interface | `{ cause?, headers? }`. |
 | `HttpExceptionTypes` | type | Union of the not-found, bad-request, unauthorized, internal-error and forbidden exceptions. |
 
@@ -396,7 +396,6 @@ Every decorator takes an optional last argument, `options?: ValidationOptions`
 | `ArrayUnique` | decorator | `@ArrayUnique(identifier?: (item) => any, options?)` |
 | `ArrayContains` | decorator | `@ArrayContains(values: any[], options?)` |
 | `ArrayNotContains` | decorator | `@ArrayNotContains(values: any[], options?)` |
-| `IsArrayNotEmpty` | decorator | `@IsArrayNotEmpty(validationOptions?)`. `ArrayNotEmpty` with the constraint key `isArrayWithAtLeastOneElement`. |
 | `Equals` | decorator | `@Equals(comparison, options?)` |
 | `NotEquals` | decorator | `@NotEquals(comparison, options?)` |
 | `IsNotEmptyObject` | decorator | `@IsNotEmptyObject(objectOptions?: { nullable?: boolean }, options?)` |
@@ -468,7 +467,7 @@ Every decorator takes an optional last argument, `options?: ValidationOptions`
 | `RequestValidationResult` | type | Result of `transformAndValidate`. |
 | `ValidationRule` | type | A `Validator` rule: `{ type: "string" \| "number" \| "boolean", required?, optional?, message?, min?, max?, exact? }`. |
 | `ValidationProps` | type | `Record<string, ValidationRule>`. |
-| `ValidateOptons` | type | `{ location?: "header" \| "queryparam" \| "param" \| "body" \| "custom" }`, for `Validator`. |
+| `ValidateOptions` | type | `{ location?: "header" \| "queryparam" \| "param" \| "body" \| "custom" }`, for `Validator`. |
 | `ValidatorIssue` | type | One issue from `Validator`. |
 
 ## Dependency injection
@@ -479,8 +478,6 @@ Guide: [Dependency injection](/core-concept/dependency-injection).
 | --- | --- | --- |
 | `Injectable` | decorator | `@Injectable()`. Make a class resolvable by the container. Constructor parameters are injected from their types. |
 | `AppService` | decorator | `@AppService` or `@AppService()`. Same as `@Injectable()`, for service classes. |
-| `Utility` | decorator | Alias of `Injectable`: `@Utility()`. |
-| `Helper` | decorator | Alias of `Injectable`: `@Helper()`. |
 | `inject` | function | `inject<T>(id: ServiceIdentifier<T>, options?: InjectOptions): T`. Resolve a dependency, usually in a field initializer. With `{ optional: true }` it returns `undefined` when nothing is registered. |
 | `Inject` | decorator | `@Inject(id, options?: InjectOptions)`. Inject a token, string or class into a constructor parameter or property, for interface, union and primitive types. |
 | `Optional` | decorator | `@Optional()`. Inject `undefined` into a constructor parameter that can't be resolved, instead of failing. |
@@ -739,10 +736,10 @@ Guide: [Events](/advanced/events).
 | --- | --- | --- |
 | `MeghEvent` | abstract class | `new MyEvent(payload)`. Base class for events; sets `name` and `timestamp`. |
 | `MeghEventListener` | abstract class | `handler(event: TEvent): void \| Promise<void>`. Base class for listeners. |
-| `EventDispatcher` | class | `dispatch(event: MeghEvent, option?: DispatchOption): Promise<void>`. |
+| `EventDispatcher` | class | `dispatch(event: MeghEvent, option?: EventDispatchOptions): Promise<void>`. |
 | `EventRegistry` | class | `EventRegistry.getInstance()`, then `register(EventClass, listener)`, `once`, `unregister`, `getListeners`, `clear`. |
 | `EventQueue` | class | The in-memory queue for `queue: true` dispatches. `EventQueue.getInstance()`, `getFailedJobs()`, `clearFailed()`, `whenIdle()`. |
-| `DispatchOption` | type | `{ queue?, delay?, retry?, retryDelay?, broadcast?, outbox? }`. `delay` is ms or `"500ms"`, `"5s"`, `"2m"`, `"1h"`, `"1d"`. `outbox` applies to distributed events. |
+| `EventDispatchOptions` | type | `{ queue?, delay?, retry?, retryDelay?, broadcast?, outbox? }`. `delay` is ms or `"500ms"`, `"5s"`, `"2m"`, `"1h"`, `"1d"`. `outbox` applies to distributed events. |
 | `DistributedEvent` | decorator | `@DistributedEvent(type?: string)`. Dispatching the event publishes it on the messaging transport. `type` defaults to the class name. |
 | `Listener` | decorator | `@Listener(EventClass, options?: ListenerOptions)`. Register a listener class, resolved through DI and started in `app.run()`. |
 | `ListenerOptions` | interface | `{ group?, retry?, dedupe?, concurrency? }`. Apply to distributed events. |
@@ -902,7 +899,8 @@ Guide: [File uploads](/advanced/file-uploads).
 | `MultipartFile` | type | An uploaded file from `@fastify/multipart`. |
 | `FileStorageInterface` | interface | `transform`, `save`, `saveAll`, `remove`. |
 | `FileStorageOptions` | interface | `UploadPolicy` plus `baseDir?`. |
-| `UploadPolicy` | interface | `{ allowedExtensions?, allowedMimeTypes?, maxFileSize? }`. `maxFileSize` defaults to 50 MB. |
+| `UploadPolicy` | interface | `{ allowedExtensions?, allowedMimeTypes?, maxFileSize? }`. `allowedExtensions` defaults to `DEFAULT_ALLOWED_UPLOAD_EXTENSIONS`; `maxFileSize` defaults to 50 MB. |
+| `DEFAULT_ALLOWED_UPLOAD_EXTENSIONS` | const | `readonly string[]`. The file extensions (with the dot) uploads accept by default: common images, documents, archives, audio and video. Spread it to extend the list. |
 | `SaveOptions` | interface | `UploadPolicy` plus `overwrite?`, `to?`, `transform?`. |
 | `SaveOptionsSingle` | interface | `SaveOptions` for `save()`. |
 | `SavedFileInfo` | interface | `{ filename, originalFilename, size, uploadPath, staticPath }`. |
@@ -930,10 +928,10 @@ Guide: [WebSocket](/microservices/websocket).
 | `SocketIoServer` | const | `Token<Server>`. The Socket.IO server, registered by `useSocketIo()`. |
 | `Subscribe` | decorator | `@Subscribe(event: string)`. Handle a Socket.IO event. |
 | `PrivateChannel` | decorator | `@PrivateChannel(channelResolver?: (socket) => string)`. Mark a subscriber method as private. |
-| `DispatchNow` | decorator | `@DispatchNow(event: string, options?: DispatchOptions)`. Emit the method's return value as `event` after it runs. |
-| `SocketEventDispatcher` | class | `dispatch(event: string, data, options?: DispatchOptions)`. Emit an event over Socket.IO. |
+| `DispatchNow` | decorator | `@DispatchNow(event: string, options?: SocketDispatchOptions)`. Emit the method's return value as `event` after it runs. |
+| `SocketEventDispatcher` | class | `dispatch(event: string, data, options?: SocketDispatchOptions)`. Emit an event over Socket.IO. |
 | `SocketContextService` | class | The socket of the event being handled: `getSocket()`. |
-| `DispatchOptions` | type | `{ room?, broadcast?, transports?, retry?, retryDelay? }`. |
+| `SocketDispatchOptions` | type | `{ room?, broadcast?, transports?, retry?, retryDelay? }`. |
 
 ## OpenAPI
 
@@ -957,7 +955,6 @@ Guide: [OpenAPI](/microservices/openapi).
 | `registerSchemaProvider` | function | `registerSchemaProvider(provider: SchemaProvider)`. Describe classes the DTO reader doesn't. |
 | `generateClassSchema` | function | `generateClassSchema(classType, options?: ClassSchemaOptions)`. JSON schema for a DTO class. |
 | `generateSwaggerSchema` | function | `generateSwaggerSchema(classes, extraClasses?)`. `components.schemas` for `@OpenApiSchema` classes. |
-| `GetSchema` | function | Alias of `generateSwaggerSchema`. |
 | `inlineSchemaRefs` | function | Replace `#/components/schemas/*` refs with inline schemas. |
 | `normalizeParamsToJsonSchema` | function | `normalizeParamsToJsonSchema(params, requiredKeys?)`. Turn a `ParamsSchemaMap` into an object schema. |
 
@@ -1091,43 +1088,15 @@ same as `MeghTest.createTestApplication(options)`.
 
 ## Other exports
 
-These are exported but are mostly used by Megh itself. They may change or be
-removed in a minor release, so prefer the APIs above.
-
-### Metadata keys
-
-| Export | Kind |
-| --- | --- |
-| `ROUTE_META_KEY`, `CONTROLLER_META_KEY`, `PARAM_META_KEY`, `QUERY_META_KEY`, `REQUEST_BODY_META_KEY`, `REQUEST_BODY_FILE_KEY`, `REQUEST_BODY_FILES_KEY`, `REQUEST_USER_META_KEY`, `REQUEST_HEADER_META_KEY`, `DATASOURCE_META_KEY`, `AUTHORIZATION_META_KEY`, `API_CONTROLLER_METADATA_KEY` | const (symbols) |
-| `REQUEST_METADATA_KEY`, `HTTP_CODE_META_KEY` | const (symbols) |
-| `CATCH_META_KEY`, `FILTERS_META_KEY` | const (strings) |
-
-### Registries and internals
-
-| Export | Kind | Description |
-| --- | --- | --- |
-| `registerController`, `getRegisteredControllers`, `isController` | function | The controller registry. |
-| `registerService`, `getRegisteredServices` | function | A service registry. |
-| `createControllerDecorator` | function | Factory behind `@Controller`. |
-| `getDeclaredFilters` | function | Filters declared with `@UseFilters` for a route. |
-| `registerSocketSubscriber`, `getSocketSubscribers`, `isPrivate`, `getPrivateChannelResolver` | function | Socket subscriber registry. |
-| `EventSubscriberRegistry` | class | Wires `@Subscribe` methods to a socket. |
-| `checkHelpers`, `stringLength`, `isLength` | const / function | Helpers called by compiled validation code. |
-| `ParamMetaOptions`, `ParamMetaFilesOptions`, `MethodParamMeta`, `IRoute`, `FuncRoute`, `StaticFileOptions` | type | Router metadata shapes. |
-
-### Utility functions
+These are exported for plugins and other `@meghjs` packages. Prefer the APIs
+above.
 
 | Export | Kind | Description |
 | --- | --- | --- |
 | `loadPackageFromClient` | function | Load an optional dependency from the app's `node_modules`. |
 | `PackageLoader` | type | Type of `loadPackageFromClient`. |
-| `isConstructor` | function | Whether a value is a class. |
-| `formatUrl`, `parsedPath`, `normalizePath` | function | Path helpers used by the router. |
-| `sleep` | function | `sleep(ms)`: a promise that resolves after `ms`. |
-| `pick`, `exclude` | function | Copy an object with only, or without, the given paths. |
-| `autoCast`, `normalizeQueryDeep` | function | Convert query and parameter strings to typed values. |
-| `transformObjectByInstanceToObject`, `jsonToJs`, `jsonToInstance` | function | Conversion and JSON helpers (Megh's conversion, or class-transformer for classes that use only its decorators). |
-| `getDataType`, `isValidType`, `isValidJsonString` | function | Type checks used for parameters. |
-| `isClassValidatorClass`, `validateObjectByInstance` | function | Validation helpers: whether a class has class-validator rules; validate a value with its DTO. |
-| `REQUEST_VALIDATION_OPTIONS` | const | class-validator options Megh uses for class-validator request DTOs. |
-| `formatValidationMessage` | function | One-line summary of validation issues. |
+
+Metadata keys, registries, router metadata types and the helpers Megh uses
+internally are not exported. See
+[Upcoming changes](/getting-started/upgrading-next#internal-exports-are-removed)
+for the list that was removed.

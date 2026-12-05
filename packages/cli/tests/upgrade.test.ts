@@ -107,6 +107,18 @@ describe("codemod fixtures", () => {
     expect(changes[0].after).toContain("@Controller\r\nexport class ShopController");
   });
 
+  it("merges Utility and Helper into one Injectable import", async () => {
+    project();
+    write(
+      "src/services.ts",
+      'import { Helper, Utility } from "@meghjs/core";\n\n@Utility()\nexport class A {}\n\n@Helper()\nexport class B {}\n',
+    );
+    const { changes } = await runCodemods(tmp, codemodsBetween("0.8.0", "0.9.0"));
+    expect(lf(changes[0].after)).toBe(
+      'import { Injectable } from "@meghjs/core";\n\n@Injectable()\nexport class A {}\n\n@Injectable()\nexport class B {}\n',
+    );
+  });
+
   it("reports the line of each manual step in the upgraded file", async () => {
     project();
     write("src/queues.ts", fs.readFileSync(path.join(FIXTURES, "queue-transport", "not-exact.input.ts"), "utf8"));

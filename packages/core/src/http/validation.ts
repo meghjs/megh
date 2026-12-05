@@ -37,7 +37,7 @@ export type ValidationProps = {
   [key: string]: ValidationRule;
 };
 
-export type ValidateOptons = {
+export type ValidateOptions = {
   location?: "header" | "queryparam" | "param" | "body" | "custom";
 };
 
@@ -45,7 +45,7 @@ type ConstraintMessage = { constraint: string; message: string };
 
 export type ValidatorIssue = {
   path: string;
-  location?: ValidateOptons["location"];
+  location?: ValidateOptions["location"];
   constraints: ConstraintMessage[];
 };
 
@@ -54,9 +54,9 @@ const isMissing = (value: unknown) =>
 
 export class Validator {
   private rules: [string, ValidationRule][] = [];
-  private options: ValidateOptons = {};
+  private options: ValidateOptions = {};
 
-  constructor(obj: ValidationProps, options?: ValidateOptons) {
+  constructor(obj: ValidationProps, options?: ValidateOptions) {
     this.rules = Object.entries(obj ?? {});
     if (options) {
       this.options = options;
@@ -67,7 +67,7 @@ export class Validator {
    * Validate `obj` against the rules. Numbers and booleans given as strings
    * are coerced in place. Returns `[errors, obj]`.
    */
-  validate(obj: any, options?: ValidateOptons): [ValidatorIssue[], any] {
+  validate(obj: any, options?: ValidateOptions): [ValidatorIssue[], any] {
     const location = options?.location ?? this.options.location;
     const errors: ValidatorIssue[] = [];
     const target = obj ?? {};
@@ -168,7 +168,7 @@ const parseBoolean = (val: any): boolean => {
 export function validateOrThrow<T extends {}>(
   obj: T,
   rules: ValidationProps,
-  options?: ValidateOptons,
+  options?: ValidateOptions,
 ) {
   const valid = new Validator(rules, options);
   const errors = valid.validate(obj);

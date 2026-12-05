@@ -92,7 +92,7 @@ type Foptions = {
   preserveFilename?: boolean;
   /**
    * Allowed file extensions (with the dot). Defaults to
-   * DEFAULT_ALLOWED_UPLOAD_EXTENSIONS; `null` disables the check.
+   * {@link DEFAULT_ALLOWED_UPLOAD_EXTENSIONS}; `null` disables the check.
    */
   allowedExtensions?: string[] | null;
 };
