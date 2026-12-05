@@ -88,8 +88,10 @@ export const TODO = "// TODO(megh-upgrade):";
 const TS_EXT = /\.(c|m)?tsx?$/;
 const SOURCE_DIRS = ["src", "tests", "test", "config", "scripts"];
 const SKIP_DIRS = new Set(["node_modules", "dist", ".megh", ".git", "coverage"]);
-/** Text files the text transforms may change: `.env`, `.env.example`, ... */
-const TEXT_FILE = /^\.env(\..+)?$/;
+/** `.env`, `.env.example`, ... */
+const ENV_FILE = /^\.env(\..+)?$/;
+/** Text files the text transforms may change: the `.env` files and `.gitignore`. */
+const TEXT_FILE = /^(\.env(\..+)?|\.gitignore)$/;
 
 /** The project's TypeScript sources: the usual source folders plus root-level `.ts` files. */
 export function sourceFiles(root: string): string[] {
@@ -231,7 +233,7 @@ export async function runCodemods(root: string, codemods: Codemod[]): Promise<Co
   }
 
   const envFiles = new Map<string, string>();
-  for (const file of textFiles(root)) {
+  for (const file of textFiles(root).filter((f) => ENV_FILE.test(path.basename(f)))) {
     envFiles.set(rel(file), changes.find((ch) => ch.file === file)?.after ?? fs.readFileSync(file, "utf8"));
   }
   for (const mod of codemods.filter((m) => m.project)) {

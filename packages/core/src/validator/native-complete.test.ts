@@ -6,7 +6,6 @@ import * as megh from "./index";
 import { transformAndValidate } from "../common/utils/validation-utils";
 import { generateClassSchema } from "../openapi/swagger-schema";
 import { HttpResponse } from "../http/response";
-import { IsArrayNotEmpty } from "../http/validator-extend";
 import { PartialType } from "../http/map-types";
 import { MeghApplication } from "../core/application";
 import { Controller } from "../http/controller";
@@ -766,29 +765,6 @@ describe("plainToInstance / instanceToPlain: same results as class-transformer",
       megh.plainToInstance(Derived, { full_name: "Ada", hidden: "x" }),
     );
     expect(out).toStrictEqual({ full_name: "Ada" });
-  });
-});
-
-describe("IsArrayNotEmpty", () => {
-  it("is a Megh decorator with its own key and message", () => {
-    class OrderDto {
-      @IsArrayNotEmpty() items!: number[];
-      @IsArrayNotEmpty({ message: "need tags" }) tags!: string[];
-    }
-    expect(megh.isMeghValidatorClass(OrderDto)).toBe(true);
-    const { errors } = megh.validateDto(OrderDto, { items: [], tags: "x" });
-    expect(errors).toEqual([
-      {
-        path: "items",
-        constraints: {
-          isArrayWithAtLeastOneElement: "items must contain at least one item.",
-        },
-      },
-      {
-        path: "tags",
-        constraints: { isArrayWithAtLeastOneElement: "need tags" },
-      },
-    ]);
   });
 });
 

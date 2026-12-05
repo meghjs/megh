@@ -4,13 +4,12 @@ import {
   MeghMiddleware,
   AppMiddleware,
   UseMiddleware,
-  Authorized,
   CanAuthorize,
 } from "./middleware";
 
 describe("MeghMiddleware", () => {
   class TestMiddleware extends MeghMiddleware {
-    async invoke(req: any, res?: any) {
+    async invoke(req: any, _res?: any) {
       return req;
     }
   }
@@ -90,7 +89,7 @@ describe("UseMiddleware", () => {
 
 describe("CanAuthorize", () => {
   class ValidAuthorize {
-    authorize(req: any, options?: any) {
+    authorize(req: any, _options?: any) {
       return req;
     }
   }

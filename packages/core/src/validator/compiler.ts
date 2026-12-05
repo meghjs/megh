@@ -23,7 +23,7 @@ import {
   metadataRevision,
   ValidationRule,
 } from "./metadata";
-import { checkHelpers } from "./decorators";
+import { checkHelpers } from "./check-helpers";
 import { replaceMessageSpecialTokens } from "./messages";
 import { toInstance } from "./transform";
 

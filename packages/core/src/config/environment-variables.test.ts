@@ -9,15 +9,12 @@ import {
 } from "vitest";
 import { Environment } from "./environment-variables";
 import fs from "fs";
-import path from "path";
 
 vi.mock("fs");
 const mockedFs = fs as Mocked<typeof fs>;
 
 describe("Environment", () => {
-  const envFilePath = path.join(process.cwd(), ".env");
   const envContent = "TEST_KEY=123\nANOTHER_KEY=abc";
-  const parsedEnv = { TEST_KEY: "123", ANOTHER_KEY: "abc" };
 
   beforeEach(() => {
     vi.resetModules();

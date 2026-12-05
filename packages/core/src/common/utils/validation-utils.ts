@@ -57,7 +57,7 @@ export function isValidType(value: any, expectedType: any): boolean {
 export function isValidJsonString(value: string): object | boolean {
   try {
     return JSON.parse(value);
-  } catch (err: any) {
+  } catch {
     return false;
   }
 }
@@ -71,7 +71,7 @@ export const isClassValidatorClass = (target: Constructor) => {
       .getMetadataStorage()
       .getTargetValidationMetadatas(target, undefined, false, false);
     return result.length > 0;
-  } catch (err: any) {
+  } catch {
     return false;
   }
 };

@@ -17,7 +17,7 @@ export class SocketContextService {
   }
 }
 
-export type DispatchOptions = {
+export type SocketDispatchOptions = {
   room?: string;
   broadcast?: boolean;
   /**
@@ -34,7 +34,7 @@ export class SocketEventDispatcher {
   async dispatch<T = any>(
     event: string,
     data: T,
-    options: DispatchOptions = {},
+    options: SocketDispatchOptions = {},
   ) {
     // Validate up front: an unsupported transport is a config error, not a
     // transient failure worth retrying.
@@ -64,7 +64,7 @@ export class SocketEventDispatcher {
   private async dispatchToTransports(
     event: string,
     data: any,
-    options: DispatchOptions,
+    options: SocketDispatchOptions,
   ) {
     const transports = options.transports ?? ["socket"];
 
@@ -94,8 +94,8 @@ export class SocketEventDispatcher {
 
 export function DispatchNow(
   event: string,
-  options?: Omit<DispatchOptions, "transports"> & {
-    transports?: DispatchOptions["transports"];
+  options?: Omit<SocketDispatchOptions, "transports"> & {
+    transports?: SocketDispatchOptions["transports"];
   },
 ) {
   return function (

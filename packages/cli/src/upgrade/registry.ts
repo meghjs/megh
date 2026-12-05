@@ -1,5 +1,6 @@
 import type { Codemod } from "./codemod";
 import { codemods080, dependencies080 } from "./codemods/v0.8.0";
+import { codemods090 } from "./codemods/v0.9.0";
 import { baseVersion, compareVersions } from "../utils/semver";
 
 /**
@@ -16,7 +17,7 @@ export type DependencyChange = {
   guide: string;
 };
 
-export const CODEMODS: Codemod[] = [...codemods080];
+export const CODEMODS: Codemod[] = [...codemods080, ...codemods090];
 
 export const DEPENDENCY_CHANGES: DependencyChange[] = [dependencies080];
 

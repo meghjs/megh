@@ -19,7 +19,7 @@ import { IRequest } from "../core/types";
  *
  * @example
  * ```ts
- * @Service()
+ * @AppService
  * class JwtAuthentication extends MeghAuthentication<User> {
  *   async authenticate(request: IRequest) {
  *     const header = request.headers.authorization;

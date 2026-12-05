@@ -37,7 +37,7 @@ export function isConstructor(func: any): boolean {
   try {
     const instance = new (func as any)();
     return typeof instance === "object";
-  } catch (e) {
+  } catch {
     return false;
   }
 }

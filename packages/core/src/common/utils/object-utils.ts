@@ -231,7 +231,7 @@ export function transformObjectByInstanceToObject(
 export function jsonToJs(value: string) {
   try {
     return JSON.parse(value);
-  } catch (err: any) {
+  } catch {
     return false;
   }
 }
@@ -240,7 +240,7 @@ export function jsonToInstance(value: string, instance: Constructor) {
   try {
     const parsedValue = JSON.parse(value);
     return toInstanceOf(instance, parsedValue);
-  } catch (err: any) {
+  } catch {
     return false;
   }
 }

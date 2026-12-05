@@ -67,7 +67,7 @@ Both paths are relative to `baseDir`, with the prefixes `/uploads/` and
 | Saved under `<cwd>/public` | `configure({ baseDir })` |
 | Random UUID filename that keeps the extension | `saveAs: 'name.png'` or `preserveFilename: true` |
 | Never overwrites an existing file | `overwrite: true` |
-| Only common safe extensions (images, PDF, office, text/CSV, zip, audio/video). HTML, SVG and JS are rejected | `allowedExtensions` |
+| Only common safe extensions (images, PDF, office, text/CSV, zip, audio/video). HTML, SVG and JS are rejected | `allowedExtensions`, such as `[...DEFAULT_ALLOWED_UPLOAD_EXTENSIONS, '.heic']` |
 | No MIME check | `allowedMimeTypes: ['image/*']` |
 | 50 MB limit, enforced while streaming | `maxFileSize` |
 

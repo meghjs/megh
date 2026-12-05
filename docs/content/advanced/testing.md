@@ -104,7 +104,17 @@ How this works matters:
   the class.
 
 `MeghTest.clean()` drops every built instance in the container, so the next
-test starts fresh. Values set for tokens and strings are kept. See
+test starts fresh. Values set for tokens and strings are kept. To remove
+those too, so a mock registered with `MeghContainer.set(TOKEN, mock)` doesn't
+leak into the next test, pass `all: true`:
+
+```ts
+afterEach(() => MeghTest.clean({ all: true }));
+```
+
+`MeghContainer.reset({ all: true })` does the same. Anything else set on a
+token, such as a database client an `onInit` hook registered, is removed as
+well, so use it between tests that build their own app. See
 [Testing in Dependency Injection](/core-concept/dependency-injection#testing).
 
 ::: info Before 0.6.5
@@ -129,7 +139,7 @@ describe('Users API', () => {
     http = MeghTest.from(app);
   });
 
-  afterAll(() => app.close());
+  afterAll(() => http.close());
 
   it('lists users', async () => {
     const res = await http.get('/users');
@@ -160,48 +170,99 @@ await http.get('/me', { headers: { authorization: `Bearer ${token}` } });
 await http.get('/users', { query: { page: '2' } });
 ```
 
-`http.getController(Controller, deps?)` is the same as
-`MeghTest.getController`.
+It also has:
+
+| Member | Does |
+| --- | --- |
+| `http.app` | The app under test |
+| `http.ready()` | Resolves once the app has started; rejects with the startup error |
+| `http.close()` | Shuts the app down, like `app.close()` |
+| `http.getController(Controller, deps?)` | Same as `MeghTest.getController` |
+
+### How the app starts
+
+`MeghTest.from(app)` starts the app the way `app.run()` does, without opening
+a port or installing SIGTERM/SIGINT handlers:
+
+1. Environment and config schemas are validated.
+2. The OpenAPI document is set up, if you called `useOpenApi()`.
+3. `onInit` hooks run (MeghORM connects here).
+4. Controllers are mapped, including those found by
+   `useControllers({ auto: true })`, then inline routes (`app.mapGet`, ...).
+5. Rate limiting, the error handler and Socket.IO are set up, and
+   `@Listener` classes start.
+6. `onReady` hooks run.
+
+Each request waits for this, and a startup error (a failing `onInit` hook, a
+class that isn't an `@Controller`) is thrown by every request and by
+`http.ready()`. After `from()`, the app counts as started: `onInit()`,
+`onReady()` and `run()` throw, as they do after `run()`.
+
+Scheduled tasks are found and registered but **not started**, so cron jobs
+don't fire in the middle of a test. Test a task by calling its method (build
+it with `MeghTest.getProvider`), or pass `scheduler: true` to start them;
+`close()` stops them:
+
+```ts
+const http = MeghTest.from(app, { scheduler: true });
+```
+
+Calling `from()` again for the same app is safe: it returns another client for
+the same started app, and nothing is mapped twice. Calling it after
+`app.run()` sends requests to the running app.
+
+### Error details
+
+Vitest sets `NODE_ENV` to `test`, which Megh treats as production, so a 5xx
+response would say only "Internal Server Error". Under `MeghTest`, 5xx
+responses include the error's `message`, `error` (its name) and the first
+lines of its `stack`, as in development, so a failing test shows why:
+
+```ts
+const res = await http.get('/crash');
+res.json(); // { code: 500, status: 'Error', message: 'db down', error: 'Error', stack: [...] }
+```
+
+Only the error response changes: `app.isDevelopment()` stays `false`. To test
+the response production sends, pass `errorDetails: false`:
+
+```ts
+const http = MeghTest.from(app, { errorDetails: false });
+```
 
 ### Just a few controllers
 
 `MeghTest.createTestApplication` builds a fresh app with only the controllers
-you list:
+you list, started like `from()`. It takes the same `errorDetails` and
+`scheduler` options:
 
 ```ts
 const http = MeghTest.createTestApplication({ controllers: [UserController] });
 const res = await http.get('/users');
+
+await http.close();
 ```
 
-It returns only the `TestApplication`, so there is no app to `close()`. Use
-`MeghTest.from(app)` when you need middleware, a database, or teardown.
+Use `MeghTest.from(app)` when you need middleware, a database, or the rest of
+your app's setup.
 
-### What `from()` does and doesn't do
-
-`MeghTest.from(app)` maps the controllers you passed to `useControllers([...])`
-and installs the error handler. Each request waits until the controllers are
-mapped, and a mapping error (such as a class that isn't an `@Controller`)
-is thrown by the request. It does not call `run()`, so:
-
-- Controllers from `useControllers({ auto: true })` are not found. List them.
-- Inline routes (`app.mapGet`, `app.mapPost`, ...) are not mapped, and return
-  404.
-- `onInit` and `onReady` hooks don't run. MeghORM's connection is still
-  created, but the startup connection check is skipped.
-- Scheduled tasks and `@Listener` classes don't start.
-- The OpenAPI document and Socket.IO are not set up.
-
-Call `from()` once per app, for example in `beforeAll`. Calling it again maps
-the routes a second time, which fails.
+::: info 0.8.0 and earlier
+`from()` mapped only the controllers listed in `useControllers([...])`: inline
+routes answered 404, and `onInit`/`onReady` hooks, auto-discovered
+controllers, OpenAPI and Socket.IO were skipped. Calling `from()` twice
+failed, `createTestApplication` gave no way to `close()` the app, and 5xx
+details were hidden.
+:::
 
 ## Teardown
 
-Call `app.close()` after the tests. It closes the Fastify instance, queue
-workers, listeners, messaging, the cache and the database connection (through the `onClose` hooks),
-so the test process can exit:
+Call `http.close()` (or `app.close()`) after the tests. It closes the Fastify
+instance, scheduled tasks, queue workers, listeners, messaging, the cache and
+the database connection (through the `onClose` hooks), so the test process can
+exit:
 
 ```ts
-afterAll(() => app.close());
+afterAll(() => http.close());
 ```
 
 ## Events, messages and jobs
@@ -246,10 +307,10 @@ it works with any test runner.
 
 The fake records every dispatch, local events included. To run the listeners
 instead, don't fake: on the default `memory` transport, distributed events are
-delivered in-process. `@Listener` classes start in `app.run()`, which
-`MeghTest.from()` doesn't call, so start them with `await startListeners()`
-(and `await stopListeners()` after). `await Messaging.whenIdle()` waits until
-the events are handled.
+delivered in-process. `@Listener` classes start when `MeghTest.from()` (or
+`app.run()`) starts the app, and stop on `close()`. Without an app, start them
+with `await startListeners()` (and `await stopListeners()` after).
+`await Messaging.whenIdle()` waits until the events are handled.
 
 ## Queues in tests
 
@@ -299,8 +360,9 @@ it('sends a welcome mail on signup', async () => {
 ## Environment
 
 `MeghTest` doesn't change `NODE_ENV`. Vitest sets it to `test`, which Megh
-treats as production: `app.isDevelopment()` is false and 5xx responses hide
-their message. Assert on status codes rather than 5xx error text.
+treats as production: `app.isDevelopment()` is false, so development-only
+features stay off. 5xx responses still carry their details under `MeghTest`;
+see [Error details](#error-details).
 
 `.env` is loaded in tests the same way as in the app. See
 [Configuration](/core-concept/configuration).
