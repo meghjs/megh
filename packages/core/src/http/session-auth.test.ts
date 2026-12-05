@@ -214,6 +214,23 @@ describe("loginPath", () => {
     expect(curl.statusCode).toBe(401);
   });
 
+  it("redirects an Inertia visit, which the client follows like a browser", async () => {
+    const app = await boot();
+    const visit = await app.inject({
+      url: "/dashboard",
+      headers: {
+        accept: "text/html, application/xhtml+xml",
+        "x-inertia": "true",
+        "x-requested-with": "XMLHttpRequest",
+      },
+    });
+    expect(visit.statusCode).toBe(302);
+    expect(visit.headers.location).toBe("/login");
+
+    const { res } = await loginAs(app, 2, cookieOf(visit));
+    expect(res.headers.location).toBe("/dashboard");
+  });
+
   it("serves the page once logged in, and keeps 403 for a denied user", async () => {
     const app = await boot();
     const { cookie } = await loginAs(app, 2);

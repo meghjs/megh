@@ -273,7 +273,15 @@ export function inertiaMarkup(page: InertiaPage, rootId: string): HtmlString {
 // ─── Responses ───────────────────────────────────────────────────────────────
 
 /** @internal Send an `InertiaResult` as HTML or as the page JSON. */
-export async function sendInertia(res: FastifyReply, result: InertiaResult) {
+/**
+ * Send an Inertia page: JSON for an Inertia visit, else the root view.
+ * `status` is 200 for a route; an exception filter's page keeps the error's.
+ */
+export async function sendInertia(
+  res: FastifyReply,
+  result: InertiaResult,
+  status = 200,
+) {
   const request = res.request;
   const config = inertiaConfigOf(res.server);
   if (!config) {
@@ -287,7 +295,7 @@ export async function sendInertia(res: FastifyReply, result: InertiaResult) {
 
   if (isInertiaRequest(request)) {
     return res
-      .code(200)
+      .code(status)
       .header("X-Inertia", "true")
       .type("application/json; charset=utf-8")
       .send(JSON.stringify(page));
@@ -300,7 +308,7 @@ export async function sendInertia(res: FastifyReply, result: InertiaResult) {
     page,
     inertia: inertiaMarkup(page, config.rootId),
   });
-  return res.code(200).type("text/html; charset=utf-8").send(html);
+  return res.code(status).type("text/html; charset=utf-8").send(html);
 }
 
 /** `https://host/path?query` for the current request. */

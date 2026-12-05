@@ -5,7 +5,10 @@ import { MeghApplication } from "../core/application";
 import { Controller } from "../http/controller";
 import { Get } from "../http/route-methods";
 import { Results } from "../http/results";
-import { ValidationErrorException } from "../errors/http-exceptions";
+import {
+  ForbiddenException,
+  ValidationErrorException,
+} from "../errors/http-exceptions";
 import { ViewEngine, setViewEngine } from "../view";
 import { currentSession } from "../http/session";
 import { inertia, serializePage, type InertiaOptions } from "./index";
@@ -403,5 +406,43 @@ describe("Inertia setup errors", () => {
     const json = serializePage(page);
     expect(json).not.toMatch(/[<>&]/);
     expect(JSON.parse(json)).toEqual(page);
+  });
+});
+
+describe("Inertia error pages", () => {
+  @Controller("/secret")
+  class SecretController {
+    @Get()
+    show() {
+      throw new ForbiddenException("Not yours");
+    }
+  }
+
+  const errorPage = (a: MeghApplication) => {
+    a.useControllers([SecretController]);
+    a.useExceptionFilters((_error, ctx) =>
+      inertia("Error", { status: ctx.response.statusCode }),
+    );
+  };
+
+  it("sends a filter's page as an Inertia response with the error's status", async () => {
+    const app = await boot(errorPage);
+    const res = await app.inject({ url: "/secret", headers: inertiaHeaders() });
+    expect(res.statusCode).toBe(403);
+    expect(res.headers["x-inertia"]).toBe("true");
+    expect(res.json()).toMatchObject({
+      component: "Error",
+      props: { status: 403 },
+    });
+  });
+
+  it("renders it into the root view on a first visit", async () => {
+    const app = await boot(errorPage);
+    const res = await app.inject({ url: "/nowhere" });
+    expect(res.statusCode).toBe(404);
+    expect(pageFromHtml(res.body).page).toMatchObject({
+      component: "Error",
+      props: { status: 404 },
+    });
   });
 });

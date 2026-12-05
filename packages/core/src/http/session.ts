@@ -448,8 +448,13 @@ function appendSetCookie(reply: FastifyReply, cookie: string) {
 
 // ─── Login redirect ──────────────────────────────────────────────────────────
 
-/** A browser navigation or form post, as opposed to an API or XHR call. */
+/**
+ * A browser navigation or form post, as opposed to an API or XHR call.
+ * Inertia visits are XHR, but the client follows a redirect to the page it
+ * names, so they count as browser requests.
+ */
 function wantsHtml(request: FastifyRequest) {
+  if (request.headers["x-inertia"] === "true") return true;
   const xrw = request.headers["x-requested-with"];
   if (typeof xrw === "string" && xrw.toLowerCase() === "xmlhttprequest") {
     return false;
