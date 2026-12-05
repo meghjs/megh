@@ -136,6 +136,26 @@ describe("text and project codemods", () => {
     ]);
   });
 
+  it("adds .megh/ to .gitignore after dist/, once (#119)", async () => {
+    project("0.8.0");
+    const mods = codemodsBetween("0.8.0", "0.9.0").filter((m) => m.id === "gitignore-megh");
+    expect(mods).toHaveLength(1);
+
+    write(".gitignore", "node_modules/\r\ndist/\r\n.env\r\n");
+    const first = await runCodemods(tmp, mods);
+    expect(first.changes).toHaveLength(1);
+    expect(first.changes[0].after).toBe("node_modules/\r\ndist/\r\n.megh/\r\n.env\r\n");
+    write(".gitignore", first.changes[0].after);
+    expect((await runCodemods(tmp, mods)).changes).toEqual([]);
+
+    write(".gitignore", "node_modules");
+    expect((await runCodemods(tmp, mods)).changes[0].after).toBe("node_modules\n.megh/\n");
+    write(".gitignore", "/.megh\n");
+    expect((await runCodemods(tmp, mods)).changes).toEqual([]);
+    // Not part of the upgrade to 0.8.
+    expect(codemodsBetween("0.7.3", "0.8.0").some((m) => m.id === "gitignore-megh")).toBe(false);
+  });
+
   it("notes the memory default and replicated scheduler jobs", async () => {
     project();
     write(
