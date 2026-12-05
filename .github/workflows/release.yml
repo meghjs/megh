@@ -10,7 +10,7 @@ on:
       - "v*"
 
 permissions:
-  contents: read
+  contents: write # create the GitHub Release
   id-token: write # npm provenance
 
 jobs:
@@ -52,3 +52,24 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: true
+
+      # A GitHub Release per version, with that version's CHANGELOG.md section,
+      # so watchers and Dependabot/Renovate see the release notes. Prereleases
+      # are marked as such and never become "Latest". Skipped if the Release
+      # already exists (a re-run).
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists."
+            exit 0
+          fi
+          node scripts/release-notes.js "$GITHUB_REF_NAME" > release-notes.md
+          FLAGS="--verify-tag"
+          case "$GITHUB_REF_NAME" in
+            *-*) FLAGS="$FLAGS --prerelease" ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" $FLAGS \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file release-notes.md

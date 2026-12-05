@@ -90,7 +90,9 @@ change affects public behaviour, update the docs in the same PR.
 ## Releases
 
 Maintainers handle releases. `npm run release` bumps the versions and pushes a
-`v*` tag, and the Release workflow publishes to npm. Contributors don't need to
+`v*` tag, and the Release workflow publishes to npm and creates the GitHub
+Release from that version's `CHANGELOG.md` section
+(`node scripts/release-notes.js vX.Y.Z` prints it). Contributors don't need to
 bump versions.
 
 ## Reporting bugs and security issues
