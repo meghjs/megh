@@ -52,8 +52,9 @@ All pass. `ngc` with `strictTemplates` passes.
    for lowercase file names. TypeScript lowercases paths on case-insensitive
    file systems, so `pages/Home.ts` is compiled with the HMR id `home.ts@Home`
    while Analog sends updates for `Home.ts@Home`, and the page ignores them.
-   Renaming the file to `home.ts` fixes it. An Analog bug to report; until it
-   is fixed, Angular pages would need lowercase file names on Windows.
+   Renaming the file to `home.ts` fixes it. Reported to Analog as
+   [analogjs/analog#2932](https://github.com/analogjs/analog/issues/2932);
+   until it is fixed, Angular pages would need lowercase file names on Windows.
 2. **Angular 22 needs TypeScript 6.0, and Megh's project tsconfig fails under
    it** (`rootDir` must be explicit; `moduleResolution: "node"` is
    deprecated). `tsconfig.json` here works around it. The CLI's
