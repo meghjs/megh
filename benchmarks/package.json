@@ -8,7 +8,7 @@
     "bench": "npm run build && node run.js"
   },
   "dependencies": {
-    "@meghjs/core": "file:./.megh/meghjs-core.tgz",
+    "@meghjs/core": "file:.megh/meghjs-core.tgz",
     "@nestjs/common": "12.4.2",
     "@nestjs/core": "12.4.2",
     "@nestjs/platform-express": "12.4.2",

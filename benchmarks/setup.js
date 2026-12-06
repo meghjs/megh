@@ -24,4 +24,6 @@ fs.rmSync(path.join(__dirname, "node_modules/@meghjs/core"), {
   recursive: true,
   force: true,
 });
-run("npm install --no-audit --no-fund", __dirname);
+// Name the tarball explicitly: a plain `npm install` trusts the integrity hash
+// in package-lock.json and silently reinstalls the previously packed core.
+run("npm install --no-audit --no-fund ./.megh/meghjs-core.tgz", __dirname);
