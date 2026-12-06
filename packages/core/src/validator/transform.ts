@@ -24,6 +24,7 @@ import {
   getExposedProperties,
   getStrategy,
   getTransformedProperties,
+  hasTransformRules,
   metadataRevision,
   TransformationType,
   TransformFnParams,
@@ -218,6 +219,43 @@ function classRules(type: Function): ClassRules {
   }
   classRulesCache.set(type, rules);
   return rules;
+}
+
+/**
+ * PROTOTYPE: classes with no `@Type`, `@Transform`, `@Expose` or `@Exclude`
+ * (own, inherited or class-level). For them, plain → class is "copy every
+ * own key onto a new instance", so `toClass` can skip resolving rules per key.
+ * `MEGH_FAST_HANDLER=0` turns this off too.
+ */
+const FAST_FLAT = process.env.MEGH_FAST_HANDLER !== "0";
+const flatCache = new WeakMap<Function, { revision: number; flat: boolean }>();
+function isFlatClass(type: Function): boolean {
+  const cached = flatCache.get(type);
+  if (cached && cached.revision === metadataRevision()) return cached.flat;
+  const flat = !hasTransformRules(type);
+  flatCache.set(type, { revision: metadataRevision(), flat });
+  return flat;
+}
+
+/** `toClass` for a flat class: the same result with no per-key rule lookups. */
+function toFlatClass(value: any, type: any, run: Run): any {
+  const out: any = new type();
+  const prototype = out.constructor ? out.constructor.prototype : undefined;
+  const skip = prototype ? readonlyKeys(prototype) : undefined;
+  for (const key of Object.keys(value)) {
+    if (key === "__proto__" || key === "constructor") continue;
+    if (skip && (skip.has(key) || out[key] instanceof Function)) continue;
+    const sub = value[key];
+    // Primitives and null convert to themselves (see convertScalar).
+    const result =
+      sub === null || typeof sub !== "object"
+        ? sub
+        : toClass(sub, undefined, undefined, sub instanceof Map, run);
+    if (result !== undefined || run.options.exposeUnsetFields) {
+      out[key] = result;
+    }
+  }
+  return out;
 }
 
 const isPromise = (p: any) =>
@@ -434,6 +472,17 @@ function toClass(
   if (scalar.done) return scalar.value;
 
   const type = objectType(value, targetType);
+  if (
+    FAST_FLAT &&
+    type &&
+    !isMap &&
+    !(value instanceof Map) &&
+    !run.options.excludeExtraneousValues &&
+    !run.options.enableImplicitConversion &&
+    isFlatClass(type)
+  ) {
+    return toFlatClass(value, type, run);
+  }
   const keys = getKeys(type, value, isMap, run);
   const out: any = isMap ? new Map() : type ? new type() : {};
   const prototype = out.constructor ? out.constructor.prototype : undefined;
