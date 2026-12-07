@@ -97,6 +97,7 @@ import { InertiaResult } from "../inertia/result";
 import { sendInertia } from "../inertia/protocol";
 import { assertParamTypes } from "../http/params";
 import { buildFastHandler } from "./fast-handler";
+import { fastPath } from "../common/utils/fast-path";
 import {
   ROUTE_DESCRIPTOR_CONFIG_KEY,
   createRouteDescriptor,
@@ -902,28 +903,32 @@ export class MeghRouter {
         ),
       });
 
-      // PROTOTYPE: a generated handler for routes that need none of the
-      // per-request features below; null keeps the generic handler.
+      // A handler generated for this route (see fast-handler.ts); null keeps
+      // the generic handler below.
       const _fastHandler = buildFastHandler({
         ctrl,
         method,
         meta: allMeta,
-        needsGeneric: !!(
-          _resolvedMw.length > 0 ||
-          _authnInst ||
-          _requireUser ||
-          _authMissing ||
-          _clsAuthInst ||
-          _mthdAuthInst ||
-          _redirect ||
-          _responseHeaders ||
-          isMultipart
-        ),
+        isMultipart,
+        middlewares: _resolvedMw,
+        authentication: _authnInst,
+        requireUser: !!_requireUser,
+        authMissing: !!_authMissing,
+        classAuth: _clsAuthInst
+          ? { inst: _clsAuthInst, options: authClsMeata.options }
+          : null,
+        methodAuth: _mthdAuthInst
+          ? { inst: _mthdAuthInst, options: authClsMethodMeata.options }
+          : null,
         httpCode: _httpCode,
-        sendResult,
+        redirect: _redirect,
+        responseHeaders: _responseHeaders,
+        queryValidators: _queryValidators,
         bodyValidators: _bodyValidators,
+        sendResult,
         validationError,
       });
+      fastPath.onRoute?.(`${ctrl.constructor.name}.${method}`, !!_fastHandler);
 
       for (const target of routeTargets)
         this.app.route({

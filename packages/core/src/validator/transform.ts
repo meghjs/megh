@@ -33,6 +33,7 @@ import {
   TypeHelpOptions,
   TypeRule,
 } from "./metadata";
+import { fastPath } from "../common/utils/fast-path";
 
 export type TypeOptions = {
   /**
@@ -227,7 +228,6 @@ function classRules(type: Function): ClassRules {
  * own key onto a new instance", so `toClass` can skip resolving rules per key.
  * `MEGH_FAST_HANDLER=0` turns this off too.
  */
-const FAST_FLAT = process.env.MEGH_FAST_HANDLER !== "0";
 const flatCache = new WeakMap<Function, { revision: number; flat: boolean }>();
 function isFlatClass(type: Function): boolean {
   const cached = flatCache.get(type);
@@ -473,7 +473,7 @@ function toClass(
 
   const type = objectType(value, targetType);
   if (
-    FAST_FLAT &&
+    fastPath.enabled &&
     type &&
     !isMap &&
     !(value instanceof Map) &&
