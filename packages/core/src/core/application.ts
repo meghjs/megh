@@ -76,6 +76,7 @@ import {
   type MonitorService,
 } from "../observability/monitor";
 import { Messaging } from "../messaging/bus";
+import { getRegisteredWorkers, workerTarget } from "../queue/worker";
 import type { MessagingConfig } from "../messaging/config";
 import {
   getRegisteredListeners,
@@ -170,12 +171,16 @@ export class MeghApplication implements IMeghApplication {
   private features: MeghFeature[] = [];
   /** Set by useFeatures({ auto: true }); the folder to scan. */
   private featureScanPath: string | undefined;
+  private featuresScanned = false;
   private _hasWebsocket = false;
   private scheduler: MeghScheduler = new MeghScheduler();
   private schedulerTasks: any[] = [];
   private registerSchedulerAuto = false;
   private registerSchedulerPath = "src/tasks";
   private _workers: any[] = [];
+  /** Classes passed to useWorker() (and by features), started at startup. */
+  private workerClasses: Constructor<object>[] = [];
+  private workersStarted = false;
   private lifecycleHooks: Record<"init" | "ready" | "close", LifecycleHook[]> =
     {
       init: [],
@@ -817,6 +822,7 @@ export class MeghApplication implements IMeghApplication {
   }
 
   private async autoFeatures() {
+    this.featuresScanned = true;
     const dir = resolveSourceDir(this.featureScanPath!, isTypeScriptRuntime());
     await scanModules(dir, "features", {
       visit: (exports) => {
@@ -1263,15 +1269,17 @@ export class MeghApplication implements IMeghApplication {
   }
 
   /**
-   * Register queue workers.
-   *
-   * Resolving each class through the container is what starts it: `@Queue`
-   * boots its worker in the constructor, and `@MeghWorker` starts on
-   * resolution unless `autoStart: false` was set.
+   * Register queue workers: `@MeghWorker` classes and `@Queue` classes.
    *
    *   app.useWorker([EmailQueue, ReportWorker])
    *
-   * Workers are closed automatically when the application shuts down.
+   * They start when the app starts (`run()`, `runWorkers()` or `MeghTest`),
+   * after the `onInit` hooks, so the database and config are ready when the
+   * first job arrives. Registered after the app started, a worker starts at
+   * once. Workers are closed automatically when the application shuts down.
+   *
+   * `megh worker:run` (or `app.runWorkers()`) runs them in a process of
+   * their own, without the HTTP server.
    */
   useWorker(workers: Constructor<object>[]) {
     if (!Array.isArray(workers)) {
@@ -1281,18 +1289,155 @@ export class MeghApplication implements IMeghApplication {
     }
 
     for (const worker of workers) {
-      const instance = Container.get(worker) as {
-        start?: () => void;
-        isRunning?: () => boolean;
-      };
-      // @MeghWorker({ autoStart: false }) defers starting until now.
-      if (typeof instance?.start === "function" && !instance.isRunning?.()) {
-        instance.start();
+      if (typeof worker !== "function") {
+        throw new SystemUseError(
+          "[Megh] useWorker expects queue or worker classes, e.g. app.useWorker([EmailQueue]).",
+        );
       }
-      this._workers.push(instance);
+      if (this.workerClasses.includes(worker)) continue;
+      this.workerClasses.push(worker);
+      if (this.workersStarted) this.startWorker(worker);
     }
 
     return this;
+  }
+
+  /**
+   * Resolve a worker through the container, which starts it: `@Queue` boots
+   * its worker in the constructor; `@MeghWorker` starts here.
+   */
+  private startWorker(worker: Constructor<object>) {
+    const instance = Container.get(worker) as {
+      start?: () => void;
+      isRunning?: () => boolean;
+    };
+    if (typeof instance?.start === "function" && !instance.isRunning?.()) {
+      instance.start();
+    }
+    if (!this._workers.includes(instance)) this._workers.push(instance);
+  }
+
+  private startWorkers(workers: Constructor<object>[] = this.workerClasses) {
+    this.workersStarted = true;
+    for (const worker of workers) this.startWorker(worker);
+  }
+
+  /**
+   * Run queue workers in this process, without the HTTP server: what
+   * `megh worker:run` does. Starts the app the way `run()` does up to its
+   * `onInit` hooks (settings checks, features, database), then starts the
+   * workers, and closes them on SIGTERM or SIGINT. Controllers, scheduled
+   * tasks, `@Listener` classes and the `onReady` hooks don't run.
+   *
+   *   await app.runWorkers();                 // every useWorker([...]) class
+   *   await app.runWorkers([EmailWorker]);    // just these
+   *   await app.runWorkers(["email"]);        // by class name or queue name
+   *
+   * A name is looked up among the classes passed to `useWorker()` and every
+   * loaded `@MeghWorker` class. Resolves to the class names started.
+   */
+  async runWorkers(
+    workers?: (Constructor<object> | string)[],
+    options: { shutdownTimeout?: number } = {},
+  ): Promise<string[]> {
+    if (this.alreadyRun) throw new SystemUseError("App already running");
+    // Features add their workers when they're installed, scanned ones at startup.
+    if (this.featureScanPath !== undefined) await this.autoFeatures();
+    const selected = this.selectWorkers(workers);
+    this.alreadyRun = true;
+
+    const timeout = options.shutdownTimeout ?? 10_000;
+    const log = internalLogger("queue");
+    const gracefulStop = async (signal: NodeJS.Signals) => {
+      log.info({ signal }, "Stopping workers");
+      const timer = setTimeout(() => {
+        log.error({ timeout }, "Shutdown timed out; exiting");
+        process.exit(1);
+      }, timeout);
+      timer.unref();
+      try {
+        await this.close();
+        process.exit(0);
+      } catch (err) {
+        log.error({ err }, "Shutdown failed");
+        process.exit(1);
+      }
+    };
+
+    this.starting = this.startup({ scheduler: false, workersOnly: selected });
+    await this.starting;
+    this.signalHandler = gracefulStop;
+    process.once("SIGTERM", gracefulStop);
+    process.once("SIGINT", gracefulStop);
+
+    for (const w of selected) {
+      const queue = workerTarget(w)?.queue;
+      const instance = Container.get(w) as any;
+      // A MeghQueue knows its transport; a MeghWorkerBase's backend does.
+      const transport = instance?.transport ?? instance?.backend?.transport;
+      log.info(
+        { worker: w.name, queue, transport },
+        `Worker ${w.name} is processing "${queue}"`,
+      );
+      if (transport === "memory") {
+        log.warn(
+          { worker: w.name, queue },
+          `${w.name} uses the memory transport, which only sees jobs added in this process. ` +
+            "To take jobs from the app, use transport: \"redis\" or \"messaging\".",
+        );
+      }
+    }
+    return selected.map((w) => w.name);
+  }
+
+  /** The classes runWorkers() starts: all registered, or those named. */
+  private selectWorkers(
+    workers?: (Constructor<object> | string)[],
+  ): Constructor<object>[] {
+    if (!workers?.length) {
+      if (!this.workerClasses.length) {
+        throw new SystemUseError(
+          "[Megh] No workers to run: register them with app.useWorker([...]) or name them, e.g. megh worker:run EmailWorker.",
+        );
+      }
+      return [...this.workerClasses];
+    }
+    const known = [
+      ...this.workerClasses,
+      ...(getRegisteredWorkers() as Constructor<object>[]).filter(
+        (w) => !this.workerClasses.includes(w),
+      ),
+    ];
+    const selected: Constructor<object>[] = [];
+    for (const wanted of workers) {
+      const matches =
+        typeof wanted === "function"
+          ? [wanted]
+          : known.filter(
+              (w) => w.name === wanted || workerTarget(w)?.queue === wanted,
+            );
+      if (!matches.length) {
+        const names = known.map((w) => w.name).join(", ") || "none";
+        throw new SystemUseError(
+          `[Megh] No worker named "${wanted}" (a class name or queue name). Known workers: ${names}.`,
+        );
+      }
+      for (const worker of matches) {
+        const target = workerTarget(worker);
+        if (!target) {
+          throw new SystemUseError(
+            `[Megh] ${worker.name} is not a worker: decorate it with @MeghWorker({ queue }) or @Queue({ name }).`,
+          );
+        }
+        if (!target.consumes) {
+          throw new SystemUseError(
+            `[Megh] ${worker.name} only adds jobs to "${target.queue}" (worker: false), so there is nothing to run.`,
+          );
+        }
+        if (!selected.includes(worker)) selected.push(worker);
+      }
+    }
+    return selected;
   }
 
   /** Close every registered worker, releasing their Redis connections. */
@@ -1699,22 +1844,39 @@ export class MeghApplication implements IMeghApplication {
     return this.starting;
   }
 
-  /** Everything `run()` does before it listens. */
-  private async startup(options: { scheduler: boolean }): Promise<void> {
+  /**
+   * Everything `run()` does before it listens. With `workersOnly`
+   * (`runWorkers()`), only the settings checks, features and `onInit` hooks
+   * run, then those workers start.
+   */
+  private async startup(options: {
+    scheduler: boolean;
+    workersOnly?: Constructor<object>[];
+  }): Promise<void> {
     // Settings first: a bad environment or config fails before anything starts.
     for (const schema of this.envSchemas) validateEnv(schema);
     validateConfigSchemas();
 
-    if (this.hasSwagger) {
+    if (this.hasSwagger && !options.workersOnly) {
       await this.initSwagger(this.globalSwaggerOptions);
     }
 
     // Scanned features add their own init hooks, so they load first.
-    if (this.featureScanPath !== undefined) {
+    if (this.featureScanPath !== undefined && !this.featuresScanned) {
       await this.autoFeatures();
     }
 
     await this.runHooks(this.lifecycleHooks.init);
+
+    if (options.workersOnly) {
+      try {
+        this.startWorkers(options.workersOnly);
+      } catch (err) {
+        await this._closeWorkers();
+        throw err;
+      }
+      return;
+    }
 
     if (this.registerControllerAuto) {
       await this.autoControllers();
@@ -1738,6 +1900,8 @@ export class MeghApplication implements IMeghApplication {
       // distributed ones subscribe on the transport (and fail fast in
       // production on a transport that can't reach other replicas).
       if (getRegisteredListeners().length > 0) await startListeners();
+      // After the onInit hooks, so the database is ready for the first job.
+      this.startWorkers();
       // The database is connected by now (init hooks ran), so the relay can
       // publish what an earlier run left in the outbox.
       if (this.usesMessaging) Messaging.startOutboxRelay();
@@ -1746,6 +1910,7 @@ export class MeghApplication implements IMeghApplication {
       // keep running (and the process alive) for an app that never served.
       await this.scheduler.stopAll();
       await stopListeners();
+      await this._closeWorkers();
       throw err;
     }
   }
