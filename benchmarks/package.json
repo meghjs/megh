@@ -5,7 +5,8 @@
   "scripts": {
     "setup": "node setup.js",
     "build": "tsc -p tsconfig.json",
-    "bench": "npm run build && node run.js"
+    "bench": "npm run build && node run.js",
+    "bench:docker": "node docker.js"
   },
   "dependencies": {
     "@meghjs/core": "file:.megh/meghjs-core.tgz",
