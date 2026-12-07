@@ -38,6 +38,9 @@ app.useControllers([WelcomeController]);
 export default app;
 ```
 
+In a large app, group controllers into [features](/core-concept/features)
+and register those instead.
+
 `@Controller` may be used bare, in which case routes mount at the root:
 
 ```ts

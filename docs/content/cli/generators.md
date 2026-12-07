@@ -32,6 +32,49 @@ working: `make:resource`, `make:factory` and `sync:model` look there when
 the new location has no file.
 :::
 
+## Feature
+
+A [feature](/core-concept/features) groups the controllers, tasks and workers of
+one part of the app under its own route prefix and middleware.
+
+```sh
+npx megh make:feature billing
+# shorthand
+npx megh m:feat billing
+```
+
+| Writes | |
+|---|---|
+| `src/features/billing/billing.feature.ts` | `Megh.createFeature('billing')` with prefix `/billing` |
+| `src/features/billing/controllers/billing.controller.ts` | a controller served at `/billing` |
+| `src/features/billing/billing.feature.spec.ts` | a test that starts only this feature |
+
+It also adds `app.useFeatures([billingFeature])` to `src/app.ts`, unless the
+app already scans with `useFeatures({ auto: true })`. Pass `--no-register` to
+leave `src/app.ts` alone.
+
+Then add files to the feature with `--feature <name>`:
+
+```sh
+npx megh make:controller invoice --feature billing
+npx megh make:task send-reminders --feature billing
+npx megh make:service invoice --feature billing
+```
+
+| Command | Writes | Added to the feature file |
+|---|---|---|
+| `make:controller invoice --feature billing` | `src/features/billing/controllers/invoice.controller.ts` | `useControllers([...])` |
+| `make:task send-reminders --feature billing` | `src/features/billing/tasks/send-reminders.task.ts` | `useScheduler([...])` |
+| `make:worker payment --feature billing` | `src/features/billing/workers/payment.worker.ts` | `useWorker([...])` |
+| `make:queue payment --feature billing` | `src/features/billing/queues/payment.queue.ts` | `useWorker([...])` |
+
+A controller's route is relative to the feature's prefix: `invoice` gets
+`@Controller('/invoices')` and is served at `/billing/invoices`.
+`make:service`, `make:middleware`, `make:dto`, `make:config`, `make:mail`,
+`make:event`, `make:listener` and `make:class` also take `--feature`; they
+write into the feature's folder and don't change the feature file. The
+feature has to exist first.
+
 ## Reviewing changes
 
 A generator that would change a file that already exists (with `-f`, or

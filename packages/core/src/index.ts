@@ -9,6 +9,7 @@ import * as sw from "./openapi/swagger-schema";
 
 // ─── Core ────────────────────────────────────────────────────────────────────
 export * from "./core/application";
+export * from "./core/feature";
 export * from "./core/interfaces";
 export * from "./core/types";
 export * from "./core/testing";

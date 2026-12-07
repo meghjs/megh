@@ -1,0 +1,212 @@
+/**
+ * Features: a vertical slice of an app (controllers, middleware, tasks,
+ * workers, health checks, hooks) declared in its own file and plugged into
+ * the app with `app.useFeatures()`.
+ *
+ *   // src/features/users/users.feature.ts
+ *   const users = Megh.createFeature("users");
+ *   users
+ *     .usePrefix("/users")
+ *     .useMiddlewares([RequireAuth])
+ *     .useControllers([UsersController, ProfileController]);
+ *   export default users;
+ *
+ *   // app.ts
+ *   app.useFeatures([users]);              // or { auto: true }
+ *
+ * A feature's prefix, middleware, version and exception filters apply only
+ * to its own controllers. The DI container stays shared: a feature groups
+ * registrations, it doesn't hide its services from other features.
+ */
+import { Constructor } from "../common/helpers";
+import { SystemUseError } from "../common/exceptions/system-exception";
+import type { MeghMiddleware } from "../http/middleware";
+import type { ExceptionFilterLike } from "../errors";
+import type { HealthCheck } from "../observability/health";
+import type { LifecycleHook } from "./interfaces";
+
+export type FeatureMiddleware = MeghMiddleware | Constructor<MeghMiddleware>;
+
+/** `useControllers({ auto: true, path })` on a feature: path is required. */
+export type FeatureControllerScan = { auto: true; path: string };
+
+/** What a feature applies to each of its controller routes. @internal */
+export interface FeatureRouteOptions {
+  name: string;
+  prefix: string;
+  middlewares: FeatureMiddleware[];
+  version?: string | string[];
+  filters: ExceptionFilterLike[];
+}
+
+const FEATURE_BRAND = Symbol.for("megh.feature");
+
+export class MeghFeature {
+  readonly [FEATURE_BRAND] = true;
+
+  /** @internal */ prefix = "";
+  /** @internal */ middlewares: FeatureMiddleware[] = [];
+  /** @internal */ version: string | string[] | undefined;
+  /** @internal */ filters: ExceptionFilterLike[] = [];
+  /** @internal */ controllers: Constructor[] = [];
+  /** @internal */ controllerScans: string[] = [];
+  /** @internal */ tasks: Constructor[] = [];
+  /** @internal */ workers: Constructor<object>[] = [];
+  /** @internal */ healthChecks: [string, HealthCheck][] = [];
+  /** @internal */ hooks: Record<"init" | "ready" | "close", LifecycleHook[]> =
+    {
+      init: [],
+      ready: [],
+      close: [],
+    };
+  private installed = false;
+
+  constructor(readonly name: string) {
+    if (typeof name !== "string" || name.trim() === "") {
+      throw new SystemUseError(
+        "[Megh] createFeature() needs a name, such as Megh.createFeature('users').",
+      );
+    }
+  }
+
+  /**
+   * Put `prefix` in front of the feature's controller routes, after the
+   * global prefix: `/api` + `/billing` + `@Controller("/invoices")`.
+   */
+  usePrefix(prefix: string) {
+    this.assertNotInstalled("usePrefix");
+    this.prefix = prefix;
+    return this;
+  }
+
+  /**
+   * Middleware for the feature's routes only. It runs after global
+   * middleware and before `@UseMiddleware` on the controller and route.
+   */
+  useMiddlewares(middlewares: FeatureMiddleware[]) {
+    this.assertNotInstalled("useMiddlewares");
+    this.middlewares.push(...middlewares);
+    return this;
+  }
+
+  /**
+   * API version(s) of the feature's routes, once `app.useVersioning()` is
+   * on. `@Version()` on a controller or route wins.
+   */
+  useVersion(version: string | string[]) {
+    this.assertNotInstalled("useVersion");
+    this.version = version;
+    return this;
+  }
+
+  /**
+   * Exception filters for the feature's routes. They run after `@UseFilters`
+   * on the route and controller, and before the app's global filters.
+   */
+  useExceptionFilters(filters: ExceptionFilterLike | ExceptionFilterLike[]) {
+    this.assertNotInstalled("useExceptionFilters");
+    this.filters.push(...(Array.isArray(filters) ? filters : [filters]));
+    return this;
+  }
+
+  /**
+   * The feature's controllers: a list, or `{ auto: true, path }` to import
+   * every controller under `path` (resolved like the app's
+   * `useControllers({ auto: true, path })`).
+   */
+  useControllers(controllers: Constructor[] | FeatureControllerScan) {
+    this.assertNotInstalled("useControllers");
+    if (Array.isArray(controllers)) {
+      for (const c of controllers) {
+        if (!this.controllers.includes(c)) this.controllers.push(c);
+      }
+    } else {
+      if (!controllers?.path) {
+        throw new SystemUseError(
+          `[Megh] Feature "${this.name}": useControllers({ auto: true }) needs a path, ` +
+            `e.g. { auto: true, path: "src/features/${this.name}" }.`,
+        );
+      }
+      this.controllerScans.push(controllers.path);
+    }
+    return this;
+  }
+
+  /** Scheduled task classes, started with the app's scheduler. */
+  useScheduler(tasks: Constructor[]) {
+    this.assertNotInstalled("useScheduler");
+    this.tasks.push(...tasks);
+    return this;
+  }
+
+  /** Queue workers, started when the feature is installed. */
+  useWorker(workers: Constructor<object>[]) {
+    this.assertNotInstalled("useWorker");
+    this.workers.push(...workers);
+    return this;
+  }
+
+  /** A readiness check reported by `GET /ready`, named `<feature>.<name>`. */
+  addHealthCheck(name: string, check: HealthCheck) {
+    this.assertNotInstalled("addHealthCheck");
+    this.healthChecks.push([`${this.name}.${name}`, check]);
+    return this;
+  }
+
+  /** Runs with the app's `onInit` hooks, before routes are mapped. */
+  onInit(hook: LifecycleHook) {
+    this.assertNotInstalled("onInit");
+    this.hooks.init.push(hook);
+    return this;
+  }
+
+  /** Runs with the app's `onReady` hooks. */
+  onReady(hook: LifecycleHook) {
+    this.assertNotInstalled("onReady");
+    this.hooks.ready.push(hook);
+    return this;
+  }
+
+  /** Runs with the app's `onClose` hooks. */
+  onClose(hook: LifecycleHook) {
+    this.assertNotInstalled("onClose");
+    this.hooks.close.push(hook);
+    return this;
+  }
+
+  /** @internal */
+  routeOptions(): FeatureRouteOptions {
+    return {
+      name: this.name,
+      prefix: this.prefix,
+      middlewares: this.middlewares,
+      version: this.version,
+      filters: this.filters,
+    };
+  }
+
+  /** @internal Called by the app: a feature is configured, then frozen. */
+  markInstalled() {
+    this.installed = true;
+  }
+
+  private assertNotInstalled(method: string) {
+    if (this.installed) {
+      throw new SystemUseError(
+        `[Megh] Feature "${this.name}": ${method}() must be called before the feature is added to an app.`,
+      );
+    }
+  }
+}
+
+/** True for a value made by `Megh.createFeature()`. */
+export function isFeature(value: unknown): value is MeghFeature {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as any)[FEATURE_BRAND] === true
+  );
+}
+
+/** `app.useFeatures({ auto: true })`: path defaults to `src/features`. */
+export type AutoFeatureOptions = { auto: true; path?: string };

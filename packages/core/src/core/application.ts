@@ -123,6 +123,7 @@ import {
 } from "../common/utils/path-utils";
 import { requireOptional } from "../common/utils/optional-peer";
 import { scanModules } from "./discovery";
+import { AutoFeatureOptions, MeghFeature, isFeature } from "./feature";
 import {
   DEFAULT_REQUEST_ID_HEADER,
   createRequestIdGenerator,
@@ -164,6 +165,11 @@ export class MeghApplication implements IMeghApplication {
   /** Set by useControllers({ auto: true, path }). Unset: every `controllers/` folder under src/. */
   private registerControllerPath: string | undefined;
   private controllers: any[] = [];
+  /** Controllers passed to useControllers([...]) by name, not found by a scan. */
+  private explicitControllers = new Set<Function>();
+  private features: MeghFeature[] = [];
+  /** Set by useFeatures({ auto: true }); the folder to scan. */
+  private featureScanPath: string | undefined;
   private _hasWebsocket = false;
   private scheduler: MeghScheduler = new MeghScheduler();
   private schedulerTasks: any[] = [];
@@ -749,6 +755,7 @@ export class MeghApplication implements IMeghApplication {
   useControllers(controllers: Constructor[] | AutoControllerOptions) {
     if (Array.isArray(controllers)) {
       for (const controller of controllers) {
+        this.explicitControllers.add(controller);
         if (!this.controllers.includes(controller)) {
           this.controllers.push(controller);
         }
@@ -760,6 +767,110 @@ export class MeghApplication implements IMeghApplication {
       }
     }
     return this;
+  }
+
+  /**
+   * Add features made with `Megh.createFeature()`, or `{ auto: true }` to
+   * import every feature exported from files under `path` (default
+   * `src/features`). Each feature's prefix, middleware, version and filters
+   * apply only to its own controllers.
+   *
+   *   app.useFeatures([users, billing])
+   *   app.useFeatures({ auto: true })
+   *
+   * A controller belongs to one feature. Listing it in two features, or in a
+   * feature and in `useControllers([...])`, fails at startup; the app's
+   * `useControllers({ auto: true })` scan skips controllers a feature owns.
+   */
+  useFeatures(features: MeghFeature[] | AutoFeatureOptions) {
+    this.assertNotStarted("useFeatures");
+    if (Array.isArray(features)) {
+      for (const feature of features) this.installFeature(feature);
+    } else {
+      this.featureScanPath = features.path ?? "src/features";
+    }
+    return this;
+  }
+
+  private installFeature(feature: MeghFeature) {
+    if (!isFeature(feature)) {
+      throw new SystemUseError(
+        "[Megh] useFeatures() expects features made with Megh.createFeature(name).",
+      );
+    }
+    if (this.features.includes(feature)) return;
+    if (this.features.some((f) => f.name === feature.name)) {
+      throw new SystemUseError(
+        `[Megh] Two features are named "${feature.name}". Feature names must be unique.`,
+      );
+    }
+    feature.markInstalled();
+    this.features.push(feature);
+    this.lifecycleHooks.init.push(...feature.hooks.init);
+    this.lifecycleHooks.ready.push(...feature.hooks.ready);
+    this.lifecycleHooks.close.push(...feature.hooks.close);
+    for (const [name, check] of feature.healthChecks) {
+      this.health.add(name, check);
+    }
+    if (feature.tasks.length) this.useScheduler(feature.tasks);
+    if (feature.workers.length) this.useWorker(feature.workers);
+  }
+
+  private async autoFeatures() {
+    const dir = resolveSourceDir(this.featureScanPath!, isTypeScriptRuntime());
+    await scanModules(dir, "features", {
+      visit: (exports) => {
+        for (const exported of exports) {
+          if (isFeature(exported)) this.installFeature(exported);
+        }
+      },
+    });
+  }
+
+  /** Import controllers from each feature's `useControllers({ auto, path })`. */
+  private async scanFeatureControllers() {
+    for (const feature of this.features) {
+      for (const scanPath of feature.controllerScans) {
+        const dir = resolveSourceDir(scanPath, isTypeScriptRuntime());
+        await scanModules(dir, `controllers of feature "${feature.name}"`, {
+          visit: (exports) => {
+            for (const exported of exports) {
+              if (
+                typeof exported === "function" &&
+                isController(exported) &&
+                !feature.controllers.includes(exported as Constructor)
+              ) {
+                feature.controllers.push(exported as Constructor);
+              }
+            }
+          },
+        });
+      }
+    }
+  }
+
+  /** Which feature owns each controller; throws on a controller with two owners. */
+  private featureOwners(): Map<Function, MeghFeature> {
+    const owners = new Map<Function, MeghFeature>();
+    for (const feature of this.features) {
+      for (const controller of feature.controllers) {
+        const other = owners.get(controller);
+        if (other && other !== feature) {
+          throw new SystemUseError(
+            `[Megh] ${controller.name} is in two features, "${other.name}" and "${feature.name}". ` +
+              "A controller belongs to one feature.",
+          );
+        }
+        if (this.explicitControllers.has(controller)) {
+          throw new SystemUseError(
+            `[Megh] ${controller.name} is in feature "${feature.name}" and in app.useControllers([...]). ` +
+              "Register it in one place: the feature applies its prefix and middleware, the app doesn't.",
+          );
+        }
+        owners.set(controller, feature);
+      }
+    }
+    return owners;
   }
 
   useStaticFiles(options: StaticFileOptions) {
@@ -1206,18 +1317,27 @@ export class MeghApplication implements IMeghApplication {
     // Load the plugins registered so far (compression, CORS, ...) first:
     // some, like @fastify/compress, hook into routes as they are added.
     await this.fastify.after();
+    await this.scanFeatureControllers();
+    const owners = this.featureOwners();
     const safeControllers = (this.controllers ?? []).filter(
-      (c) => c != null && typeof c === "function",
+      (c) => c != null && typeof c === "function" && !owners.has(c),
     );
-    if (safeControllers.length > 0) {
-      for (const controller of safeControllers) {
-        if (isController(controller)) {
-          await this.router.buildController(controller);
-        } else {
-          throw new SystemUseError(
-            "Not a controller. Add @Controller() to the class.",
-          );
-        }
+    const assertController = (controller: Function) => {
+      if (!isController(controller)) {
+        throw new SystemUseError(
+          `${controller.name || "Class"} is not a controller. Add @Controller() to the class.`,
+        );
+      }
+    };
+    for (const controller of safeControllers) {
+      assertController(controller);
+      await this.router.buildController(controller);
+    }
+    for (const feature of this.features) {
+      const options = feature.routeOptions();
+      for (const controller of feature.controllers) {
+        assertController(controller);
+        await this.router.buildController(controller, options);
       }
     }
   }
@@ -1581,6 +1701,11 @@ export class MeghApplication implements IMeghApplication {
 
     if (this.hasSwagger) {
       await this.initSwagger(this.globalSwaggerOptions);
+    }
+
+    // Scanned features add their own init hooks, so they load first.
+    if (this.featureScanPath !== undefined) {
+      await this.autoFeatures();
     }
 
     await this.runHooks(this.lifecycleHooks.init);

@@ -1,0 +1,10 @@
+import { Megh } from '@meghjs/core';
+import { {ControllerClass} } from './controllers/{fileBase}.controller';
+
+const {varName} = Megh.createFeature('{name}');
+
+{varName}
+  .usePrefix('/{route}')
+  .useControllers([{ControllerClass}]);
+
+export default {varName};

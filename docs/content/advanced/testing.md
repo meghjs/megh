@@ -246,6 +246,19 @@ await http.close();
 Use `MeghTest.from(app)` when you need middleware, a database, or the rest of
 your app's setup.
 
+### One feature
+
+Pass `features` to start one [feature](/core-concept/features) with its
+prefix, middleware and hooks, and nothing else. `setup` configures the app
+before it starts:
+
+```ts
+const http = MeghTest.createTestApplication({
+  features: [billingFeature],
+  setup: (app) => app.setGlobalPrefix('/api'),
+});
+```
+
 ::: info 0.8.0 and earlier
 `from()` mapped only the controllers listed in `useControllers([...])`: inline
 routes answered 404, and `onInit`/`onReady` hooks, auto-discovered

@@ -1,4 +1,5 @@
 export * from "./application";
+export * from "./feature";
 export * from "./interfaces";
 export * from "./types";
 export * from "./testing";

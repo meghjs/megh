@@ -36,6 +36,7 @@ import {
   makeTest,
 } from "./generators/make";
 import { listTemplates, makeFromTemplate, scaffoldDomain } from "./generators/scaffold";
+import { makeFeature } from "./generators/feature";
 import { AUTH_STRATEGIES, scaffoldAuth, ROLE_MODES, scaffoldRbac } from "./generators/auth";
 import { parseFieldList } from "./templates/fields";
 import { info } from "./utils/banner";
@@ -524,12 +525,27 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
       await review(o, () => makeResource(name, { cwd: cwd(), force: o.force, table: o.table, notest: o.notest }));
     });
 
+  make("make:feature", ["m:feat"], "Create a feature in src/features/<name>/ and add it to src/app.ts")
+    .option("--no-register", "Don't add the feature to src/app.ts")
+    .addHelpText(
+      "after",
+      "\nWrites src/features/<name>/<name>.feature.ts (Megh.createFeature), a controller served at\n" +
+        "its prefix, and a test that starts the feature on its own. Then add files to it with\n" +
+        "--feature, e.g. `megh make:controller invoice --feature billing`: controllers, tasks,\n" +
+        "workers and queues are added to the feature file too.\n\n" +
+        "Examples:\n  megh make:feature billing\n  megh make:controller invoice --feature billing",
+    )
+    .action(async (name: string, o) => {
+      await review(o, () => makeFeature(name, { cwd: cwd(), force: o.force, notest: o.notest, register: o.register }), false);
+    });
+
   make("make:controller", ["m:c"], "Create a controller in src/controllers/<name>.controller.ts")
     .option("-r, --resource", "Generate a REST skeleton (also --rest)")
     .option("-m, --model <model>", "Back a REST controller with <model>: also creates its DTOs, service and model (from its migration) if missing")
     .option("--orm", "With -m, back the service with Megh ORM (the default)")
     .option("--typeorm", "With -m, back the service with a TypeORM repository and entity")
     .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .option("--base-path", "Use @Controller without a path prefix")
     .action(async (name: string, o) => {
       await review(o, () => makeController(name, { cwd: cwd(), ...o }));
@@ -541,61 +557,70 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
     .option("--orm", "With -m, back the service with Megh ORM (the default)")
     .option("--typeorm", "With -m, back the service with a TypeORM repository and entity")
     .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeService(name, { cwd: cwd(), ...o }));
     });
 
   make("make:config", ["m:cnf", "m:cfg"], "Create an @AppConfig class in src/config/<name>.config.ts")
     .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeConfig(name, { cwd: cwd(), ...o }));
     });
 
   make("make:middleware", ["m:mlwr", "m:mdlr"], "Create a middleware in src/middlewares/<name>.middleware.ts")
     .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeMiddleware(name, { cwd: cwd(), ...o }));
     });
 
   make("make:mail", ["m:mail"], "Create a Mailable in src/mail/<name>.mail.ts")
     .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeMail(name, { cwd: cwd(), ...o }));
     });
 
   make("make:event", ["m:ev"], "Create an event in src/events/<name>.event.ts")
     .option("--root <dir>", "Folder under src/ to write to (also -rt)")
-    .action((name: string, o) => {
-      makeEvent(name, { cwd: cwd(), ...o });
+    .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
+    .action(async (name: string, o) => {
+      await review(o, () => makeEvent(name, { cwd: cwd(), ...o }));
     });
 
   make("make:listener", ["m:lsn"], "Create an event listener in src/listeners/<name>.listener.ts")
     .option("-e, --event <event>", "The event it handles, e.g. UserCreated (created in src/events/ if missing)")
     .option("--root <dir>", "Folder under src/ to write to (also -rt)")
-    .action((name: string, o) => {
-      makeListener(name, { cwd: cwd(), ...o });
+    .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
+    .action(async (name: string, o) => {
+      await review(o, () => makeListener(name, { cwd: cwd(), ...o }));
     });
 
   make("make:queue", ["m:q"], "Create a queue (jobs and their handlers) in src/queues/<name>.queue.ts")
     .option("-q, --queue <name>", "Queue name in Redis (default: kebab-case name)")
     .option("--root <dir>", "Folder under src/ to write to (also -rt)")
-    .action((name: string, o) => {
-      makeQueue(name, { cwd: cwd(), ...o });
+    .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
+    .action(async (name: string, o) => {
+      await review(o, () => makeQueue(name, { cwd: cwd(), ...o }));
     });
 
   make("make:worker", ["m:w"], "Create a worker for a queue filled elsewhere in src/workers/<name>.worker.ts")
     .option("-q, --queue <name>", "Queue it consumes (default: kebab-case name)")
     .option("--root <dir>", "Folder under src/ to write to (also -rt)")
-    .action((name: string, o) => {
-      makeWorker(name, { cwd: cwd(), ...o });
+    .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
+    .action(async (name: string, o) => {
+      await review(o, () => makeWorker(name, { cwd: cwd(), ...o }));
     });
 
   make("make:task", ["m:task", "make:scheduler"], "Create a scheduled task in src/tasks/<name>.task.ts")
     .option("--cron <expression>", 'Cron schedule, e.g. "0 3 * * *" (default: hourly)')
     .option("--interval <ms>", "Run every <ms> milliseconds instead of on a cron")
     .option("--root <dir>", "Folder under src/ to write to (also -rt)")
-    .action((name: string, o) => {
-      makeTask(name, { cwd: cwd(), ...o });
+    .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
+    .action(async (name: string, o) => {
+      await review(o, () => makeTask(name, { cwd: cwd(), ...o }));
     });
 
   make("make:agent", ["m:agent"], "Create an @Agent (an LLM agent run on a queue) in src/agents/<name>.agent.ts")
@@ -626,12 +651,14 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
 
   make("make:dto", ["m:dto"], "Create a DTO in src/dtos/<name>.dto.ts")
     .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeDto(name, { cwd: cwd(), ...o }));
     });
 
   make("make:class", ["m:cls"], "Create a plain class in src/classes/<name>.ts")
     .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeClass(name, { cwd: cwd(), ...o }));
     });

@@ -15,6 +15,7 @@ import {
   TestStartOptions,
 } from "./interfaces";
 import { InjectOptions } from "fastify";
+import { MeghFeature } from "./feature";
 
 export class MeghTest {
   /**
@@ -32,14 +33,24 @@ export class MeghTest {
   }
 
   /**
-   * A fresh app with only the listed controllers, started like
+   * A fresh app with only the listed controllers and features, started like
    * {@link MeghTest.from}. Close it with `close()` on the result.
+   *
+   *   const t = MeghTest.createTestApplication({ features: [users] });
+   *   await t.get("/users/1");
+   *
+   * `setup` configures the app before it starts, for what a feature expects
+   * from the app it runs in: a global prefix, authentication, versioning.
    */
   static createTestApplication(options: TestAppOptions): TestApplication {
-    const { controllers, ...startOptions } = options;
+    const { controllers, features, setup, ...startOptions } = options;
     const app = MeghApplication.getInternalApp();
+    setup?.(app);
     if (controllers) {
       app.useControllers(controllers as Constructor[]);
+    }
+    if (features) {
+      app.useFeatures(features);
     }
     return MeghTest.from(app, startOptions);
   }
@@ -97,6 +108,17 @@ export class MeghTest {
 }
 
 export class Megh {
+  /**
+   * A feature: controllers, middleware, tasks and hooks grouped under one
+   * name, added to an app with `app.useFeatures()`.
+   *
+   *   const users = Megh.createFeature("users");
+   *   users.usePrefix("/users").useControllers([UsersController]);
+   *   export default users;
+   */
+  static createFeature(name: string) {
+    return new MeghFeature(name);
+  }
   static createApplication(options?: MeghApplicationOptions) {
     const app = MeghApplication.getApp(options);
     return app;
