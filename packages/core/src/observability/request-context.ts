@@ -13,7 +13,8 @@ interface RequestStore {
   /** Unset when request IDs are off (`requestId: false`). */
   requestId?: string;
   user?: unknown;
-  values: Map<unknown, unknown>;
+  /** Created on the first `set()`: most requests never set a value. */
+  values?: Map<unknown, unknown>;
 }
 
 const storage = new AsyncLocalStorage<RequestStore>();
@@ -100,33 +101,34 @@ export const requestContext = {
 
   /** A value set for this request, or `undefined`. */
   get<T>(key: Key<T>): T | undefined {
-    return storage.getStore()?.values.get(key) as T | undefined;
+    return storage.getStore()?.values?.get(key) as T | undefined;
   },
 
   /** A value set for this request; throws when it isn't set. */
   getOrThrow<T>(key: Key<T>): T {
     const values = activeStore("getOrThrow()").values;
-    if (!values.has(key)) {
+    if (!values?.has(key)) {
       throw new Error(
         `[Megh] requestContext has no value for "${keyName(key)}" in this request.`,
       );
     }
-    return values.get(key) as T;
+    return values!.get(key) as T;
   },
 
   /** Whether a value is set for this request. */
   has(key: Key<unknown>): boolean {
-    return storage.getStore()?.values.has(key) ?? false;
+    return storage.getStore()?.values?.has(key) ?? false;
   },
 
   /** Set a value for the rest of this request. Throws outside a request. */
   set<T>(key: Key<T>, value: T): void {
-    activeStore("set()").values.set(key, value);
+    const store = activeStore("set()");
+    (store.values ??= new Map()).set(key, value);
   },
 
   /** Remove a value for the rest of this request. */
   delete(key: Key<unknown>): boolean {
-    return storage.getStore()?.values.delete(key) ?? false;
+    return storage.getStore()?.values?.delete(key) ?? false;
   },
 
   /**
@@ -211,10 +213,10 @@ export function installRequestContext(
   // `done()` (the remaining hooks, the handler) runs inside the store.
   app.addHook("onRequest", (request, reply, done) => {
     if (header === null) {
-      storage.run({ values: new Map() }, done);
+      storage.run({}, done);
       return;
     }
     reply.header(header, request.id);
-    storage.run({ requestId: String(request.id), values: new Map() }, done);
+    storage.run({ requestId: String(request.id) }, done);
   });
 }
