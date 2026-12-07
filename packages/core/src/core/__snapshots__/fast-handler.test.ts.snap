@@ -1,0 +1,54 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`generated route handlers > answer exactly as the generic handler does 1`] = `
+{
+  "ArgsController.all": true,
+  "ArgsController.bool": true,
+  "ArgsController.header": true,
+  "ArgsController.num": true,
+  "ArgsController.sparse": true,
+  "ArgsController.str": true,
+  "MiddlewareController.block": true,
+  "MiddlewareController.cls": true,
+  "PlainController.arr": true,
+  "PlainController.asyncObj": true,
+  "PlainController.crash": true,
+  "PlainController.created": true,
+  "PlainController.download": true,
+  "PlainController.httpCode": true,
+  "PlainController.httpCodeAsync": true,
+  "PlainController.noContent": true,
+  "PlainController.nul": true,
+  "PlainController.num": true,
+  "PlainController.obj": true,
+  "PlainController.ok": true,
+  "PlainController.redirect": true,
+  "PlainController.redirectOverride": true,
+  "PlainController.rh": true,
+  "PlainController.rhResult": true,
+  "PlainController.sent": true,
+  "PlainController.session": true,
+  "PlainController.str": true,
+  "PlainController.stream": true,
+  "PlainController.thrown": true,
+  "PlainController.thrownAsync": true,
+  "PlainController.undef": true,
+  "PlainController.ws": true,
+  "ValidationController.cv": true,
+  "ValidationController.handle": true,
+  "ValidationController.page": true,
+  "ValidationController.raw": true,
+  "ValidationController.user": true,
+  "ValidationController.userAsync": true,
+}
+`;
+
+exports[`generated route handlers > answer exactly as the generic handler does with authentication and authorization 1`] = `
+{
+  "AuthController.admin": true,
+  "AuthController.adminBody": true,
+  "AuthController.pub": true,
+  "ClassAuthController.get": true,
+  "ClassAuthController.open": true,
+}
+`;
