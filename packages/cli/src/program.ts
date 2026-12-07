@@ -6,6 +6,7 @@ import { monit } from "./commands/monit";
 import { createApplication, DATABASES, FEATURES, PACKAGE_MANAGERS } from "./commands/new";
 import { routeList } from "./commands/route-list";
 import { appList, type ListKind } from "./commands/app-list";
+import { workerRun } from "./commands/worker-run";
 import { serve } from "./commands/serve";
 import { start } from "./commands/start";
 import { selfUpdate } from "./commands/self-update";
@@ -205,6 +206,30 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
     .option("--entry <file>", "Entry file, overriding megh.entry / main in package.json")
     .action(async (o) => {
       exitCode = await start({ cwd: cwd(), entry: o.entry });
+    });
+
+  sub("worker:run", "Run queue workers in their own process, without the HTTP server")
+    .alias("work")
+    .argument("[workers...]", "Worker class names or queue names (default: every worker the app registers)")
+    .option("--build", "Run the output of `megh build` (NODE_ENV=production unless set) instead of compiling src/")
+    .option("--app <module>", "The module that exports the app, relative to src/", "app")
+    .addHelpText(
+      "after",
+      [
+        "",
+        "Loads the app and calls app.runWorkers(): the env checks, features and onInit",
+        "hooks (database, config) run, then the workers start. Controllers, scheduled",
+        "tasks, @Listener classes and the HTTP server don't. Ctrl+C or SIGTERM closes",
+        "the workers and runs the onClose hooks.",
+        "",
+        "  megh worker:run                    every app.useWorker([...]) worker",
+        "  megh worker:run EmailWorker        one worker, by class name",
+        "  megh worker:run email reports      by queue name",
+        "  megh build && megh worker:run --build",
+      ].join("\n"),
+    )
+    .action(async (workers: string[], o) => {
+      exitCode = await workerRun(workers, { cwd: cwd(), build: o.build, app: o.app });
     });
 
   sub("doctor", "Check Node.js, @meghjs/core, reflect-metadata and decorator settings")

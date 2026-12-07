@@ -19,6 +19,7 @@ npm i -g @meghjs/cli
 | `add` | | Add views, a Vite frontend or Inertia to an existing project |
 | `serve` | | Start the dev server with watch + rebuild |
 | `build` | | Compile using `tsconfig.build.json` |
+| `worker:run` | `work` | Run queue workers in their own process, without the HTTP server. See [Running workers on their own](/advanced/queue#running-workers-on-their-own) |
 | `doctor` | | Check Node.js, `@meghjs/core`, `reflect-metadata` and the decorator settings |
 | `upgrade` | | Move the project to a new Megh version: packages, codemods, manual steps |
 | `self-update` | | Update the globally installed CLI |
