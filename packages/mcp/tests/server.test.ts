@@ -207,7 +207,7 @@ describe("generators", () => {
   it("generates a service with megh_make", async () => {
     const { isError } = await call("megh_make", { kind: "service", name: "admin/Report" });
     expect(isError).toBe(false);
-    expect(fs.existsSync(path.join(root, "src", "admin", "services", "report.service.ts"))).toBe(true);
+    expect(fs.existsSync(path.join(root, "src", "services", "admin", "report.service.ts"))).toBe(true);
   });
 
   it("rejects an unknown generator", async () => {

@@ -77,23 +77,25 @@ const DEFAULT_DIRS = {
 
 type Kind = keyof typeof DEFAULT_DIRS;
 
-function targetDir(projectRoot: string, kind: Kind, dirs: string[], root?: string): string {
-  const folder = root ? root.split(/[\\/]+/).filter(Boolean) : [DEFAULT_DIRS[kind]];
+function targetDir(projectRoot: string, kind: Kind, n: Pick<ResolvedName, "dirs" | "parent" | "flat">, root?: string): string {
+  const folder = root ? root.split(/[\\/]+/).filter(Boolean) : n.flat ? [] : [DEFAULT_DIRS[kind]];
   if (folder.some((p) => p === "..")) throw new CliError(`Invalid --root "${root}".`);
-  // The module folder comes first: `users/user` -> src/users/models/user.model.ts.
-  return path.join(projectRoot, "src", ...dirs, ...folder);
+  // The type folder comes first: `admin/report` -> src/services/admin/report.service.ts.
+  // A feature is flat: `--feature billing` -> src/features/billing/admin/report.service.ts.
+  return path.join(projectRoot, "src", ...(n.parent ?? []), ...folder, ...n.dirs);
 }
 
 /**
- * Where an existing `kind` file for `n` lives. Before 0.6.2 a nested name put
- * the module folder inside the type folder (src/models/users/user.model.ts),
- * so that location is tried when the current one has no file.
+ * Where an existing `kind` file for `n` lives. From 0.6.3 to 0.8.x a nested
+ * name put the module folder before the type folder
+ * (src/users/models/user.model.ts), so that location is tried when the
+ * current one has no file.
  */
 function existingFile(projectRoot: string, kind: Kind, n: ResolvedName, suffix: string): string {
   const name = suffix ? `${n.fileBase}.${suffix}.ts` : `${n.fileBase}.ts`;
-  const file = path.join(targetDir(projectRoot, kind, n.dirs), name);
-  if (fs.existsSync(file) || n.dirs.length === 0) return file;
-  const legacy = path.join(projectRoot, "src", DEFAULT_DIRS[kind], ...n.dirs, name);
+  const file = path.join(targetDir(projectRoot, kind, n), name);
+  if (fs.existsSync(file) || n.dirs.length === 0 || n.parent) return file;
+  const legacy = path.join(projectRoot, "src", ...n.dirs, DEFAULT_DIRS[kind], name);
   return fs.existsSync(legacy) ? legacy : file;
 }
 
@@ -164,7 +166,7 @@ export function makeModel(name: string, opts: MakeModelOptions = {}): string {
   checkOrmFlags(opts);
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const n = resolveName(name, "Model");
-  const file = path.join(targetDir(projectRoot, "model", n.dirs, opts.root), `${n.fileBase}.model.ts`);
+  const file = path.join(targetDir(projectRoot, "model", n, opts.root), `${n.fileBase}.model.ts`);
   if (opts.typeorm) return write(file, renderEntityModel(n.base), opts.force, "Model", projectRoot);
 
   const { migrations } = databasePaths(projectRoot);
@@ -216,7 +218,7 @@ export function syncModel(name: string, opts: SyncModelOptions = {}): ModelChang
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const n = resolveName(name, "Model");
   const file = opts.root
-    ? path.join(targetDir(projectRoot, "model", n.dirs, opts.root), `${n.fileBase}.model.ts`)
+    ? path.join(targetDir(projectRoot, "model", n, opts.root), `${n.fileBase}.model.ts`)
     : existingFile(projectRoot, "model", n, "model");
   const rel = (p: string) => relPath(projectRoot, p);
   if (!fs.existsSync(file)) {
@@ -476,7 +478,7 @@ export function makeService(name: string, opts: MakeServiceOptions = {}): string
   checkOrmFlags(opts);
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const n = inFeature(projectRoot, resolveName(name, "Service"), opts.feature);
-  const file = path.join(targetDir(projectRoot, "service", n.dirs, opts.root), `${n.fileBase}.service.ts`);
+  const file = path.join(targetDir(projectRoot, "service", n, opts.root), `${n.fileBase}.service.ts`);
   if (opts.resource && !opts.model) {
     throw new CliError("A resource service needs a model: pass -m <model> (or --model <model>).");
   }
@@ -497,12 +499,12 @@ export function makeController(name: string, opts: MakeControllerOptions = {}): 
   checkOrmFlags(opts);
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const n = inFeature(projectRoot, resolveName(name, "Controller"), opts.feature);
-  const file = path.join(targetDir(projectRoot, "controller", n.dirs, opts.root), `${n.fileBase}.controller.ts`);
+  const file = path.join(targetDir(projectRoot, "controller", n, opts.root), `${n.fileBase}.controller.ts`);
   if (fs.existsSync(file) && !opts.force) {
     throw new CliError(`${file} already exists. Use -f or --force to overwrite it.`);
   }
   // In a feature the route is relative to the feature's prefix.
-  const route = resourceRoute(opts.feature ? n.dirs.slice(2) : n.dirs, n.base);
+  const route = resourceRoute(n.dirs, n.base);
 
   let content: string;
   let spec: () => string;
@@ -608,7 +610,7 @@ export function makeResource(name: string, opts: MakeResourceOptions = {}): stri
 export function makeConfig(name: string, opts: MakeBaseOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const n = inFeature(projectRoot, resolveName(name, "Config"), opts.feature);
-  const file = path.join(targetDir(projectRoot, "config", n.dirs, opts.root), `${n.fileBase}.config.ts`);
+  const file = path.join(targetDir(projectRoot, "config", n, opts.root), `${n.fileBase}.config.ts`);
   write(file, renderStub("config/config.stub", { ClassName: n.className }), opts.force, "Config", projectRoot);
   writeTest(file, () => renderSpec("config", file, { ClassName: n.className }), opts, projectRoot);
   return file;
@@ -617,7 +619,7 @@ export function makeConfig(name: string, opts: MakeBaseOptions = {}): string {
 export function makeMiddleware(name: string, opts: MakeBaseOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const n = inFeature(projectRoot, resolveName(name, "Middleware"), opts.feature);
-  const file = path.join(targetDir(projectRoot, "middleware", n.dirs, opts.root), `${n.fileBase}.middleware.ts`);
+  const file = path.join(targetDir(projectRoot, "middleware", n, opts.root), `${n.fileBase}.middleware.ts`);
   write(file, renderStub("middlewares/middleware.stub", { ClassName: n.className }), opts.force, "Middleware", projectRoot);
   writeTest(file, () => renderSpec("middleware", file, { ClassName: n.className }), opts, projectRoot);
   return file;
@@ -627,7 +629,7 @@ export function makeMiddleware(name: string, opts: MakeBaseOptions = {}): string
 export function makeClass(name: string, opts: MakeBaseOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const n = inFeature(projectRoot, resolveName(name), opts.feature);
-  const file = path.join(targetDir(projectRoot, "class", n.dirs, opts.root), `${n.fileBase}.ts`);
+  const file = path.join(targetDir(projectRoot, "class", n, opts.root), `${n.fileBase}.ts`);
   write(file, renderStub("classes/class.stub", { ClassName: n.className }), opts.force, "Class", projectRoot);
   writeTest(file, () => renderSpec("class", file, { ClassName: n.className }), opts, projectRoot);
   return file;
@@ -637,7 +639,7 @@ export function makeClass(name: string, opts: MakeBaseOptions = {}): string {
 export function makeMail(name: string, opts: MakeBaseOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const n = inFeature(projectRoot, resolveName(name, "Mail"), opts.feature);
-  const file = path.join(targetDir(projectRoot, "mail", n.dirs, opts.root), `${n.fileBase}.mail.ts`);
+  const file = path.join(targetDir(projectRoot, "mail", n, opts.root), `${n.fileBase}.mail.ts`);
   write(file, renderStub("mail/mail.stub", { ClassName: n.className, Title: titleOf(n.base) }), opts.force, "Mail", projectRoot);
   writeTest(file, () => renderSpec("mail", file, { ClassName: n.className, Title: titleOf(n.base) }), opts, projectRoot);
   if (!usesMail(projectRoot)) {
@@ -682,7 +684,7 @@ export function makeEvent(name: string, opts: MakeBaseOptions = {}): string {
 }
 
 function eventFile(projectRoot: string, n: ResolvedName, root?: string) {
-  return path.join(targetDir(projectRoot, "event", n.dirs, root), `${n.fileBase}.event.ts`);
+  return path.join(targetDir(projectRoot, "event", n, root), `${n.fileBase}.event.ts`);
 }
 
 function renderEvent(n: ResolvedName) {
@@ -701,7 +703,7 @@ export type MakeListenerOptions = MakeBaseOptions & {
 export function makeListener(name: string, opts: MakeListenerOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const n = inFeature(projectRoot, resolveName(name, "Listener"), opts.feature);
-  const file = path.join(targetDir(projectRoot, "listener", n.dirs, opts.root), `${n.fileBase}.listener.ts`);
+  const file = path.join(targetDir(projectRoot, "listener", n, opts.root), `${n.fileBase}.listener.ts`);
   // Check before creating the event, so a refused listener leaves nothing behind.
   if (fs.existsSync(file) && !opts.force) {
     throw new CliError(`${file} already exists. Use -f or --force to overwrite it.`);
@@ -752,7 +754,7 @@ export function makeQueue(name: string, opts: MakeQueueOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const n = inFeature(projectRoot, resolveName(name, "Queue"), opts.feature);
   const queueName = queueNameOf(opts.queue, n);
-  const file = path.join(targetDir(projectRoot, "queue", n.dirs, opts.root), `${n.fileBase}.queue.ts`);
+  const file = path.join(targetDir(projectRoot, "queue", n, opts.root), `${n.fileBase}.queue.ts`);
   const vars = {
     ClassName: n.className,
     Base: n.base,
@@ -777,7 +779,7 @@ export function makeWorker(name: string, opts: MakeWorkerOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const n = inFeature(projectRoot, resolveName(name, "Worker"), opts.feature);
   const queueName = queueNameOf(opts.queue, n);
-  const file = path.join(targetDir(projectRoot, "worker", n.dirs, opts.root), `${n.fileBase}.worker.ts`);
+  const file = path.join(targetDir(projectRoot, "worker", n, opts.root), `${n.fileBase}.worker.ts`);
   write(
     file,
     renderStub("workers/worker.stub", { ClassName: n.className, Base: n.base, QueueName: queueName }),
@@ -864,7 +866,7 @@ export function makeAgent(name: string, opts: MakeAgentOptions = {}): string {
     throw new CliError(`Invalid --tags "${opts.tags}": use letters, digits, ".", "_" and "-", separated by commas.`);
   }
 
-  const file = path.join(targetDir(projectRoot, "agent", n.dirs, opts.root), `${n.fileBase}.agent.ts`);
+  const file = path.join(targetDir(projectRoot, "agent", n, opts.root), `${n.fileBase}.agent.ts`);
   const vars = {
     ClassName: n.className,
     Base: n.base,
@@ -900,7 +902,7 @@ export function makeTask(name: string, opts: MakeTaskOptions = {}): string {
     throw new CliError("Pass --cron or --interval, not both.");
   }
   const n = inFeature(projectRoot, resolveName(name, "Task"), opts.feature);
-  const file = path.join(targetDir(projectRoot, "task", n.dirs, opts.root), `${n.fileBase}.task.ts`);
+  const file = path.join(targetDir(projectRoot, "task", n, opts.root), `${n.fileBase}.task.ts`);
 
   let vars: Record<string, string>;
   if (opts.interval !== undefined) {
@@ -940,7 +942,7 @@ export function makeTask(name: string, opts: MakeTaskOptions = {}): string {
 export function makeDto(name: string, opts: MakeBaseOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const n = inFeature(projectRoot, resolveName(name, "Dto"), opts.feature);
-  const file = path.join(targetDir(projectRoot, "dto", n.dirs, opts.root), `${n.fileBase}.dto.ts`);
+  const file = path.join(targetDir(projectRoot, "dto", n, opts.root), `${n.fileBase}.dto.ts`);
   write(file, renderStub("dtos/dto.stub", { ClassName: n.className }), opts.force, "DTO", projectRoot);
   writeTest(file, () => renderSpec("dto", file, { ClassName: n.className }), opts, projectRoot);
   return file;
@@ -1010,7 +1012,7 @@ export function makeTest(name: string, opts: MakeTestOptions = {}): string {
     const n = resolveName([...parts, base].join("/"), k.suffix ? pascalCase(k.suffix) : "");
     const fileName = k.suffix ? `${n.fileBase}.${k.suffix}.ts` : `${n.fileBase}.ts`;
     const file = opts.root
-      ? path.join(targetDir(projectRoot, k.kind, n.dirs, opts.root), fileName)
+      ? path.join(targetDir(projectRoot, k.kind, n, opts.root), fileName)
       : existingFile(projectRoot, k.kind, n, k.suffix);
     if (fs.existsSync(file)) target = file;
     else expected = `There is no ${relPath(projectRoot, file)} to test. Create it: megh ${k.command} ${[...parts, n.base].join("/")}`;
@@ -1036,7 +1038,7 @@ export function makeTest(name: string, opts: MakeTestOptions = {}): string {
 
   if (!target) {
     const n = resolveName([...parts, last].join("/"));
-    const file = path.join(targetDir(projectRoot, "test", n.dirs, opts.root), `${n.fileBase}.spec.ts`);
+    const file = path.join(targetDir(projectRoot, "test", n, opts.root), `${n.fileBase}.spec.ts`);
     return write(file, renderBlankSpec(titleOf(n.base)), opts.force, "Test", projectRoot);
   }
   return write(specFileFor(target), specForExisting(target, kind), opts.force, "Test", projectRoot);

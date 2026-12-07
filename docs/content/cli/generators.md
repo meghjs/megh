@@ -9,27 +9,29 @@ The `make:*` commands write new files from templates. Models are read from your 
 
 ## Folders
 
-A plain name goes in the folder for its type. A name with a folder in front
-is a module: the module folder comes first, then the type folder.
+A name goes in the folder for its type. A folder in front of the name is a
+subfolder of the type folder.
 
 | Command | Writes |
 |---|---|
 | `make:model user` | `src/models/user.model.ts` |
-| `make:model users/user` | `src/users/models/user.model.ts` |
-| `make:controller users/user` | `src/users/controllers/user.controller.ts` |
-| `make:service users/user` | `src/users/services/user.service.ts` |
-| `make:resource users/user` | `src/users/{models,dtos,services,controllers}/user.*.ts` |
+| `make:model admin/user` | `src/models/admin/user.model.ts` |
+| `make:controller admin/user` | `src/controllers/admin/user.controller.ts` |
+| `make:service admin/report` | `src/services/admin/report.service.ts` |
+| `make:resource admin/user` | `src/{models,dtos,services,controllers}/admin/user.*.ts` |
 
-`--root <dir>` replaces the type folder: `make:model users/user --root domain`
-writes `src/users/domain/user.model.ts`.
+`--root <dir>` replaces the type folder: `make:model admin/user --root domain`
+writes `src/domain/admin/user.model.ts`.
 
-`useControllers({ auto: true })` finds controllers in every `controllers/`
-folder under `src/`, so module controllers are registered too.
+To keep one area of the app together, with its own folder, route prefix and
+middleware, make it a [feature](#feature): `--feature billing` writes into
+`src/features/billing/`.
 
-::: info Before 0.6.3
-Nested names wrote `src/models/users/user.model.ts`. Files already there keep
-working: `make:resource`, `make:factory` and `sync:model` look there when
-the new location has no file.
+::: info 0.6.3 to 0.8
+Nested names wrote the folder before the type folder
+(`src/admin/models/user.model.ts`). Files already there keep working:
+`make:resource`, `make:factory` and `sync:model` look there when the new
+location has no file.
 :::
 
 ## Feature
@@ -46,7 +48,7 @@ npx megh m:feat billing
 | Writes | |
 |---|---|
 | `src/features/billing/billing.feature.ts` | `Megh.createFeature('billing')` with prefix `/billing` |
-| `src/features/billing/controllers/billing.controller.ts` | a controller served at `/billing` |
+| `src/features/billing/billing.controller.ts` | a controller served at `/billing` |
 | `src/features/billing/billing.feature.spec.ts` | a test that starts only this feature |
 
 It also adds `app.useFeatures([billingFeature])` to `src/app.ts`, unless the
@@ -63,10 +65,10 @@ npx megh make:service invoice --feature billing
 
 | Command | Writes | Added to the feature file |
 |---|---|---|
-| `make:controller invoice --feature billing` | `src/features/billing/controllers/invoice.controller.ts` | `useControllers([...])` |
-| `make:task send-reminders --feature billing` | `src/features/billing/tasks/send-reminders.task.ts` | `useScheduler([...])` |
-| `make:worker payment --feature billing` | `src/features/billing/workers/payment.worker.ts` | `useWorker([...])` |
-| `make:queue payment --feature billing` | `src/features/billing/queues/payment.queue.ts` | `useWorker([...])` |
+| `make:controller invoice --feature billing` | `src/features/billing/invoice.controller.ts` | `useControllers([...])` |
+| `make:task send-reminders --feature billing` | `src/features/billing/send-reminders.task.ts` | `useScheduler([...])` |
+| `make:worker payment --feature billing` | `src/features/billing/payment.worker.ts` | `useWorker([...])` |
+| `make:queue payment --feature billing` | `src/features/billing/payment.queue.ts` | `useWorker([...])` |
 
 A controller's route is relative to the feature's prefix: `invoice` gets
 `@Controller('/invoices')` and is served at `/billing/invoices`.
@@ -75,6 +77,11 @@ A controller's route is relative to the feature's prefix: `invoice` gets
 write into the feature's folder and don't change the feature file. The
 feature has to exist first.
 
+A feature's files sit next to each other, without `controllers/` or
+`services/` folders: the `.controller.ts` or `.service.ts` suffix already says
+what each file is. A nested name (`admin/invoice`) or `--root <folder>` still
+puts the file in a subfolder of the feature.
+
 ## Reviewing changes
 
 A generator that would change a file that already exists (with `-f`, or
@@ -82,9 +89,9 @@ A generator that would change a file that already exists (with `-f`, or
 
 ```txt
 Changes
-  ~ changed  src/blog/models/post.model.ts
+  ~ changed  src/models/blog/post.model.ts
 
-src/blog/models/post.model.ts
+src/models/blog/post.model.ts
       title!: string;
 
   -   @Column({ nullable: true, type: "text" })
@@ -92,7 +99,7 @@ src/blog/models/post.model.ts
 
       @Column()
   Can affect:
-    src/blog/services/post.service.ts imports it
+    src/services/blog/post.service.ts imports it
       line 5 uses .body, which is removed
 
 ? Apply these changes to 1 existing file? (y/N)
@@ -346,7 +353,7 @@ npx megh make:mail OrderShipped
 
 Generates a `Mailable` in `src/mail`, with `envelope()`, `content()` and
 `attachments()` to fill in. The `Mail` suffix is added for you, and a name like
-`admin/Invoice` writes to `src/admin/mail/invoice.mail.ts`:
+`admin/Invoice` writes to `src/mail/admin/invoice.mail.ts`:
 
 ```ts [src/mail/order-shipped.mail.ts]
 import { Mailable } from '@meghjs/core';
@@ -617,7 +624,7 @@ npx megh m:cls billing/Money
 ```
 
 Writes a plain class (no decorators, nothing to register) in
-`src/classes/money.ts`, or `src/billing/classes/money.ts` for the nested
+`src/classes/money.ts`, or `src/classes/billing/money.ts` for the nested
 name, with a test that creates it. `--root <dir>` picks another folder, e.g.
 `make:class Money --root utils` writes `src/utils/money.ts`.
 

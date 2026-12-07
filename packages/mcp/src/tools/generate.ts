@@ -43,7 +43,7 @@ export function registerGenerateTools({ server, project, readOnly }: ToolContext
     {
       title: "Generate code",
       description:
-        "Run a megh make:<kind> generator, e.g. kind=controller name=User writes src/controllers/user.controller.ts (admin/User writes src/admin/controllers/user.controller.ts). " +
+        "Run a megh make:<kind> generator, e.g. kind=controller name=User writes src/controllers/user.controller.ts (admin/User writes src/controllers/admin/user.controller.ts). " +
         "resource writes a model's DTOs, CRUD service and controller. Files that exist are left alone unless force is set. " +
         "Returns the CLI output listing the files written.",
       inputSchema: {

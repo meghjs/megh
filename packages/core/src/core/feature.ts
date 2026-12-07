@@ -27,8 +27,8 @@ import type { LifecycleHook } from "./interfaces";
 
 export type FeatureMiddleware = MeghMiddleware | Constructor<MeghMiddleware>;
 
-/** `useControllers({ auto: true, path })` on a feature: path is required. */
-export type FeatureControllerScan = { auto: true; path: string };
+/** `useControllers({ auto: true, path? })` on a feature: path defaults to `src/features/<name>`. */
+export type FeatureControllerScan = { auto: true; path?: string };
 
 /** What a feature applies to each of its controller routes. @internal */
 export interface FeatureRouteOptions {
@@ -110,9 +110,9 @@ export class MeghFeature {
   }
 
   /**
-   * The feature's controllers: a list, or `{ auto: true, path }` to import
-   * every controller under `path` (resolved like the app's
-   * `useControllers({ auto: true, path })`).
+   * The feature's controllers: a list, or `{ auto: true }` to import every
+   * controller under `path`, `src/features/<name>` by default (resolved like
+   * the app's `useControllers({ auto: true, path })`).
    */
   useControllers(controllers: Constructor[] | FeatureControllerScan) {
     this.assertNotInstalled("useControllers");
@@ -121,13 +121,9 @@ export class MeghFeature {
         if (!this.controllers.includes(c)) this.controllers.push(c);
       }
     } else {
-      if (!controllers?.path) {
-        throw new SystemUseError(
-          `[Megh] Feature "${this.name}": useControllers({ auto: true }) needs a path, ` +
-            `e.g. { auto: true, path: "src/features/${this.name}" }.`,
-        );
-      }
-      this.controllerScans.push(controllers.path);
+      this.controllerScans.push(
+        controllers?.path ?? `src/features/${this.name}`,
+      );
     }
     return this;
   }

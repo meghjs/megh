@@ -56,8 +56,9 @@ npm run start:dev
 `-f` / `--force` overwrites an existing file, after showing a diff, the files
 that import it, and asking (`-y` skips the question). `-r` / `--resource` generates a
 full REST skeleton. `--root <dir>` (also `-rt`) writes under `src/<dir>`
-instead of the default folder. Names may be nested, e.g. `admin/User`: the module folder comes first, so
-`make:model admin/User` writes `src/admin/models/user.model.ts`.
+instead of the default folder. Names may be nested, e.g. `admin/User`: the folder goes inside the type
+folder, so `make:model admin/User` writes `src/models/admin/user.model.ts`.
+`--feature <name>` writes into `src/features/<name>/` instead.
 Every generator except `make:model` and the database ones also writes a
 `<name>.spec.ts` unit test next to the file; `--notest` (or `-nt`) skips it.
 `megh -v` prints the version, and `megh --info` (or `-i`) prints the logo with

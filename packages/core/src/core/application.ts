@@ -853,6 +853,12 @@ export class MeghApplication implements IMeghApplication {
   private featureOwners(): Map<Function, MeghFeature> {
     const owners = new Map<Function, MeghFeature>();
     for (const feature of this.features) {
+      if (feature.version !== undefined && !this.router.hasVersioning()) {
+        throw new SystemUseError(
+          `[Megh] Feature "${feature.name}" calls useVersion(), but versioning is off. ` +
+            "Turn it on with app.useVersioning({ type: 'uri' }) or remove useVersion().",
+        );
+      }
       for (const controller of feature.controllers) {
         const other = owners.get(controller);
         if (other && other !== feature) {

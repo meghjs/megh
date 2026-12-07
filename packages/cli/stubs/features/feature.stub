@@ -1,5 +1,5 @@
 import { Megh } from '@meghjs/core';
-import { {ControllerClass} } from './controllers/{fileBase}.controller';
+import { {ControllerClass} } from './{fileBase}.controller';
 
 const {varName} = Megh.createFeature('{name}');
 

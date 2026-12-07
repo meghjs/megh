@@ -45,7 +45,7 @@ describe("make:feature", () => {
   it("writes the feature, its controller and tests", () => {
     makeFeature("Billing", { cwd: tmp, register: false });
     expect(feature()).toBe(`import { Megh } from '@meghjs/core';
-import { BillingController } from './controllers/billing.controller';
+import { BillingController } from './billing.controller';
 
 const billingFeature = Megh.createFeature('billing');
 
@@ -55,7 +55,7 @@ billingFeature
 
 export default billingFeature;
 `);
-    const controller = read("src", "features", "billing", "controllers", "billing.controller.ts");
+    const controller = read("src", "features", "billing", "billing.controller.ts");
     expect(controller).toContain("@Controller('/')");
     expect(controller).toContain("export class BillingController {");
 
@@ -63,7 +63,7 @@ export default billingFeature;
     expect(spec).toContain("import billingFeature from './billing.feature';");
     expect(spec).toContain("MeghTest.createTestApplication({ features: [billingFeature] })");
     expect(spec).toContain("await http.get('/billing')");
-    expect(exists("src", "features", "billing", "controllers", "billing.controller.spec.ts")).toBe(true);
+    expect(exists("src", "features", "billing", "billing.controller.spec.ts")).toBe(true);
   });
 
   it("strips a Feature suffix and kebab-cases the name", () => {
@@ -142,27 +142,39 @@ describe("--feature on other generators", () => {
 
   it("puts a controller in the feature, with a route relative to its prefix", () => {
     makeController("invoice", { cwd: tmp, feature: "billing" });
-    const controller = read("src", "features", "billing", "controllers", "invoice.controller.ts");
+    const controller = read("src", "features", "billing", "invoice.controller.ts");
     expect(controller).toContain("@Controller('/invoices')");
-    expect(feature()).toContain("import { InvoiceController } from './controllers/invoice.controller';");
+    expect(feature()).toContain("import { InvoiceController } from './invoice.controller';");
     expect(feature()).toContain(".useControllers([BillingController, InvoiceController]);");
   });
 
   it("adds tasks and workers to the feature", () => {
     makeTask("SendReminders", { cwd: tmp, feature: "billing" });
     makeWorker("Payment", { cwd: tmp, feature: "billing" });
-    expect(exists("src", "features", "billing", "tasks", "send-reminders.task.ts")).toBe(true);
+    expect(exists("src", "features", "billing", "send-reminders.task.ts")).toBe(true);
     expect(feature()).toContain("billingFeature.useScheduler([SendRemindersTask]);");
     expect(feature()).toContain("billingFeature.useWorker([PaymentWorker]);");
-    expect(feature()).toContain("import { SendRemindersTask } from './tasks/send-reminders.task';");
+    expect(feature()).toContain("import { SendRemindersTask } from './send-reminders.task';");
     expect(feature()).toMatch(/useWorker\(\[PaymentWorker\]\);\n\nexport default billingFeature;/);
   });
 
   it("puts a service in the feature without registering it", () => {
     const before = feature();
     makeService("invoice", { cwd: tmp, feature: "billing" });
-    expect(exists("src", "features", "billing", "services", "invoice.service.ts")).toBe(true);
+    expect(exists("src", "features", "billing", "invoice.service.ts")).toBe(true);
     expect(feature()).toBe(before);
+  });
+
+  it("keeps nested names and --root inside the feature", () => {
+    makeService("admin/invoice", { cwd: tmp, feature: "billing" });
+    makeService("ledger", { cwd: tmp, feature: "billing", root: "domain" });
+    expect(exists("src", "features", "billing", "admin", "invoice.service.ts")).toBe(true);
+    expect(exists("src", "features", "billing", "domain", "ledger.service.ts")).toBe(true);
+  });
+
+  it("leaves type folders for files outside a feature", () => {
+    makeService("invoice", { cwd: tmp });
+    expect(exists("src", "services", "invoice.service.ts")).toBe(true);
   });
 
   it("fails for a feature that doesn't exist", () => {

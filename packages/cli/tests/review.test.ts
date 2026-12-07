@@ -132,7 +132,7 @@ describe("reviewing changes to existing files", () => {
   });
 
   it("make:* --force asks before overwriting, and removes the new files it made when declined", async () => {
-    write("src/users/controllers/user.controller.ts", "// mine\n");
+    write("src/controllers/users/user.controller.ts", "// mine\n");
     migration(
       "20260101000000_create_users_table.ts",
       `    await schema.create("users", (table) => {
@@ -149,10 +149,12 @@ describe("reviewing changes to existing files", () => {
     ).toBe(0);
 
     expect(confirm).toHaveBeenCalledOnce();
-    expect(read("src/users/controllers/user.controller.ts")).toBe("// mine\n");
+    expect(read("src/controllers/users/user.controller.ts")).toBe("// mine\n");
     // The model, DTO and service it created along the way are gone again, with their folders.
-    expect(fs.readdirSync(file("src/users"))).toEqual(["controllers"]);
-    expect(out()).toMatch(/\+ new\s+src\/users\/services\/user\.service\.ts/);
+    for (const dir of ["src/models", "src/dtos", "src/services"]) {
+      expect(fs.existsSync(file(dir)), dir).toBe(false);
+    }
+    expect(out()).toMatch(/\+ new\s+src\/services\/users\/user\.service\.ts/);
     expect(out()).toContain("- // mine");
   });
 

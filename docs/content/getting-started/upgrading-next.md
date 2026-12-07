@@ -1,6 +1,6 @@
 ---
 title: Upcoming changes
-description: "Changes on main since 0.8.0 that will ship in the next release: megh serve compiles into .megh/build instead of dist/, internal exports removed from @meghjs/core, renamed exports (ValidateOptions, ArrayNotEmpty, Injectable, generateSwaggerSchema, EventDispatchOptions, SocketDispatchOptions), and new HttpExceptions shortcuts."
+description: "Changes on main since 0.8.0 that will ship in the next release: megh serve compiles into .megh/build instead of dist/, internal exports removed from @meghjs/core, renamed exports (ValidateOptions, ArrayNotEmpty, Injectable, generateSwaggerSchema, EventDispatchOptions, SocketDispatchOptions), nested make:* names written inside the type folder again, and new HttpExceptions shortcuts."
 ---
 
 # Upcoming changes
@@ -152,6 +152,20 @@ See [Testing](/advanced/testing).
   `{ scheduler: true }`.
 - After `MeghTest.from(app)`, the app counts as started: calling `onInit()`,
   `onReady()` or `run()` on it throws, as it does after `run()`.
+
+## Nested names go inside the type folder
+
+`megh make:service admin/report` writes `src/services/admin/report.service.ts`
+again, as before 0.6.3, instead of `src/admin/services/report.service.ts`.
+`--root` replaces the type folder, so `make:model admin/user --root domain`
+writes `src/domain/admin/user.model.ts`. To keep one area of the app in its
+own folder, use a [feature](/core-concept/features) and `--feature <name>`.
+Feature files are flat: `make:service invoice --feature billing` writes
+`src/features/billing/invoice.service.ts`.
+
+**Affects you if** you generate files with a nested name. Files you already
+have don't move, and `make:resource`, `make:factory` and `sync:model` still
+find a model in `src/<folder>/models/`.
 
 ## Added
 
