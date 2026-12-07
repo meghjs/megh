@@ -169,6 +169,10 @@ find a model in `src/<folder>/models/`.
 
 ## Added
 
+- `megh event:list`, `listener:list`, `queue:list`, `worker:list`,
+  `task:list`, `feature:list` and `agent:list` print what the app declares,
+  like `route:list` does for routes; `--json` for JSON. See
+  [Listing what the app declares](/cli/basic#listing-what-the-app-declares).
 - `HttpExceptions.notAcceptable()` (406), `HttpExceptions.requestTimeout()`
   (408), `HttpExceptions.badGateway()` (502) and
   `HttpExceptions.gatewayTimeout()` (504), next to the exception classes they

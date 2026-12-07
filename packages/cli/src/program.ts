@@ -5,6 +5,7 @@ import { makeHash } from "./commands/hash";
 import { monit } from "./commands/monit";
 import { createApplication, DATABASES, FEATURES, PACKAGE_MANAGERS } from "./commands/new";
 import { routeList } from "./commands/route-list";
+import { appList, type ListKind } from "./commands/app-list";
 import { serve } from "./commands/serve";
 import { start } from "./commands/start";
 import { selfUpdate } from "./commands/self-update";
@@ -315,6 +316,31 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
     .action((o) => {
       routeList({ cwd: cwd(), json: o.json, static: o.static });
     });
+
+  // event:list, queue:list, ...: what the app declares, read like route:list.
+  const LISTS: [command: string, alias: string, kind: ListKind, description: string, files: string][] = [
+    ["event:list", "events", "events", "List the app's events and the listeners of each", "*.event.ts and *.listener.ts"],
+    ["listener:list", "listeners", "listeners", "List the app's event listeners and the event each handles", "*.listener.ts"],
+    ["queue:list", "queues", "queues", "List the app's queues and their job handlers", "*.queue.ts"],
+    ["worker:list", "workers", "workers", "List the app's queue workers", "*.worker.ts"],
+    ["task:list", "tasks", "tasks", "List the app's scheduled tasks (@Cron, @Interval, @Timeout)", "*.task.ts"],
+    ["feature:list", "features", "features", "List the app's features: prefix, version, controllers, tasks, workers", "*.feature.ts"],
+    ["agent:list", "agents", "agents", "List the app's agents (@meghjs/ai)", "*.agent.ts"],
+  ];
+  for (const [command, alias, kind, description, files] of LISTS) {
+    sub(command, description)
+      .alias(alias)
+      .option("--json", "Print JSON")
+      .addHelpText(
+        "after",
+        `\nThe sources are compiled with SWC to .megh/list and ${files} files under src/\n` +
+          "are loaded in a child process to read their decorators, so @meghjs/core must be\n" +
+          "installed. src/app.ts is not run.",
+      )
+      .action((o) => {
+        appList(kind, { cwd: cwd(), json: o.json });
+      });
+  }
 
   // ── Database ────────────────────────────────────────────────────────────
   const db = (name: string, description: string) =>
