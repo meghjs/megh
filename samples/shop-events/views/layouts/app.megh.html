@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>@yield('title', 'Dashboard') · Megh Shop Events</title>
+  <link rel="icon" href="/static/megh-logo.svg" type="image/svg+xml">
+  {{-- Apply the saved theme before anything paints. --}}
+  <script>
+    try {
+      const t = localStorage.getItem('megh-ui-future-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/css/megh-ui-future.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body>
+  @include('partials.icons')
+
+  <header class="app-header">
+    <a href="/" class="header-box brand">
+      <img src="/static/megh-logo.svg" alt="Megh">
+      <span class="brand-divider"></span>
+      <span class="brand-name">Shop // Events</span>
+    </a>
+    <div class="header-spacer"></div>
+    <span class="header-box" title="The process that rendered this page">
+      <svg class="icon" style="font-size:18px"><use href="#i-server"/></svg>
+      <span><span class="line-1">Served by</span><span class="line-2 mono">{{ instance }}</span></span>
+    </span>
+    <button class="header-box" id="theme-toggle" type="button">
+      <svg class="icon" style="font-size:18px"><use href="#i-moon"/></svg>
+      <span><span class="line-1">Theme</span><span class="line-2" id="theme-label">System</span></span>
+    </button>
+  </header>
+
+  <div class="app">
+    <aside class="sidebar">
+      <p class="sidebar-label">Shop</p>
+      <a href="#order" class="sidebar-link"><svg class="icon"><use href="#i-plus"/></svg> Place an order</a>
+      <a href="#catalog" class="sidebar-link"><svg class="icon"><use href="#i-table"/></svg> Catalog</a>
+      <a href="#orders" class="sidebar-link"><svg class="icon"><use href="#i-inbox"/></svg> Orders</a>
+      <p class="sidebar-label">Behind the scenes</p>
+      <a href="#activity" class="sidebar-link"><svg class="icon"><use href="#i-activity"/></svg> Activity</a>
+      <a href="#instances" class="sidebar-link"><svg class="icon"><use href="#i-server"/></svg> Processes</a>
+      <a href="#how" class="sidebar-link"><svg class="icon"><use href="#i-layers"/></svg> What runs where</a>
+    </aside>
+
+    <main class="page">
+      @yield('content')
+    </main>
+  </div>
+</body>
+</html>

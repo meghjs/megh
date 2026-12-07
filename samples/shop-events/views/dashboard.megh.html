@@ -1,0 +1,84 @@
+@extends('layouts.app')
+
+@section('title', 'Dashboard')
+
+@section('content')
+  <h1 class="page-title">Shop events</h1>
+  <p class="page-subtitle">
+    Place an order and follow it through the processes: the replica that took it publishes
+    <code>OrderPlaced</code>, one replica reserves the stock, every replica drops its cached catalog,
+    and the worker sends the confirmation. The page refreshes itself every two seconds.
+  </p>
+
+  @if(notice)
+    <div class="alert alert-success"><svg class="icon"><use href="#i-check-circle"/></svg><div>{{ notice }}</div></div>
+  @endif
+  @if(error)
+    <div class="alert alert-danger"><svg class="icon"><use href="#i-x-circle"/></svg><div><strong>Couldn't place the order</strong>{{ error }}</div></div>
+  @endif
+
+  <div class="grid grid-2 section">
+    <div class="card" id="order">
+      <div class="card-header"><h3>Place an order</h3></div>
+      <div class="card-body">
+        <form method="post" action="/orders" class="stack">
+          <div class="field">
+            <label class="label" for="product_id">Product</label>
+            <select class="select" id="product_id" name="product_id">
+              @foreach(products as product)
+                <option value="{{ product.id }}">{{ product.name }} · {{ money(product.price_cents) }}</option>
+              @endforeach
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="quantity">Quantity</label>
+            <input class="input" id="quantity" name="quantity" type="number" min="1" max="10" value="1">
+          </div>
+          <div class="row">
+            <button class="btn btn-primary" type="submit"><svg class="icon"><use href="#i-plus"/></svg> Place order</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card" id="reports">
+      <div class="card-header"><h3>Queue a report</h3></div>
+      <div class="card-body stack">
+        <p class="muted">
+          <code>ReportQueue</code> jobs. The web replicas only add them; the worker process
+          (<code>megh worker:run</code>) runs the handlers and writes the result to the feed.
+        </p>
+        <div class="row">
+          <form method="post" action="/reports">
+            <input type="hidden" name="kind" value="inventory">
+            <button class="btn" type="submit"><svg class="icon"><use href="#i-download"/></svg> Inventory report</button>
+          </form>
+          <form method="post" action="/reports">
+            <input type="hidden" name="kind" value="sales">
+            <button class="btn" type="submit"><svg class="icon"><use href="#i-download"/></svg> Sales report</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="live" data-src="/live">
+    @include('partials.live', { products, orders, stats, activity, instances, catalog })
+  </div>
+
+  <div class="card section" id="how">
+    <div class="card-header"><h3>What runs where</h3></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Piece</th><th>Kind</th><th>Runs on</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">ReserveStockListener</td><td><span class="badge badge-brand">listener</span></td><td>One web replica per order: the replicas share the group <code>inventory</code></td></tr>
+          <tr><td class="mono">ClearCatalogCacheListener</td><td><span class="badge badge-solid">broadcast</span></td><td>Every web replica, each in a group of its own (<code>broadcast: true</code>)</td></tr>
+          <tr><td class="mono">EmailWorker</td><td><span class="badge badge-success">worker</span></td><td>The worker process, from the <code>email</code> queue</td></tr>
+          <tr><td class="mono">ReportQueue</td><td><span class="badge badge-warning">queue</span></td><td>Added on a web replica, handled by the worker process</td></tr>
+          <tr><td class="mono">StockSnapshotTask</td><td><span class="badge">task</span></td><td>Every 30 seconds, on one web replica (a lock in Redis)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+@endsection

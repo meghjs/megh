@@ -1,0 +1,123 @@
+{{-- The part of the dashboard that changes. GET /live renders it alone for public/js/app.js. --}}
+<div class="grid grid-4 section">
+  <div class="card stat">
+    <span class="stat-icon"><svg class="icon"><use href="#i-inbox"/></svg></span>
+    <div><div class="stat-value">{{ stats.orders }}</div><div class="stat-label">Orders</div></div>
+  </div>
+  <div class="card stat">
+    <span class="stat-icon is-green"><svg class="icon"><use href="#i-check-circle"/></svg></span>
+    <div><div class="stat-value">{{ stats.confirmed }}</div><div class="stat-label">Confirmed</div></div>
+  </div>
+  <div class="card stat">
+    <span class="stat-icon is-red"><svg class="icon"><use href="#i-x-circle"/></svg></span>
+    <div><div class="stat-value">{{ stats.rejected }}</div><div class="stat-label">Rejected (no stock)</div></div>
+  </div>
+  <div class="card stat">
+    <span class="stat-icon"><svg class="icon"><use href="#i-layers"/></svg></span>
+    <div><div class="stat-value">{{ stats.units }}</div><div class="stat-label">Units in stock</div></div>
+  </div>
+</div>
+
+<div class="grid grid-2 section">
+  <div class="card" id="catalog">
+    <div class="card-header">
+      <h3>Catalog on <span class="mono">{{ instance }}</span></h3>
+      <div class="card-actions">
+        @if(catalog.loadedAt)
+          <span class="badge badge-brand" title="This replica's in-memory copy">cached {{ time(catalog.loadedAt) }} · {{ catalog.hits }} hits</span>
+        @else
+          <span class="badge">not cached</span>
+        @endif
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>SKU</th><th>Product</th><th class="num">Price</th><th class="num">Stock</th></tr></thead>
+        <tbody>
+          @foreach(products as product)
+            <tr>
+              <td class="mono">{{ product.sku }}</td>
+              <td>{{ product.name }}</td>
+              <td class="num">{{ money(product.price_cents) }}</td>
+              <td class="num">
+                @if(product.stock < 5)<span class="badge badge-warning">{{ product.stock }}</span>@else{{ product.stock }}@endif
+              </td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" id="orders">
+    <div class="card-header"><h3>Recent orders</h3></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>#</th><th>Product</th><th class="num">Qty</th><th class="num">Total</th><th>Status</th><th>Placed on</th></tr></thead>
+        <tbody>
+          @foreach(orders as order)
+            <tr>
+              <td class="mono">{{ order.id }}</td>
+              <td>{{ order.product ? order.product.name : '-' }}</td>
+              <td class="num">{{ order.quantity }}</td>
+              <td class="num">{{ money(order.total_cents) }}</td>
+              <td><span class="{{ statusBadge(order.status) }}">{{ order.status }}</span></td>
+              <td class="mono">{{ order.placed_on }}</td>
+            </tr>
+          @endforeach
+          @if(orders.length === 0)
+            <tr><td colspan="6" class="muted">No orders yet.</td></tr>
+          @endif
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card section" id="activity">
+  <div class="card-header"><h3>Activity</h3><div class="card-actions"><span class="muted">latest first</span></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Time</th><th>Kind</th><th>Handler</th><th>Process</th><th>What happened</th></tr></thead>
+      <tbody>
+        @foreach(activity as entry)
+          <tr>
+            <td class="mono">{{ time(entry.created_at) }}</td>
+            <td><span class="{{ kindBadge(entry.kind) }}">{{ entry.kind }}</span></td>
+            <td class="mono">{{ entry.handler }}</td>
+            <td class="mono">{{ entry.instance }}</td>
+            <td>{{ entry.message }}</td>
+          </tr>
+        @endforeach
+        @if(activity.length === 0)
+          <tr><td colspan="5" class="muted">Nothing yet. Place an order.</td></tr>
+        @endif
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card section" id="instances">
+  <div class="card-header"><h3>Processes</h3><div class="card-actions"><span class="muted">from the last 500 entries</span></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Process</th><th class="num">Listener</th><th class="num">Broadcast</th><th class="num">Worker</th><th class="num">Queue</th><th class="num">Task</th><th>Last seen</th></tr></thead>
+      <tbody>
+        @foreach(instances as proc)
+          <tr>
+            <td class="mono">{{ proc.name }} @if(proc.name === instance)<span class="badge badge-brand">this page</span>@endif</td>
+            <td class="num">{{ proc.counts.listener || 0 }}</td>
+            <td class="num">{{ proc.counts.broadcast || 0 }}</td>
+            <td class="num">{{ proc.counts.worker || 0 }}</td>
+            <td class="num">{{ proc.counts.queue || 0 }}</td>
+            <td class="num">{{ proc.counts.task || 0 }}</td>
+            <td class="mono">{{ time(proc.lastSeen) }}</td>
+          </tr>
+        @endforeach
+        @if(instances.length === 0)
+          <tr><td colspan="7" class="muted">No process has handled anything yet.</td></tr>
+        @endif
+      </tbody>
+    </table>
+  </div>
+</div>

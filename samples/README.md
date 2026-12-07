@@ -11,6 +11,7 @@ scaffolded with `megh new`, with its own `package.json`, tests and README.
 | [`vite`](./vite) | Plain Vite without views or Inertia: a controller sends the page with `Vite.tags()` and `Results.Html()`, a strict Content Security Policy that still allows the Vite dev server, a JSON API called with `fetch()`. |
 | [`admin-dashboard`](./admin-dashboard) | Server-rendered views (Bulma, light and dark), sessions, sign-up and login, roles and permissions with `@Authorized` and gates, managing users, roles and permissions, forms with validation errors and method override. Megh ORM on SQLite. |
 | [`blog-orm`](./blog-orm) | The Megh ORM on SQLite: migrations, models generated from them with `megh make:model`, relations, eager loading, `whereHas`, `withCount`, scopes, offset and cursor pagination, aggregates, soft deletes, transactions, seeding. |
+| [`shop-events`](./shop-events) | An app that runs as several processes, in Docker Compose with Redis and Postgres: distributed events, a listener shared by the replicas and a `broadcast` one that runs on each, queues and a worker process (`megh worker:run`), an `@Interval` that runs once across replicas. Megh views in the Megh UI kit show what ran where. |
 
 ## Running a sample
 

@@ -1,0 +1,93 @@
+# Two web replicas, a worker, Redis and Postgres.
+#
+#   npm install && npm run build       (once, at the repo root)
+#   docker compose up --build          (here)
+#
+# web-a: http://localhost:4001   web-b: http://localhost:4002
+name: megh-shop-events
+
+x-app: &app
+  image: megh-shop-events
+  build:
+    context: ../..
+    dockerfile: samples/shop-events/Dockerfile
+  restart: unless-stopped
+  environment: &env
+    DATABASE_URL: postgres://shop:shop@postgres:5432/shop
+    # Distributed events, broadcast groups and the scheduler's lock: Redis.
+    MEGH_MESSAGING_TRANSPORT: redis
+    MEGH_MESSAGING_URL: redis://redis:6379
+    # Queue jobs (BullMQ), on the same Redis.
+    MEGH_QUEUE_TRANSPORT: redis
+    # In production Megh refuses a broker without TLS (redis://). Redis is
+    # only reachable on this Compose network, so allow it here; use rediss://
+    # for a broker on a network you don't control.
+    MEGH_ALLOW_INSECURE_BROKER: "true"
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: shop
+      POSTGRES_DB: shop
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Runs the migrations and the seeder, then exits; the others wait for it.
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["./node_modules/.bin/megh", "migrate", "--compiled", "--seed", "--force"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Web replicas: pages, the listeners, the scheduler. They add queue jobs but
+  # leave them to the worker (RUN_WORKERS=false).
+  web-a:
+    <<: *app
+    environment:
+      <<: *env
+      INSTANCE_NAME: web-a
+      RUN_WORKERS: "false"
+    ports:
+      - "4001:4000"
+
+  web-b:
+    <<: *app
+    environment:
+      <<: *env
+      INSTANCE_NAME: web-b
+      RUN_WORKERS: "false"
+    ports:
+      - "4002:4000"
+
+  # The queue workers, booted from the same app without HTTP.
+  worker:
+    <<: *app
+    command: ["./node_modules/.bin/megh", "worker:run", "--build"]
+    environment:
+      <<: *env
+      INSTANCE_NAME: worker
+
+volumes:
+  postgres:

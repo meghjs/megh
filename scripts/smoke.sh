@@ -5,8 +5,8 @@
 #   2. `megh new` a default and a --minimal app, installing the packed tarballs
 #      instead of the npm versions; build, test, start, curl, stop.
 #   3. `megh sc:auth` and `megh make:resource` on the default app, build and test again.
-#   4. Copy samples/todo-api and samples/blog-orm, point them at the tarballs,
-#      build and run their unit and e2e tests.
+#   4. Copy samples/todo-api, samples/blog-orm and samples/shop-events, point
+#      them at the tarballs, build and run their unit and e2e tests.
 #
 # Usage: bash scripts/smoke.sh            (or npm run smoke)
 #   SMOKE_DIR=/some/dir  work there instead of a fresh temp dir (kept afterwards)
@@ -199,18 +199,18 @@ step "smoke-app: build and test after the generators"
 (cd "$dir" && npm test) || fail "smoke-app: npm test failed after sc:auth and make:resource"
 
 # ── 4. Samples ───────────────────────────────────────────────────────────────
-for sample in todo-api blog-orm; do
+for sample in todo-api blog-orm shop-events; do
   dir="$WORK/samples/$sample"
   step "samples/$sample: copy, install the tarballs"
   mkdir -p "$dir"
-  (cd "$ROOT/samples/$sample" && tar cf - --exclude=node_modules --exclude=dist --exclude=coverage --exclude='*.sqlite' .) |
+  (cd "$ROOT/samples/$sample" && tar cf - --exclude=node_modules --exclude=dist --exclude=coverage --exclude=.megh --exclude='*.sqlite' .) |
     (cd "$dir" && tar xf -)
   use_tarballs "$dir"
   install "$dir"
   step "samples/$sample: build and test"
   (cd "$dir" && npm run build) || fail "samples/$sample: npm run build failed"
   (cd "$dir" && npm test) || fail "samples/$sample: npm test failed"
-  (cd "$dir" && npm run test:e2e) || fail "samples/$sample: npm run test:e2e failed"
+  (cd "$dir" && npm run --if-present test:e2e) || fail "samples/$sample: npm run test:e2e failed"
 done
 
 printf '\n\033[1;32msmoke: all checks passed in %ss\033[0m\n' "$((SECONDS - START_TIME))"

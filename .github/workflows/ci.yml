@@ -75,7 +75,7 @@ jobs:
       - run: npm ci --prefix docs
       - run: npm run docs:build
 
-  # What a user gets: `megh new` (default and --minimal) and both samples,
+  # What a user gets: `megh new` (default and --minimal) and the samples,
   # built, tested and started against `npm pack` tarballs of core and cli.
   # Same script as release.yml; run it locally with `npm run smoke`.
   smoke:

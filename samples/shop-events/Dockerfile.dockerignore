@@ -1,0 +1,14 @@
+# The build context is the repo root: send only the packed packages' files and this sample.
+*
+!packages/core/package.json
+!packages/core/dist
+!packages/cli/package.json
+!packages/cli/dist
+!packages/cli/stubs
+!samples/shop-events
+samples/shop-events/node_modules
+samples/shop-events/dist
+samples/shop-events/.megh
+samples/shop-events/.env
+samples/shop-events/*.sqlite
+samples/shop-events/package-lock.json
