@@ -64,6 +64,32 @@ export function registerProjectTools({ server, project, readOnly }: ToolContext)
     ),
   );
 
+  const LIST_KINDS = ["events", "listeners", "queues", "workers", "tasks", "features", "agents"] as const;
+  const LIST_COMMANDS: Record<(typeof LIST_KINDS)[number], string> = {
+    events: "event:list",
+    listeners: "listener:list",
+    queues: "queue:list",
+    workers: "worker:list",
+    tasks: "task:list",
+    features: "feature:list",
+    agents: "agent:list",
+  };
+  server.registerTool(
+    "megh_list",
+    {
+      title: "List events, queues, tasks...",
+      description:
+        "List one kind of thing the app declares, read from its decorators: events (with their listeners), listeners (and the event each handles), queues (and their job handlers), workers, scheduled tasks (cron/interval/timeout), features, or agents (@meghjs/ai). " +
+        "Runs `megh <kind>:list --json`: the sources are compiled and the *.event.ts, *.listener.ts, *.queue.ts, *.worker.ts, *.task.ts, *.feature.ts and *.agent.ts files are loaded (never src/app.ts), which needs @meghjs/core installed. For routes use megh_list_routes.",
+      inputSchema: {
+        cwd: cwdArg,
+        kind: z.enum(LIST_KINDS).describe("What to list."),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    safe(async ({ cwd, kind }) => jsonFromCli(await runMegh(project(cwd), [LIST_COMMANDS[kind], "--json"]))),
+  );
+
   server.registerTool(
     "megh_list_ai_tools",
     {

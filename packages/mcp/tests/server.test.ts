@@ -62,6 +62,7 @@ afterAll(async () => {
 
 const READ_TOOLS = [
   "megh_doctor",
+  "megh_list",
   "megh_list_ai_tools",
   "megh_list_routes",
   "megh_list_templates",
@@ -137,6 +138,12 @@ describe("project", () => {
       { method: "GET", path: "/users", controller: "UserController", handler: "list", file: "src/controllers/user.controller.ts", auth: "default" },
       { method: "POST", path: "/users/:id", controller: "UserController", handler: "update", file: "src/controllers/user.controller.ts", auth: "default" },
     ]);
+  });
+
+  it("lists events, queues, tasks... with megh_list", async () => {
+    const { text, isError } = await call("megh_list", { kind: "tasks" });
+    expect(isError).toBe(false);
+    expect(JSON.parse(text)).toEqual([]);
   });
 
   it("lists @Tool routes with safety warnings", async () => {
