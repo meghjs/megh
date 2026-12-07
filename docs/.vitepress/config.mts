@@ -18,6 +18,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     text: 'The Basics',
     items: [
       { text: 'Controllers', link: '/core-concept/controller' },
+      { text: 'Features', link: '/core-concept/features' },
       { text: 'Middleware', link: '/core-concept/middleware' },
       { text: 'Validation', link: '/core-concept/validation' },
       { text: 'Error Handling', link: '/core-concept/error-handling' },

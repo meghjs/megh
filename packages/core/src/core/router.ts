@@ -64,6 +64,7 @@ import {
 } from "../errors/error-handler";
 import { contentDisposition } from "../common/utils/path-utils";
 import { MeghMiddleware } from "../http/middleware";
+import type { FeatureRouteOptions } from "./feature";
 import { REQUEST_METADATA_KEY } from "../http/controller";
 import { HTTP_CODE_META_KEY } from "../http/route-methods";
 import {
@@ -464,17 +465,19 @@ export class MeghRouter {
     }));
   }
 
-  /** Version(s) of a controller route: method, then class, then the default. */
+  /** Version(s) of a controller route: method, class, feature, then the default. */
   private routeVersions(
     controller: Function,
     prototype: object,
     method: string,
+    featureVersion?: string | string[],
   ): string[] | undefined {
     if (!this.versioning) return undefined;
     const own =
       Reflect.getMetadata(VERSION_META_KEY, prototype, method) ??
       Reflect.getMetadata(VERSION_META_KEY, controller) ??
-      Reflect.getMetadata(CONTROLLER_META_KEY, controller)?.options?.version;
+      Reflect.getMetadata(CONTROLLER_META_KEY, controller)?.options?.version ??
+      featureVersion;
     const versions = own ?? this.versioning.defaultVersion;
     return versions === undefined ? undefined : normalizeVersions(versions);
   }
@@ -653,7 +656,15 @@ export class MeghRouter {
     return [...classMiddlewares, ...methodMiddlewares];
   }
 
-  async buildController(controller: any) {
+  /**
+   * Map a controller's routes. `feature` is the feature that owns it: its
+   * prefix goes after the global prefix, its middleware runs before the
+   * controller's, its version is the fallback for `@Version`, and its
+   * filters run after the controller's.
+   */
+  async buildController(controller: any, feature?: FeatureRouteOptions) {
+    const featurePrefix = feature?.prefix ? formatUrl(feature.prefix) : "";
+    const featureFilters = (feature?.filters ?? []).map(resolveFilter);
     const ctrl: any = Container.get(controller);
     const controllerMeta = Reflect.getMetadata(
       CONTROLLER_META_KEY,
@@ -680,9 +691,12 @@ export class MeghRouter {
 
       const methodmetaOptions = {
         method: methodMeta.method.toLowerCase(),
-        path: formatUrl(controllerMeta.path + methodMeta.path),
+        path: formatUrl(featurePrefix + controllerMeta.path + methodMeta.path),
       };
-      const classMiddlewares = this.executeMiddlewares(ctrl, method);
+      const classMiddlewares = [
+        ...(feature?.middlewares ?? []),
+        ...this.executeMiddlewares(ctrl, method),
+      ];
       // `@OpenApi()` on the method, over the route decorator's `openapi` option.
       const swaggerMeta = {
         ...(methodMeta.openapi ?? {}),
@@ -702,7 +716,7 @@ export class MeghRouter {
       const _authDefault = this._applyAuthorizationDefault(
         !!(authClsMeata.authorize || authClsMethodMeata.authorize),
         _isPublic,
-        `${methodMeta.method.toUpperCase()} ${formatUrl(controllerMeta.path + methodMeta.path)}`,
+        `${methodMeta.method.toUpperCase()} ${methodmetaOptions.path}`,
       );
       if (_authDefault.authorize) {
         authClsMethodMeata = {
@@ -748,7 +762,12 @@ export class MeghRouter {
         methodmetaOptions.path === "" ? "/" : methodmetaOptions.path;
       const routeTargets = this.routeTargets(
         routePath,
-        this.routeVersions(ctrl.constructor, prototype, method),
+        this.routeVersions(
+          ctrl.constructor,
+          prototype,
+          method,
+          feature?.version,
+        ),
       );
 
       // --- Handle multipart ---
@@ -849,10 +868,11 @@ export class MeghRouter {
         method,
       );
 
-      // @UseFilters on the route, then the controller, resolved once.
-      const _routeFilters = getDeclaredFilters(ctrl.constructor, method).map(
-        resolveFilter,
-      );
+      // @UseFilters on the route, then the controller, then the feature's.
+      const _routeFilters = [
+        ...getDeclaredFilters(ctrl.constructor, method).map(resolveFilter),
+        ...featureFilters,
+      ];
 
       const _rateLimit = getDeclaredRateLimit(ctrl.constructor, method);
       if (_rateLimit) this.hasRouteRateLimits = true;

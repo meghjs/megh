@@ -15,6 +15,7 @@ import type { MeghRouter } from "./router";
 import { MeghConfig } from "../config/config";
 import type { MeghAuthentication } from "../security/authentication";
 import type { MeghApplication } from "./application";
+import type { AutoFeatureOptions, MeghFeature } from "./feature";
 import { OpenApiUiOptions } from "../openapi/openapi";
 import {
   FastifyServerOptions,
@@ -228,6 +229,8 @@ export interface IMeghApplication {
   /** Add a readiness check reported by `GET /ready`. */
   addHealthCheck: (name: string, check: HealthCheck) => this;
   useControllers: (controllers: Constructor[] | AutoControllerOptions) => this;
+  /** Add features made with `Megh.createFeature()`, or scan for them. */
+  useFeatures: (features: MeghFeature[] | AutoFeatureOptions) => this;
   useStaticFiles: (options: StaticFileOptions) => this;
   /** Configure the view engine used by `Results.View()`. */
   useViews: (options?: ViewEngineOptions | ViewEngine) => this;
@@ -319,5 +322,9 @@ export type TestStartOptions = {
 };
 
 export type TestAppOptions = TestStartOptions & {
-  controllers: Constructor[] | unknown[];
+  controllers?: Constructor[] | unknown[];
+  /** Features to install, made with `Megh.createFeature()`. */
+  features?: MeghFeature[];
+  /** Configure the app before it starts (global prefix, auth, ...). */
+  setup?: (app: MeghApplication) => void;
 };
