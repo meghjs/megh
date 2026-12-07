@@ -79,6 +79,16 @@ export interface ListenerOptions {
   dedupe?: false | DedupeOptions;
   /** Events handled at once. Default 1. */
   concurrency?: number;
+  /**
+   * Every running instance of the app handles each event, instead of one
+   * replica of the group. For work that is about the process itself:
+   * clearing an in-memory cache, reloading config, pushing to the Socket.IO
+   * clients connected to this instance. Each instance listens in its own
+   * group (`<group>@<instance>`), removed when it stops, so events published
+   * while it is down don't reach it, and an event that keeps failing is
+   * logged, not dead-lettered. Needs a `@DistributedEvent`.
+   */
+  broadcast?: boolean;
 }
 
 type ListenerRecord = {
@@ -167,6 +177,12 @@ export async function startListeners(): Promise<void> {
       }
       const type = distributedEventType(record.event);
 
+      if (!type && record.options.broadcast) {
+        throw new Error(
+          `[Megh Events] @Listener ${record.listener.name} has broadcast: true, but ${record.event.name} is a local event, ` +
+            "which only reaches this process. Mark it @DistributedEvent() to broadcast it to every instance.",
+        );
+      }
       if (!type) {
         EventRegistry.getInstance().register(record.event, instance);
         state.local.push([record.event, instance]);
@@ -181,6 +197,7 @@ export async function startListeners(): Promise<void> {
         retry: record.options.retry,
         dedupe: record.options.dedupe,
         concurrency: record.options.concurrency,
+        broadcast: record.options.broadcast,
       };
       const subscription = await Messaging.listen(
         type,

@@ -1,3 +1,5 @@
+import { randomUUID } from "crypto";
+import { hostname } from "os";
 import { internalLogger } from "../observability/internal-logger";
 import { createEnvelope } from "./envelope";
 import {
@@ -45,6 +47,14 @@ export interface PublishMessageOptions {
 export interface ListenOptions {
   /** Consumer group; replicas in one group share the work. */
   group: string;
+  /**
+   * Every running instance gets every message, instead of replicas sharing
+   * them: each process listens in its own group, `<group>@<instance>`,
+   * removed when it stops. Messages published while an instance is down
+   * don't reach it, and a message that keeps failing is logged, not
+   * dead-lettered.
+   */
+  broadcast?: boolean;
   /** Retry policy for this listener, over the bus default. */
   retry?: RetryPolicy;
   /** Dedupe for this listener, or `false` for naturally idempotent handlers. */
@@ -89,6 +99,8 @@ export class MessageBus {
   private connecting?: Promise<void>;
   private relay?: OutboxRelay;
   private faked?: MessagingFake;
+  /** This process, in broadcast group names: `<group>@<host>:<pid>:<random>`. */
+  private readonly instance = `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`;
   private readonly counters: MessagingStats = {
     published: 0,
     processed: 0,
@@ -293,11 +305,14 @@ export class MessageBus {
         ? false
         : { ...config.dedupe, ...options.dedupe };
     const store = dedupe ? this.getDedupeStore(dedupe.window!) : undefined;
-    const group = options.group;
+    const broadcast = options.broadcast === true;
+    const group = broadcast
+      ? `${options.group}@${this.instance}`
+      : options.group;
 
     const subscription = await this.transport.subscribe(
       type,
-      { group, concurrency: options.concurrency },
+      { group, concurrency: options.concurrency, ephemeral: broadcast },
       async (envelope) => {
         if (store && !(await store.claim(group, envelope.id))) {
           this.counters.duplicates++;
@@ -327,6 +342,21 @@ export class MessageBus {
         }
 
         this.counters.failed++;
+        if (broadcast) {
+          // The group goes away with this instance, so a dead letter could never be retried.
+          logger.error(
+            {
+              err: lastError,
+              type,
+              group,
+              id: envelope.id,
+              attempts: retry.retries + 1,
+            },
+            `[Megh Messaging] "${type}" failed in broadcast listener ${options.group} after ${retry.retries + 1} attempt(s); dropped`,
+          );
+          await store?.release(group, envelope.id);
+          return;
+        }
         logger.error(
           {
             err: lastError,

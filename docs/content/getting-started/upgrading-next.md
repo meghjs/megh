@@ -182,6 +182,9 @@ or `.start()` on the worker.
 
 ## Added
 
+- `@Listener(Event, { broadcast: true })`: every replica handles each
+  distributed event, in a group of its own, for work such as clearing an
+  in-memory cache. See [Broadcast](/advanced/messaging#broadcast).
 - `megh worker:run [workers...]` runs queue workers in a process of their
   own, without the HTTP server, after the app's `onInit` hooks.
   `app.runWorkers()` does the same in code. See

@@ -161,6 +161,49 @@ export class RedisTransport implements Transport {
     }
   }
 
+  private async destroyGroup(stream: string, group: string) {
+    try {
+      if (this.client?.isOpen) await this.client.xGroupDestroy(stream, group);
+    } catch (err) {
+      logger.warn({ err, stream, group }, "Could not remove a broadcast group");
+    }
+  }
+
+  /**
+   * Remove the `<name>@<instance>` groups of instances that stopped without
+   * closing (a crash, a kill -9). A running instance's reader blocks for
+   * `blockFor` ms at a time, which keeps its idle time short; a group whose
+   * consumers have all been idle for 10 minutes, or that has none, is gone.
+   */
+  private async pruneEphemeralGroups(stream: string, group: string) {
+    const at = group.lastIndexOf("@");
+    if (at < 0) return;
+    const prefix = group.slice(0, at + 1);
+    const staleAfter = Math.max(
+      10 * 60_000,
+      (this.options.blockFor ?? 5000) * 10,
+    );
+    try {
+      for (const g of (await this.client.xInfoGroups(stream)) as any[]) {
+        const name = String(g.name);
+        if (name === group || !name.startsWith(prefix)) continue;
+        const consumers = (await this.client.xInfoConsumers(
+          stream,
+          name,
+        )) as any[];
+        if (consumers.every((c) => Number(c.idle) > staleAfter)) {
+          await this.client.xGroupDestroy(stream, name);
+          logger.debug(
+            { stream, group: name },
+            "Removed a stale broadcast group",
+          );
+        }
+      }
+    } catch (err) {
+      logger.warn({ err, stream }, "Could not prune stale broadcast groups");
+    }
+  }
+
   async ensureGroup(type: string, group: string): Promise<void> {
     await this.connect();
     // A producer creating the group: nothing in the stream predates it.
@@ -176,6 +219,8 @@ export class RedisTransport implements Transport {
     const stream = this.streamKey(type);
     // "$": a new group starts with messages published from now on.
     await this.createGroup(stream, options.group, "$");
+    if (options.ephemeral)
+      await this.pruneEphemeralGroups(stream, options.group);
 
     // Blocking reads need their own connection.
     const reader = this.client.duplicate();
@@ -192,6 +237,9 @@ export class RedisTransport implements Transport {
       handler,
       this.options,
       () => this.subscriptions.delete(sub),
+      options.ephemeral
+        ? () => this.destroyGroup(stream, options.group)
+        : undefined,
     );
     this.subscriptions.add(sub);
     sub.start();
@@ -261,6 +309,7 @@ class RedisSubscription implements Subscription {
     private readonly handler: DeliveryHandler,
     private readonly transport: RedisTransportOptions,
     private readonly onClose: () => void,
+    private readonly afterClose?: () => Promise<void>,
   ) {}
 
   start() {
@@ -354,5 +403,6 @@ class RedisSubscription implements Subscription {
       // already closed
     }
     await this.loop?.catch(() => undefined);
+    await this.afterClose?.();
   }
 }

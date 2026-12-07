@@ -136,6 +136,7 @@ is enough to register one; no `use*` call is needed.
 | `retry` | the bus default | `{ retries?, backoff?, maxBackoff? }` for this listener |
 | `dedupe` | the bus default | `{ window?, store? }`, or `false` for a handler that is safe to run twice |
 | `concurrency` | `1` | Events this listener handles at once, per replica |
+| `broadcast` | `false` | Every replica handles each event, see [Broadcast](#broadcast) |
 
 The listener receives an instance of the event class, rebuilt from the
 message. Its constructor does not run, and the payload went through JSON, so a
@@ -155,6 +156,48 @@ With three replicas of a billing service and two of a mail service:
 
 Give two listeners for the same event different groups. The default group is
 the class name, which is usually what you want.
+
+### Broadcast
+
+Some work is about the process itself, not the business: clearing an
+in-memory cache, reloading config, pushing a message to the Socket.IO clients
+connected to this replica. Every replica must do it, so sharing the event
+between them is wrong. Set `broadcast: true`:
+
+```ts [listeners/clear-local-cache.listener.ts]
+@Listener(ProductUpdated, { broadcast: true })
+export class ClearLocalCache extends MeghEventListener<ProductUpdated> {
+  constructor(private readonly cache: LocalCache) {
+    super();
+  }
+
+  async handler(event: ProductUpdated) {
+    this.cache.delete(`product:${event.payload.id}`);
+  }
+}
+```
+
+With three replicas, the handler runs three times per event, once on each.
+Each replica listens in a group of its own, `<group>@<host>:<pid>:<id>`, so
+`megh listener:list` shows it as `ClearLocalCache (broadcast)`.
+
+A broadcast group lives as long as its replica:
+
+- It starts with events published from now on. Events published while a
+  replica is down or restarting don't reach it, so use broadcast for work
+  that only matters while the process runs.
+- It is removed when the replica stops: on Redis when the app closes, and
+  groups left by a replica that crashed are removed by the next replica to
+  start, once they have been idle for 10 minutes; on RabbitMQ the broker
+  deletes the queue with the connection.
+- `retry` and `dedupe` apply. An event that still fails is logged and
+  dropped, not dead-lettered: its group is gone with the replica, so there is
+  nothing to retry it into.
+
+`broadcast` needs a `@DistributedEvent`. On a local event Megh fails at
+startup, since a local event only reaches the process that dispatched it.
+`Messaging.listen(type, handler, { group, broadcast: true })` does the same
+for raw messages.
 
 ### Local events
 

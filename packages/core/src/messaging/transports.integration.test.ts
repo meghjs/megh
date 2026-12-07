@@ -90,6 +90,56 @@ for (const broker of brokers) {
       expect(seen).toHaveLength(6); // each once
     });
 
+    it("broadcasts to every process, each in a group of its own", async () => {
+      const one = bus();
+      const two = bus();
+      const t = type();
+      const seen: string[] = [];
+      await one.listen(t, () => void seen.push("one"), {
+        group: "cache",
+        broadcast: true,
+      });
+      await two.listen(t, () => void seen.push("two"), {
+        group: "cache",
+        broadcast: true,
+      });
+      await one.publish(t, 1);
+      await one.publish(t, 2);
+      await vi.waitFor(
+        () => expect(seen.sort()).toEqual(["one", "one", "two", "two"]),
+        {
+          timeout: 10_000,
+        },
+      );
+    });
+
+    it("removes a broadcast group when it closes", async () => {
+      const one = bus();
+      const two = bus();
+      const t = type();
+      const seen: string[] = [];
+      await one.listen(t, () => void seen.push("one"), {
+        group: "cache",
+        broadcast: true,
+      });
+      const sub = await two.listen(t, () => void seen.push("two"), {
+        group: "cache",
+        broadcast: true,
+      });
+      await sub.close();
+      await one.publish(t, 1);
+      await vi.waitFor(() => expect(seen).toEqual(["one"]), {
+        timeout: 10_000,
+      });
+      if (broker.name === "redis") {
+        const client = (one as any).transport.raw();
+        const groups = (await client.xInfoGroups(
+          (one as any).transport.streamKey(t),
+        )) as any[];
+        expect(groups.map((g) => String(g.name))).toHaveLength(1);
+      }
+    });
+
     it("delivers a delayed message after the delay", async () => {
       const b = bus();
       const t = type();

@@ -137,7 +137,13 @@ export class RabbitMqTransport implements Transport {
   private async attach(model: ChannelModel, spec: ConsumerSpec) {
     const channel = await model.createChannel();
     const queue = this.queueName(spec.options.group, spec.type);
-    await channel.assertQueue(queue, { durable: true });
+    // A broadcast group: the broker deletes the queue with its connection.
+    await channel.assertQueue(
+      queue,
+      spec.options.ephemeral
+        ? { durable: false, exclusive: true, autoDelete: true }
+        : { durable: true },
+    );
     await channel.bindQueue(queue, this.exchange, spec.type);
     await channel.prefetch(
       spec.options.concurrency ?? this.options.prefetch ?? 10,

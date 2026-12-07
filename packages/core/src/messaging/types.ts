@@ -71,6 +71,15 @@ export interface SubscribeOptions {
   group: string;
   /** How many messages this subscription handles at once. Default 1. */
   concurrency?: number;
+  /**
+   * The group lives only as long as this subscription: it starts with
+   * messages published from now on, and the transport removes it when the
+   * subscription closes (RabbitMQ also when the connection drops). Used for
+   * broadcast listeners, whose group is `<name>@<instance>`; on Redis, a new
+   * one also removes groups with the same `<name>@` whose instance stopped
+   * without closing.
+   */
+  ephemeral?: boolean;
 }
 
 /** A message that kept failing after its retries. */

@@ -743,7 +743,7 @@ Guide: [Events](/advanced/events).
 | `EventDispatchOptions` | type | `{ queue?, delay?, retry?, retryDelay?, broadcast?, outbox? }`. `delay` is ms or `"500ms"`, `"5s"`, `"2m"`, `"1h"`, `"1d"`. `outbox` applies to distributed events. |
 | `DistributedEvent` | decorator | `@DistributedEvent(type?: string)`. Dispatching the event publishes it on the messaging transport. `type` defaults to the class name. |
 | `Listener` | decorator | `@Listener(EventClass, options?: ListenerOptions)`. Register a listener class, resolved through DI and started in `app.run()`. |
-| `ListenerOptions` | interface | `{ group?, retry?, dedupe?, concurrency? }`. Apply to distributed events. |
+| `ListenerOptions` | interface | `{ group?, retry?, dedupe?, concurrency?, broadcast? }`. Apply to distributed events. `broadcast` runs the listener on every replica; see [Broadcast](/advanced/messaging#broadcast). |
 | `startListeners`, `stopListeners` | functions | Start or stop every `@Listener`. The application calls them in `run()` and `close()`. |
 | `getRegisteredListeners` | function | Every `@Listener` record, in declaration order. |
 | `distributedEventType` | function | `distributedEventType(eventOrClass)`. The wire type of a distributed event, or `undefined` for a local one. |
@@ -800,7 +800,7 @@ Guide: [Messaging](/advanced/messaging).
 | `MessageBus` | class | `configure(config?)`, `publish(type, data, options?)`, `listen(type, handler, options)`, `deadLetters(limit?)`, `retryDeadLetter(id)`, `discardDeadLetter(id)`, `stats()`, `ping()`, `flushOutbox()`, `whenIdle()`, `fake()`, `restore()`, `close()`, `reset()`, and the `transport` and `isConfigured` getters. |
 | `MessagingConfig` | interface | `{ transport?, url?, redis?, rabbitmq?, memory?, source?, retry?, dedupe?, maxPayloadBytes?, allowInsecure?, outbox? }` for `useMessaging()`. |
 | `PublishMessageOptions` | interface | `{ delay?, id?, outbox? }`. |
-| `ListenOptions` | interface | `{ group, retry?, dedupe?, concurrency? }`. |
+| `ListenOptions` | interface | `{ group, retry?, dedupe?, concurrency?, broadcast? }`. |
 | `MessageHandler` | type | `(data: T, envelope: MessageEnvelope<T>) => void \| Promise<void>`. |
 | `MessagingStats` | interface | `{ published, processed, retried, failed, duplicates }`. |
 | `RetryPolicy` | interface | `{ retries?: number; backoff?: number; maxBackoff?: number }`. Defaults 3, 1000 ms, 60000 ms. |
