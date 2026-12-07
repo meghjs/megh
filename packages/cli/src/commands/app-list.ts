@@ -34,6 +34,8 @@ export type ListenerInfo = {
   via: "@Listener" | "EventRegistry";
   /** Consumer group of a `@Listener` (distributed events). */
   group?: string;
+  /** `@Listener({ broadcast: true })`: every instance handles each event, in a group of its own. */
+  broadcast?: boolean;
   file: string;
 };
 
@@ -201,6 +203,7 @@ for (const r of (core.getRegisteredListeners ? core.getRegisteredListeners() : [
   listeners.push({
     name: r.listener.name, event: r.event && r.event.name, via: "@Listener",
     group: (r.options && r.options.group) || r.listener.name, file: out.fileOf.get(r.listener),
+    ...(r.options && r.options.broadcast ? { broadcast: true } : {}),
   });
 }
 for (const l of out.listenerClasses) {
@@ -302,7 +305,13 @@ export function formatList(kind: ListKind, inv: AppInventory): string {
       if (!inv.listeners.length) return "No listeners found (src/**/*.listener.ts).";
       return table(
         ["LISTENER", "EVENT", "VIA", "GROUP", "FILE"],
-        inv.listeners.map((l) => [l.name, l.event ?? "?", l.via, l.group ?? "-", file(l.file)]),
+        inv.listeners.map((l) => [
+          l.name,
+          l.event ?? "?",
+          l.via,
+          l.group ? (l.broadcast ? `${l.group} (broadcast)` : l.group) : "-",
+          file(l.file),
+        ]),
       );
     case "queues":
       if (!inv.queues.length) return "No queues found (src/**/*.queue.ts).";

@@ -51,6 +51,10 @@ import { OrderPlacedEvent } from "../events/order-placed.event";
 export class ReserveStockListener {
   async handler() {}
 }
+@Listener(OrderPlacedEvent, { broadcast: true })
+export class RefreshStockCacheListener {
+  async handler() {}
+}
 `,
   );
   write(
@@ -126,7 +130,7 @@ describe("inspectApp", () => {
       {
         name: "OrderPlacedEvent",
         distributed: "shop.order.placed",
-        listeners: ["ReserveStockListener"],
+        listeners: ["ReserveStockListener", "RefreshStockCacheListener"],
         file: "src/events/order-placed.event.ts",
       },
       { name: "UserCreatedEvent", listeners: ["SendWelcomeListener"], file: "src/events/user-created.event.ts" },
@@ -140,6 +144,14 @@ describe("inspectApp", () => {
         event: "OrderPlacedEvent",
         via: "@Listener",
         group: "inventory",
+        file: "src/listeners/reserve-stock.listener.ts",
+      },
+      {
+        name: "RefreshStockCacheListener",
+        event: "OrderPlacedEvent",
+        via: "@Listener",
+        group: "RefreshStockCacheListener",
+        broadcast: true,
         file: "src/listeners/reserve-stock.listener.ts",
       },
       {
@@ -216,6 +228,10 @@ describe("output", () => {
     expect(tasks).toMatch(/CleanupTask#warmUp\s+once after 5s\s+-\s+disabled/);
     expect(formatList("queues", inv)).toMatch(/email\s+EmailQueue\s+welcome, reset\s+yes \(3\)\s+memory/);
     expect(formatList("queues", inv)).toMatch(/report\s+ReportProducer\s+-\s+no\s+default/);
+  });
+
+  it("marks broadcast listeners", () => {
+    expect(formatList("listeners", inv)).toMatch(/RefreshStockCacheListener\s+OrderPlacedEvent\s+@Listener\s+RefreshStockCacheListener \(broadcast\)/);
   });
 
   it("says where it looked when there is nothing", () => {
