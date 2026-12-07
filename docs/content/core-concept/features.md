@@ -66,10 +66,12 @@ app.useFeatures({ auto: true });
 app.useFeatures({ auto: true, path: 'src/modules' });
 ```
 
-A feature can also find its own controllers. Here `path` is required:
+A feature can also find its own controllers. `path` defaults to
+`src/features/<name>`, the folder `make:feature` writes:
 
 ```ts
-billingFeature.useControllers({ auto: true, path: 'src/features/billing' });
+billingFeature.useControllers({ auto: true }); // src/features/billing
+billingFeature.useControllers({ auto: true, path: 'src/modules/billing' });
 ```
 
 ## What a feature applies
@@ -80,7 +82,7 @@ billingFeature.useControllers({ auto: true, path: 'src/features/billing' });
 | `useMiddlewares([...])` | the feature's routes only |
 | `useVersion(version)` | the feature's routes, unless `@Version()` sets one |
 | `useExceptionFilters(...)` | the feature's routes only |
-| `useControllers([...])` / `({ auto, path })` | the feature's controllers |
+| `useControllers([...])` / `({ auto, path? })` | the feature's controllers |
 | `useScheduler([...])` | scheduled tasks, started with the app's scheduler |
 | `useWorker([...])` | queue workers |
 | `addHealthCheck(name, check)` | `GET /ready`, reported as `billing.stripe` |
