@@ -13,6 +13,7 @@ import { pluralRoute, pluralize, renderBlankOrmModel, renderOrmModel } from "./o
 import { readModelSchema, renderResourceDto, type ResourceSchema } from "./resource";
 import { syncModelSource, type ModelChanges } from "./sync-model";
 import { renderFactory, type ForeignKey } from "./factory";
+import { inFeature, registerInFeature, requireFeature } from "./feature";
 import {
   renderBlankSpec,
   renderGenericSpec,
@@ -34,6 +35,8 @@ export type MakeBaseOptions = {
   root?: string;
   /** Don't write a `<name>.<kind>.spec.ts` unit test next to the generated file. */
   notest?: boolean;
+  /** Write into src/features/<feature>/ (made with `make:feature`). */
+  feature?: string;
 };
 
 export type MakeModelOptions = Omit<MakeBaseOptions, "notest"> & {
@@ -472,7 +475,7 @@ function writeModelIfNew(projectRoot: string, model: ResourceModel) {
 export function makeService(name: string, opts: MakeServiceOptions = {}): string {
   checkOrmFlags(opts);
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
-  const n = resolveName(name, "Service");
+  const n = inFeature(projectRoot, resolveName(name, "Service"), opts.feature);
   const file = path.join(targetDir(projectRoot, "service", n.dirs, opts.root), `${n.fileBase}.service.ts`);
   if (opts.resource && !opts.model) {
     throw new CliError("A resource service needs a model: pass -m <model> (or --model <model>).");
@@ -493,12 +496,13 @@ export function makeService(name: string, opts: MakeServiceOptions = {}): string
 export function makeController(name: string, opts: MakeControllerOptions = {}): string {
   checkOrmFlags(opts);
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
-  const n = resolveName(name, "Controller");
+  const n = inFeature(projectRoot, resolveName(name, "Controller"), opts.feature);
   const file = path.join(targetDir(projectRoot, "controller", n.dirs, opts.root), `${n.fileBase}.controller.ts`);
   if (fs.existsSync(file) && !opts.force) {
     throw new CliError(`${file} already exists. Use -f or --force to overwrite it.`);
   }
-  const route = resourceRoute(n.dirs, n.base);
+  // In a feature the route is relative to the feature's prefix.
+  const route = resourceRoute(opts.feature ? n.dirs.slice(2) : n.dirs, n.base);
 
   let content: string;
   let spec: () => string;
@@ -527,7 +531,11 @@ export function makeController(name: string, opts: MakeControllerOptions = {}): 
   }
   write(file, content, opts.force, "Controller", projectRoot);
   writeTest(file, spec, opts, projectRoot);
-  log.info(`  Register it in your app: app.useControllers([..., ${n.className}])`);
+  if (opts.feature) {
+    registerInFeature(projectRoot, requireFeature(projectRoot, opts.feature), "useControllers", n.className, file);
+  } else {
+    log.info(`  Register it in your app: app.useControllers([..., ${n.className}])`);
+  }
   return file;
 }
 
@@ -599,7 +607,7 @@ export function makeResource(name: string, opts: MakeResourceOptions = {}): stri
 
 export function makeConfig(name: string, opts: MakeBaseOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
-  const n = resolveName(name, "Config");
+  const n = inFeature(projectRoot, resolveName(name, "Config"), opts.feature);
   const file = path.join(targetDir(projectRoot, "config", n.dirs, opts.root), `${n.fileBase}.config.ts`);
   write(file, renderStub("config/config.stub", { ClassName: n.className }), opts.force, "Config", projectRoot);
   writeTest(file, () => renderSpec("config", file, { ClassName: n.className }), opts, projectRoot);
@@ -608,7 +616,7 @@ export function makeConfig(name: string, opts: MakeBaseOptions = {}): string {
 
 export function makeMiddleware(name: string, opts: MakeBaseOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
-  const n = resolveName(name, "Middleware");
+  const n = inFeature(projectRoot, resolveName(name, "Middleware"), opts.feature);
   const file = path.join(targetDir(projectRoot, "middleware", n.dirs, opts.root), `${n.fileBase}.middleware.ts`);
   write(file, renderStub("middlewares/middleware.stub", { ClassName: n.className }), opts.force, "Middleware", projectRoot);
   writeTest(file, () => renderSpec("middleware", file, { ClassName: n.className }), opts, projectRoot);
@@ -618,7 +626,7 @@ export function makeMiddleware(name: string, opts: MakeBaseOptions = {}): string
 /** A plain class in src/classes/<name>.ts: `make:class Money` writes `Money`. */
 export function makeClass(name: string, opts: MakeBaseOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
-  const n = resolveName(name);
+  const n = inFeature(projectRoot, resolveName(name), opts.feature);
   const file = path.join(targetDir(projectRoot, "class", n.dirs, opts.root), `${n.fileBase}.ts`);
   write(file, renderStub("classes/class.stub", { ClassName: n.className }), opts.force, "Class", projectRoot);
   writeTest(file, () => renderSpec("class", file, { ClassName: n.className }), opts, projectRoot);
@@ -628,7 +636,7 @@ export function makeClass(name: string, opts: MakeBaseOptions = {}): string {
 /** A Mailable in src/mail/<name>.mail.ts: `make:mail Welcome` writes `WelcomeMail`. */
 export function makeMail(name: string, opts: MakeBaseOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
-  const n = resolveName(name, "Mail");
+  const n = inFeature(projectRoot, resolveName(name, "Mail"), opts.feature);
   const file = path.join(targetDir(projectRoot, "mail", n.dirs, opts.root), `${n.fileBase}.mail.ts`);
   write(file, renderStub("mail/mail.stub", { ClassName: n.className, Title: titleOf(n.base) }), opts.force, "Mail", projectRoot);
   writeTest(file, () => renderSpec("mail", file, { ClassName: n.className, Title: titleOf(n.base) }), opts, projectRoot);
@@ -667,7 +675,7 @@ function titleOf(base: string): string {
 /** An event in src/events/<name>.event.ts: `make:event UserCreated` writes `UserCreatedEvent`. */
 export function makeEvent(name: string, opts: MakeBaseOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
-  const n = resolveName(name, "Event");
+  const n = inFeature(projectRoot, resolveName(name, "Event"), opts.feature);
   const file = write(eventFile(projectRoot, n, opts.root), renderEvent(n), opts.force, "Event", projectRoot);
   writeTest(file, () => renderSpec("event", file, { ClassName: n.className }), opts, projectRoot);
   return file;
@@ -692,7 +700,7 @@ export type MakeListenerOptions = MakeBaseOptions & {
  */
 export function makeListener(name: string, opts: MakeListenerOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
-  const n = resolveName(name, "Listener");
+  const n = inFeature(projectRoot, resolveName(name, "Listener"), opts.feature);
   const file = path.join(targetDir(projectRoot, "listener", n.dirs, opts.root), `${n.fileBase}.listener.ts`);
   // Check before creating the event, so a refused listener leaves nothing behind.
   if (fs.existsSync(file) && !opts.force) {
@@ -742,7 +750,7 @@ export type MakeQueueOptions = MakeBaseOptions & {
 /** A queue in src/queues/<name>.queue.ts: `make:queue OrderExport` writes `OrderExportQueue`. */
 export function makeQueue(name: string, opts: MakeQueueOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
-  const n = resolveName(name, "Queue");
+  const n = inFeature(projectRoot, resolveName(name, "Queue"), opts.feature);
   const queueName = queueNameOf(opts.queue, n);
   const file = path.join(targetDir(projectRoot, "queue", n.dirs, opts.root), `${n.fileBase}.queue.ts`);
   const vars = {
@@ -755,7 +763,7 @@ export function makeQueue(name: string, opts: MakeQueueOptions = {}): string {
   };
   write(file, renderStub("queues/queue.stub", vars), opts.force, "Queue", projectRoot);
   writeTest(file, () => renderSpec("queue", file, vars), opts, projectRoot);
-  queueHints(projectRoot, n.className);
+  queueHints(projectRoot, n.className, file, opts.feature);
   return file;
 }
 
@@ -767,7 +775,7 @@ export type MakeWorkerOptions = MakeBaseOptions & {
 /** A worker in src/workers/<name>.worker.ts that consumes a queue filled elsewhere. */
 export function makeWorker(name: string, opts: MakeWorkerOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
-  const n = resolveName(name, "Worker");
+  const n = inFeature(projectRoot, resolveName(name, "Worker"), opts.feature);
   const queueName = queueNameOf(opts.queue, n);
   const file = path.join(targetDir(projectRoot, "worker", n.dirs, opts.root), `${n.fileBase}.worker.ts`);
   write(
@@ -778,7 +786,7 @@ export function makeWorker(name: string, opts: MakeWorkerOptions = {}): string {
     projectRoot,
   );
   writeTest(file, () => renderSpec("worker", file, { ClassName: n.className, Base: n.base }), opts, projectRoot);
-  queueHints(projectRoot, n.className);
+  queueHints(projectRoot, n.className, file, opts.feature);
   return file;
 }
 
@@ -791,8 +799,10 @@ function queueNameOf(given: string | undefined, n: ResolvedName): string {
   return value;
 }
 
-function queueHints(projectRoot: string, className: string) {
-  if (!appMentions(projectRoot, className)) {
+function queueHints(projectRoot: string, className: string, file: string, feature?: string) {
+  if (feature) {
+    registerInFeature(projectRoot, requireFeature(projectRoot, feature), "useWorker", className, file);
+  } else if (!appMentions(projectRoot, className)) {
     log.info(`  Register it in src/app.ts so it starts: app.useWorker([${className}]).`);
   }
   if (!envSetsQueueTransport(projectRoot)) {
@@ -889,7 +899,7 @@ export function makeTask(name: string, opts: MakeTaskOptions = {}): string {
   if (opts.cron !== undefined && opts.interval !== undefined) {
     throw new CliError("Pass --cron or --interval, not both.");
   }
-  const n = resolveName(name, "Task");
+  const n = inFeature(projectRoot, resolveName(name, "Task"), opts.feature);
   const file = path.join(targetDir(projectRoot, "task", n.dirs, opts.root), `${n.fileBase}.task.ts`);
 
   let vars: Record<string, string>;
@@ -916,7 +926,9 @@ export function makeTask(name: string, opts: MakeTaskOptions = {}): string {
   writeTest(file, () => renderSpec("task", file, { ClassName: n.className }), opts, projectRoot);
 
   const scansTasks = /useScheduler\(\s*\{\s*path/.test(appSource(projectRoot));
-  if (!scansTasks && !appMentions(projectRoot, n.className)) {
+  if (opts.feature) {
+    registerInFeature(projectRoot, requireFeature(projectRoot, opts.feature), "useScheduler", n.className, file);
+  } else if (!scansTasks && !appMentions(projectRoot, n.className)) {
     log.info(
       `  Register it in src/app.ts: app.useScheduler([${n.className}]),\n` +
         "  or scan the folder: app.useScheduler({ path: 'src/tasks' }).",
@@ -927,7 +939,7 @@ export function makeTask(name: string, opts: MakeTaskOptions = {}): string {
 
 export function makeDto(name: string, opts: MakeBaseOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
-  const n = resolveName(name, "Dto");
+  const n = inFeature(projectRoot, resolveName(name, "Dto"), opts.feature);
   const file = path.join(targetDir(projectRoot, "dto", n.dirs, opts.root), `${n.fileBase}.dto.ts`);
   write(file, renderStub("dtos/dto.stub", { ClassName: n.className }), opts.force, "DTO", projectRoot);
   writeTest(file, () => renderSpec("dto", file, { ClassName: n.className }), opts, projectRoot);

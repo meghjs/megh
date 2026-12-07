@@ -13,6 +13,15 @@ workers and health checks end up registered far away from its controllers.
 A **feature** is one slice of the app, such as `users` or `billing`. It is
 declared in its own file, and `app.ts` only lists the features.
 
+```sh
+npx megh make:feature billing
+npx megh make:controller invoice --feature billing
+```
+
+The CLI writes the feature, adds it to `src/app.ts` and adds new controllers,
+tasks and workers to the feature file. See
+[Generators](/cli/generators#feature).
+
 ```ts [src/features/billing/billing.feature.ts]
 import { Megh } from '@meghjs/core';
 import { RequireAuth } from '../../middlewares/require-auth';

@@ -1,0 +1,16 @@
+import { afterAll, describe, expect, it } from 'vitest';
+import { MeghTest } from '@meghjs/core';
+import {varName} from './{fileBase}.feature';
+
+describe('{varName}', () => {
+  // Only this feature: its prefix, middleware and controllers.
+  const http = MeghTest.createTestApplication({ features: [{varName}] });
+
+  afterAll(() => http.close());
+
+  it('GET /{route} answers', async () => {
+    const res = await http.get('/{route}');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ message: '{ControllerClass} works' });
+  });
+});
