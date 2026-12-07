@@ -29,10 +29,44 @@ Options (environment variables):
 | `ONLY`        | all five | Comma-separated: `fastify,megh,nest-fastify,express,nest-express` |
 | `DURATION`    | `10`     | Seconds per timed run                                             |
 | `RUNS`        | `3`      | Timed runs per scenario; the median is reported                   |
+| `ROUNDS`      | `1`      | Interleaved rounds (see below)                                    |
 | `CONNECTIONS` | `100`    | Concurrent autocannon connections                                 |
 | `PORT`        | `3999`   | Port the servers listen on                                        |
 
 Results print to the console and are written to `results.json`.
+
+### Interleaved rounds
+
+Servers normally run one after another, so drift during the run (thermal
+throttling, background load) favours whichever ran in the cooler minutes.
+With `ROUNDS=4`, each round runs every server once, in an order rotated by one
+each round; the median over all rounds is reported, with each server as a
+percentage of the first in `ONLY`. Use it when the difference you are measuring
+is under about 10%:
+
+```bash
+ONLY=fastify,megh ROUNDS=4 RUNS=1 DURATION=8 npm run bench
+```
+
+### On Linux, in Docker
+
+```bash
+npm run bench:docker                                   # every server
+BASELINE=0.8.0 ONLY=megh,megh-baseline ROUNDS=4 RUNS=1 npm run bench:docker
+```
+
+`bench:docker` packs the local core, builds a `node:24.14.0-bookworm-slim`
+image that compiles and runs the servers (no `npm run setup` needed), and
+writes `results.json` here. It takes the variables above, plus:
+
+| Variable       | Default   |                                                             |
+| -------------- | --------- | ----------------------------------------------------------- |
+| `BASELINE`     |           | A published core version, run as the `megh-baseline` server |
+| `NODE_VERSION` | `24.14.0` | Tag of the `node` image                                     |
+| `MEGH_*`       |           | Passed to the servers, e.g. `MEGH_FAST_HANDLER=0`           |
+
+On Windows and macOS, Docker runs Linux in a VM that shares the CPU with the
+host: the numbers are Linux numbers, but not those of a dedicated machine.
 
 ## Method
 
