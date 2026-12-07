@@ -25,6 +25,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Configuration', link: '/core-concept/configuration' },
       { text: 'Dependency Injection', link: '/core-concept/dependency-injection' },
       { text: 'Request Context', link: '/core-concept/request-context' },
+      { text: 'Helpers', link: '/core-concept/helpers' },
     ],
   },
   {

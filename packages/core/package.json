@@ -82,6 +82,7 @@
     "@aws-sdk/client-s3": "^3.0.0",
     "@aws-sdk/s3-request-presigner": "^3.0.0",
     "@azure/storage-blob": "^12.0.0",
+    "@date-fns/tz": "^1.0.0",
     "@faker-js/faker": ">=9.0.0",
     "@fastify/compress": "^9.0.0",
     "@fastify/cors": "^11.0.0",
@@ -98,6 +99,7 @@
     "bcryptjs": "^3.0.0",
     "class-transformer": ">=0.5.0",
     "class-validator": ">=0.14.0",
+    "date-fns": "^4.0.0",
     "fastify-socket.io": "^4.0.0",
     "kysely": ">=0.27.0",
     "libphonenumber-js": ">=1.10.0",
@@ -115,6 +117,9 @@
       "optional": true
     },
     "@azure/storage-blob": {
+      "optional": true
+    },
+    "@date-fns/tz": {
       "optional": true
     },
     "@faker-js/faker": {
@@ -141,6 +146,9 @@
     "@google-cloud/storage": {
       "optional": true
     },
+    "@opentelemetry/api": {
+      "optional": true
+    },
     "@scalar/fastify-api-reference": {
       "optional": true
     },
@@ -160,6 +168,9 @@
       "optional": true
     },
     "class-validator": {
+      "optional": true
+    },
+    "date-fns": {
       "optional": true
     },
     "fastify-socket.io": {
@@ -185,15 +196,13 @@
     },
     "validator": {
       "optional": true
-    },
-    "@opentelemetry/api": {
-      "optional": true
     }
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",
     "@aws-sdk/s3-request-presigner": "^3.1184.0",
     "@azure/storage-blob": "^12.34.0",
+    "@date-fns/tz": "^1.5.0",
     "@faker-js/faker": "^10.6.0",
     "@fastify/compress": "^9.3.0",
     "@fastify/cors": "^11.0.0",
@@ -219,6 +228,7 @@
     "better-sqlite3": "^13.0.3",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
+    "date-fns": "^4.4.0",
     "eslint": "^9.36.0",
     "eslint-config-prettier": "^10.1.8",
     "fastify-socket.io": "^4.0.0",
