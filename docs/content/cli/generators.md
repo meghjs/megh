@@ -89,9 +89,9 @@ A generator that would change a file that already exists (with `-f`, or
 
 ```txt
 Changes
-  ~ changed  src/blog/models/post.model.ts
+  ~ changed  src/models/blog/post.model.ts
 
-src/blog/models/post.model.ts
+src/models/blog/post.model.ts
       title!: string;
 
   -   @Column({ nullable: true, type: "text" })
@@ -99,7 +99,7 @@ src/blog/models/post.model.ts
 
       @Column()
   Can affect:
-    src/blog/services/post.service.ts imports it
+    src/services/blog/post.service.ts imports it
       line 5 uses .body, which is removed
 
 ? Apply these changes to 1 existing file? (y/N)
