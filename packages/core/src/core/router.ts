@@ -400,6 +400,11 @@ export class MeghRouter {
     );
   }
 
+  /** True once `useVersioning()` is on. */
+  hasVersioning() {
+    return this.versioning !== undefined;
+  }
+
   /** Turn on URI or header versioning for controller routes. */
   setVersioning(options: VersioningOptions) {
     if (this.versioning) {

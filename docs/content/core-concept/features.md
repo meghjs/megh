@@ -104,6 +104,9 @@ The order for a route in a feature:
   check names.
 - **Configure a feature before you add it.** After `useFeatures()`, calling
   `usePrefix()` or any other `use*` method on the feature throws.
+- **`useVersion()` needs `app.useVersioning()`.** A feature that sets a
+  version in an app without versioning fails at startup instead of serving
+  unversioned routes.
 - **The DI container is shared.** A feature groups registrations; it doesn't
   hide its services. A service that billing uses can also be injected in users.
 

@@ -168,6 +168,16 @@ describe("feature routes", () => {
     expect((await t.get("/v2/legacy")).statusCode).toBe(404);
   });
 
+  it("fails when a feature sets a version but versioning is off", async () => {
+    const shop = Megh.createFeature("shop")
+      .useVersion("2")
+      .useControllers([PingController]);
+    const t = start(MeghTest.createTestApplication({ features: [shop] }));
+    await expect(t.ready()).rejects.toThrow(
+      /Feature "shop" calls useVersion\(\), but versioning is off/,
+    );
+  });
+
   it("runs feature exception filters only for its routes", async () => {
     @Controller("/fail")
     class OtherController {
