@@ -46,7 +46,7 @@ npx megh m:feat billing
 | Writes | |
 |---|---|
 | `src/features/billing/billing.feature.ts` | `Megh.createFeature('billing')` with prefix `/billing` |
-| `src/features/billing/controllers/billing.controller.ts` | a controller served at `/billing` |
+| `src/features/billing/billing.controller.ts` | a controller served at `/billing` |
 | `src/features/billing/billing.feature.spec.ts` | a test that starts only this feature |
 
 It also adds `app.useFeatures([billingFeature])` to `src/app.ts`, unless the
@@ -63,10 +63,10 @@ npx megh make:service invoice --feature billing
 
 | Command | Writes | Added to the feature file |
 |---|---|---|
-| `make:controller invoice --feature billing` | `src/features/billing/controllers/invoice.controller.ts` | `useControllers([...])` |
-| `make:task send-reminders --feature billing` | `src/features/billing/tasks/send-reminders.task.ts` | `useScheduler([...])` |
-| `make:worker payment --feature billing` | `src/features/billing/workers/payment.worker.ts` | `useWorker([...])` |
-| `make:queue payment --feature billing` | `src/features/billing/queues/payment.queue.ts` | `useWorker([...])` |
+| `make:controller invoice --feature billing` | `src/features/billing/invoice.controller.ts` | `useControllers([...])` |
+| `make:task send-reminders --feature billing` | `src/features/billing/send-reminders.task.ts` | `useScheduler([...])` |
+| `make:worker payment --feature billing` | `src/features/billing/payment.worker.ts` | `useWorker([...])` |
+| `make:queue payment --feature billing` | `src/features/billing/payment.queue.ts` | `useWorker([...])` |
 
 A controller's route is relative to the feature's prefix: `invoice` gets
 `@Controller('/invoices')` and is served at `/billing/invoices`.
@@ -74,6 +74,11 @@ A controller's route is relative to the feature's prefix: `invoice` gets
 `make:event`, `make:listener` and `make:class` also take `--feature`; they
 write into the feature's folder and don't change the feature file. The
 feature has to exist first.
+
+A feature's files sit next to each other, without `controllers/` or
+`services/` folders: the `.controller.ts` or `.service.ts` suffix already says
+what each file is. A nested name (`admin/invoice`) or `--root <folder>` still
+puts the file in a subfolder of the feature.
 
 ## Reviewing changes
 

@@ -30,6 +30,8 @@ export type ResolvedName = {
   varName: string;
   /** kebab-case base, e.g. `jwt-auth`. */
   fileBase: string;
+  /** Write into `dirs` itself, without the type folder (controllers/, services/...). Set for `--feature`. */
+  flat?: boolean;
 };
 
 /**

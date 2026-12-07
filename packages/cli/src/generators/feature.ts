@@ -2,8 +2,9 @@
  * `make:feature` and the `--feature` option of the other generators.
  *
  * A feature lives in src/features/<name>/: <name>.feature.ts makes it with
- * `Megh.createFeature()`, and its controllers, services, tasks... sit in the
- * usual folders below it (controllers/, services/, tasks/).
+ * `Megh.createFeature()`, and its controllers, services, tasks... sit next to
+ * it, without type folders: the .controller.ts / .service.ts suffix says what
+ * each file is.
  */
 import fs from "fs";
 import path from "path";
@@ -63,12 +64,12 @@ export function requireFeature(projectRoot: string, name: string): FeatureRef {
 
 /**
  * Put a generated file in a feature: `make:controller invoice --feature billing`
- * writes src/features/billing/controllers/invoice.controller.ts.
+ * writes src/features/billing/invoice.controller.ts.
  */
 export function inFeature(projectRoot: string, n: ResolvedName, feature: string | undefined): ResolvedName {
   if (!feature) return n;
   const ref = requireFeature(projectRoot, feature);
-  return { ...n, dirs: ["features", ref.name, ...n.dirs] };
+  return { ...n, dirs: ["features", ref.name, ...n.dirs], flat: true };
 }
 
 /**
@@ -83,7 +84,7 @@ export function makeFeature(name: string, opts: MakeFeatureOptions = {}): string
     throw new CliError(`${rel(projectRoot, ref.file)} already exists. Use -f or --force to overwrite it.`);
   }
   const n = resolveName(ref.name, "Controller");
-  const controllerFile = path.join(ref.dir, "controllers", `${ref.name}.controller.ts`);
+  const controllerFile = path.join(ref.dir, `${ref.name}.controller.ts`);
   const vars = {
     name: ref.name,
     route: ref.name,
