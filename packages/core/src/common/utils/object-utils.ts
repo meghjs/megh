@@ -63,7 +63,7 @@ type ScalarHint = "string" | "number" | "boolean" | "date";
  * The scalar type a hint names. The router passes `"string"`, `"number"` and
  * `"boolean"` (from `getDataType`); nested casting passes the constructors.
  */
-function scalarHint(typeHint: any): ScalarHint | undefined {
+export function scalarHint(typeHint: any): ScalarHint | undefined {
   if (typeHint === String || typeHint === "string") return "string";
   if (typeHint === Number || typeHint === "number") return "number";
   if (typeHint === Boolean || typeHint === "boolean") return "boolean";

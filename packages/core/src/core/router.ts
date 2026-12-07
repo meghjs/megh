@@ -96,6 +96,8 @@ import { ViewResult, sendView } from "../view/result";
 import { InertiaResult } from "../inertia/result";
 import { sendInertia } from "../inertia/protocol";
 import { assertParamTypes } from "../http/params";
+import { buildFastHandler } from "./fast-handler";
+import { fastPath } from "../common/utils/fast-path";
 import {
   ROUTE_DESCRIPTOR_CONFIG_KEY,
   createRouteDescriptor,
@@ -901,6 +903,33 @@ export class MeghRouter {
         ),
       });
 
+      // A handler generated for this route (see fast-handler.ts); null keeps
+      // the generic handler below.
+      const _fastHandler = buildFastHandler({
+        ctrl,
+        method,
+        meta: allMeta,
+        isMultipart,
+        middlewares: _resolvedMw,
+        authentication: _authnInst,
+        requireUser: !!_requireUser,
+        authMissing: !!_authMissing,
+        classAuth: _clsAuthInst
+          ? { inst: _clsAuthInst, options: authClsMeata.options }
+          : null,
+        methodAuth: _mthdAuthInst
+          ? { inst: _mthdAuthInst, options: authClsMethodMeata.options }
+          : null,
+        httpCode: _httpCode,
+        redirect: _redirect,
+        responseHeaders: _responseHeaders,
+        queryValidators: _queryValidators,
+        bodyValidators: _bodyValidators,
+        sendResult,
+        validationError,
+      });
+      fastPath.onRoute?.(`${ctrl.constructor.name}.${method}`, !!_fastHandler);
+
       for (const target of routeTargets)
         this.app.route({
           url: target.url,
@@ -916,139 +945,145 @@ export class MeghRouter {
             }),
             ...(_rateLimitId && { [RATE_LIMIT_ROUTE_ID_KEY]: _rateLimitId }),
           },
-          handler: async (req, res) => {
-            let reqClone = req as unknown as IRequest;
+          handler:
+            _fastHandler ??
+            (async (req, res) => {
+              let reqClone = req as unknown as IRequest;
 
-            // Order: middleware (controller, then route) → authentication →
-            // @Authorized (controller, then route) → validation → handler.
-            // Global middleware already ran as a preHandler hook.
-            if (_resolvedMw.length > 0) {
-              for (const mInst of _resolvedMw) {
-                reqClone = ((await mInst.invoke(reqClone, res)) ??
-                  reqClone) as IRequest;
+              // Order: middleware (controller, then route) → authentication →
+              // @Authorized (controller, then route) → validation → handler.
+              // Global middleware already ran as a preHandler hook.
+              if (_resolvedMw.length > 0) {
+                for (const mInst of _resolvedMw) {
+                  reqClone = ((await mInst.invoke(reqClone, res)) ??
+                    reqClone) as IRequest;
+                  if (res.sent) return;
+                }
+              }
+
+              if (_authnInst) {
+                const user = await _authnInst.authenticate(reqClone);
                 if (res.sent) return;
-              }
-            }
-
-            if (_authnInst) {
-              const user = await _authnInst.authenticate(reqClone);
-              if (res.sent) return;
-              if (user !== null && user !== undefined) {
-                setRequestUser(reqClone, user);
-              }
-            }
-
-            if (_requireUser && (reqClone as any).user == null) {
-              throw new UnauthorizedException("Unauthorized");
-            }
-
-            if (_authMissing) {
-              throw new ForbiddenException("Forbidden");
-            }
-
-            if (_clsAuthInst) {
-              const allowed = await _clsAuthInst.authorize(
-                reqClone,
-                authClsMeata.options,
-              );
-              if (res.sent) return;
-              if (allowed === false) throw new ForbiddenException("Forbidden");
-            }
-
-            if (_mthdAuthInst) {
-              const allowed = await _mthdAuthInst.authorize(
-                reqClone,
-                authClsMethodMeata.options,
-              );
-              if (res.sent) return;
-              if (allowed === false) throw new ForbiddenException("Forbidden");
-            }
-
-            const _argsResult = this._mapArgs(reqClone, allMeta);
-            const args =
-              _argsResult !== null &&
-              typeof (_argsResult as any).then === "function"
-                ? await (_argsResult as Promise<any[]>)
-                : (_argsResult as any[]);
-
-            if ((allMeta as any)._hasRequiredParams) {
-              for (let i = 0; i < allMeta.params.length; i++) {
-                const paramMeta = allMeta.params[i];
-                if (paramMeta.required) {
-                  validateOrThrow(
-                    { [paramMeta.key]: args[paramMeta.index] },
-                    { [paramMeta.key]: { type: paramMeta.dataType } },
-                    { location: "param" },
-                  );
+                if (user !== null && user !== undefined) {
+                  setRequestUser(reqClone, user);
                 }
               }
-            }
 
-            if ((allMeta as any)._hasValidatorQuery) {
-              for (let i = 0; i < allMeta.query.length; i++) {
-                const queryMeta = allMeta.query[i];
-                if (queryMeta.validatorClass) {
-                  let result: any = _queryValidators[i]?.(
-                    args[queryMeta.index],
-                  );
-                  if (result && typeof result.then === "function")
-                    result = await result;
-                  const { value, errors } =
-                    result ??
-                    (await transformAndValidate(
-                      queryMeta.dataType,
+              if (_requireUser && (reqClone as any).user == null) {
+                throw new UnauthorizedException("Unauthorized");
+              }
+
+              if (_authMissing) {
+                throw new ForbiddenException("Forbidden");
+              }
+
+              if (_clsAuthInst) {
+                const allowed = await _clsAuthInst.authorize(
+                  reqClone,
+                  authClsMeata.options,
+                );
+                if (res.sent) return;
+                if (allowed === false)
+                  throw new ForbiddenException("Forbidden");
+              }
+
+              if (_mthdAuthInst) {
+                const allowed = await _mthdAuthInst.authorize(
+                  reqClone,
+                  authClsMethodMeata.options,
+                );
+                if (res.sent) return;
+                if (allowed === false)
+                  throw new ForbiddenException("Forbidden");
+              }
+
+              const _argsResult = this._mapArgs(reqClone, allMeta);
+              const args =
+                _argsResult !== null &&
+                typeof (_argsResult as any).then === "function"
+                  ? await (_argsResult as Promise<any[]>)
+                  : (_argsResult as any[]);
+
+              if ((allMeta as any)._hasRequiredParams) {
+                for (let i = 0; i < allMeta.params.length; i++) {
+                  const paramMeta = allMeta.params[i];
+                  if (paramMeta.required) {
+                    validateOrThrow(
+                      { [paramMeta.key]: args[paramMeta.index] },
+                      { [paramMeta.key]: { type: paramMeta.dataType } },
+                      { location: "param" },
+                    );
+                  }
+                }
+              }
+
+              if ((allMeta as any)._hasValidatorQuery) {
+                for (let i = 0; i < allMeta.query.length; i++) {
+                  const queryMeta = allMeta.query[i];
+                  if (queryMeta.validatorClass) {
+                    let result: any = _queryValidators[i]?.(
                       args[queryMeta.index],
-                    ));
-                  if (errors) throw validationError(errors);
-                  args[queryMeta.index] = value;
-                }
-                if (queryMeta.required) {
-                  validateOrThrow(
-                    { [queryMeta.key]: args[queryMeta.index] },
-                    { [queryMeta.key]: { type: queryMeta.dataType } },
-                    { location: "queryparam" },
-                  );
+                    );
+                    if (result && typeof result.then === "function")
+                      result = await result;
+                    const { value, errors } =
+                      result ??
+                      (await transformAndValidate(
+                        queryMeta.dataType,
+                        args[queryMeta.index],
+                      ));
+                    if (errors) throw validationError(errors);
+                    args[queryMeta.index] = value;
+                  }
+                  if (queryMeta.required) {
+                    validateOrThrow(
+                      { [queryMeta.key]: args[queryMeta.index] },
+                      { [queryMeta.key]: { type: queryMeta.dataType } },
+                      { location: "queryparam" },
+                    );
+                  }
                 }
               }
-            }
 
-            if (!isMultipart && (allMeta as any)._hasValidatorBody) {
-              for (let i = 0; i < allMeta.body.length; i++) {
-                const bodyMeta = allMeta.body[i];
-                if (bodyMeta.validatorClass) {
-                  let result: any = _bodyValidators[i]?.(args[bodyMeta.index]);
-                  if (result && typeof result.then === "function")
-                    result = await result;
-                  const { value, errors } =
-                    result ??
-                    (await transformAndValidate(
-                      bodyMeta.dataType,
+              if (!isMultipart && (allMeta as any)._hasValidatorBody) {
+                for (let i = 0; i < allMeta.body.length; i++) {
+                  const bodyMeta = allMeta.body[i];
+                  if (bodyMeta.validatorClass) {
+                    let result: any = _bodyValidators[i]?.(
                       args[bodyMeta.index],
-                    ));
-                  if (errors) throw validationError(errors);
-                  args[bodyMeta.index] = value;
+                    );
+                    if (result && typeof result.then === "function")
+                      result = await result;
+                    const { value, errors } =
+                      result ??
+                      (await transformAndValidate(
+                        bodyMeta.dataType,
+                        args[bodyMeta.index],
+                      ));
+                    if (errors) throw validationError(errors);
+                    args[bodyMeta.index] = value;
+                  }
                 }
               }
-            }
 
-            const result = await prototype[method].apply(ctrl, args);
+              const result = await prototype[method].apply(ctrl, args);
 
-            if (_responseHeaders) {
-              for (const [name, value] of Object.entries(_responseHeaders)) {
-                res.header(name, value);
+              if (_responseHeaders) {
+                for (const [name, value] of Object.entries(_responseHeaders)) {
+                  res.header(name, value);
+                }
               }
-            }
-            if (_redirect && !(result instanceof HttpResult)) {
-              // `{ url, statusCode }` from the handler overrides the decorator.
-              const url =
-                typeof result?.url === "string" ? result.url : _redirect.url;
-              const code = Number.isInteger(result?.statusCode)
-                ? result.statusCode
-                : _redirect.statusCode;
-              return res.code(code).header("location", url).send();
-            }
-            return sendResult(res, result, _httpCode);
-          },
+              if (_redirect && !(result instanceof HttpResult)) {
+                // `{ url, statusCode }` from the handler overrides the decorator.
+                const url =
+                  typeof result?.url === "string" ? result.url : _redirect.url;
+                const code = Number.isInteger(result?.statusCode)
+                  ? result.statusCode
+                  : _redirect.statusCode;
+                return res.code(code).header("location", url).send();
+              }
+              return sendResult(res, result, _httpCode);
+            }),
         });
     }
   }
