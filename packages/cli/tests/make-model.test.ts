@@ -321,6 +321,6 @@ export class User extends Model {
 
     migration("20260101000000_create_users_table.ts", CREATE_USERS);
     expect(await runCli(["make:model", "admin/User", "-t", "users", "--orm"], { cwd: tmp })).toBe(0);
-    expect(read("src", "admin", "models", "user.model.ts")).toContain("@Column()\n  email!: string;");
+    expect(read("src", "models", "admin", "user.model.ts")).toContain("@Column()\n  email!: string;");
   });
 });

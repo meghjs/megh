@@ -69,7 +69,7 @@ export function requireFeature(projectRoot: string, name: string): FeatureRef {
 export function inFeature(projectRoot: string, n: ResolvedName, feature: string | undefined): ResolvedName {
   if (!feature) return n;
   const ref = requireFeature(projectRoot, feature);
-  return { ...n, dirs: ["features", ref.name, ...n.dirs], flat: true };
+  return { ...n, parent: ["features", ref.name], flat: true };
 }
 
 /**

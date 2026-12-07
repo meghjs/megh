@@ -190,8 +190,8 @@ describe("names that clash with a @meghjs/core decorator", () => {
 describe("make:class", () => {
   it("writes a plain class and its test, also as m:cls", async () => {
     expect(await runCli(["m:cls", "admin/PriceList"], { cwd: tmp })).toBe(0);
-    expect(read("src", "admin", "classes", "price-list.ts")).toContain("export class PriceList {");
-    expect(read("src", "admin", "classes", "price-list.spec.ts")).toContain("new PriceList()");
+    expect(read("src", "classes", "admin", "price-list.ts")).toContain("export class PriceList {");
+    expect(read("src", "classes", "admin", "price-list.spec.ts")).toContain("new PriceList()");
   });
 });
 

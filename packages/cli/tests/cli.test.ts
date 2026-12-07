@@ -246,7 +246,7 @@ describe("generators", () => {
     expect(() => makeMail("OrderShipped", { cwd: tmp })).toThrow(/already exists/);
   });
 
-  it("puts a module folder before the type folder", () => {
+  it("puts a nested name inside the type folder", () => {
     makeModel("user", { cwd: tmp });
     makeModel("users/user", { cwd: tmp });
     makeController("users/user", { cwd: tmp });
@@ -257,30 +257,27 @@ describe("generators", () => {
     makeMail("users/welcome", { cwd: tmp });
     for (const file of [
       "src/models/user.model.ts",
-      "src/users/models/user.model.ts",
-      "src/users/controllers/user.controller.ts",
-      "src/users/services/user.service.ts",
-      "src/users/dtos/user.dto.ts",
-      "src/users/middlewares/auth.middleware.ts",
-      "src/users/config/settings.config.ts",
-      "src/users/mail/welcome.mail.ts",
+      "src/models/users/user.model.ts",
+      "src/controllers/users/user.controller.ts",
+      "src/services/users/user.service.ts",
+      "src/dtos/users/user.dto.ts",
+      "src/middlewares/users/auth.middleware.ts",
+      "src/config/users/settings.config.ts",
+      "src/mail/users/welcome.mail.ts",
     ]) {
       expect(exists(...file.split("/")), file).toBe(true);
     }
-    for (const old of ["controllers", "services", "dtos", "middlewares", "mail"]) {
-      expect(exists("src", old, "users"), `src/${old}/users`).toBe(false);
-    }
-    expect(exists("src", "models", "users")).toBe(false);
+    expect(exists("src", "users")).toBe(false);
   });
 
-  it("puts --root inside the module folder", () => {
+  it("puts --root in place of the type folder", () => {
     makeModel("users/user", { cwd: tmp, root: "domain" });
-    expect(exists("src", "users", "domain", "user.model.ts")).toBe(true);
+    expect(exists("src", "domain", "users", "user.model.ts")).toBe(true);
   });
 
   it("strips a Mail suffix and supports folders", () => {
     makeMail("admin/InvoiceMail", { cwd: tmp });
-    expect(read("src", "admin", "mail", "invoice.mail.ts")).toContain("export class InvoiceMail extends Mailable");
+    expect(read("src", "mail", "admin", "invoice.mail.ts")).toContain("export class InvoiceMail extends Mailable");
     makeMail("Welcome", { cwd: tmp, root: "modules/users" });
     expect(exists("src", "modules", "users", "welcome.mail.ts")).toBe(true);
   });
@@ -313,7 +310,7 @@ describe("generators", () => {
 }`,
     );
     makeController("admin/product", { cwd: tmp, model: "product" });
-    const ctrl = read("src", "admin", "controllers", "product.controller.ts");
+    const ctrl = read("src", "controllers", "admin", "product.controller.ts");
     expect(ctrl).toContain("class ProductController");
     expect(ctrl).toContain("@Controller('/admin/products')");
     expect(ctrl).toContain("from '../../services/product.service'");

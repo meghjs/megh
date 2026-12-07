@@ -77,24 +77,25 @@ const DEFAULT_DIRS = {
 
 type Kind = keyof typeof DEFAULT_DIRS;
 
-function targetDir(projectRoot: string, kind: Kind, n: Pick<ResolvedName, "dirs" | "flat">, root?: string): string {
+function targetDir(projectRoot: string, kind: Kind, n: Pick<ResolvedName, "dirs" | "parent" | "flat">, root?: string): string {
   const folder = root ? root.split(/[\\/]+/).filter(Boolean) : n.flat ? [] : [DEFAULT_DIRS[kind]];
   if (folder.some((p) => p === "..")) throw new CliError(`Invalid --root "${root}".`);
-  // A feature is flat (src/features/billing/invoice.controller.ts) unless --root names a folder.
-  // The module folder comes first: `users/user` -> src/users/models/user.model.ts.
-  return path.join(projectRoot, "src", ...n.dirs, ...folder);
+  // The type folder comes first: `admin/report` -> src/services/admin/report.service.ts.
+  // A feature is flat: `--feature billing` -> src/features/billing/admin/report.service.ts.
+  return path.join(projectRoot, "src", ...(n.parent ?? []), ...folder, ...n.dirs);
 }
 
 /**
- * Where an existing `kind` file for `n` lives. Before 0.6.2 a nested name put
- * the module folder inside the type folder (src/models/users/user.model.ts),
- * so that location is tried when the current one has no file.
+ * Where an existing `kind` file for `n` lives. From 0.6.3 to 0.8.x a nested
+ * name put the module folder before the type folder
+ * (src/users/models/user.model.ts), so that location is tried when the
+ * current one has no file.
  */
 function existingFile(projectRoot: string, kind: Kind, n: ResolvedName, suffix: string): string {
   const name = suffix ? `${n.fileBase}.${suffix}.ts` : `${n.fileBase}.ts`;
   const file = path.join(targetDir(projectRoot, kind, n), name);
-  if (fs.existsSync(file) || n.dirs.length === 0) return file;
-  const legacy = path.join(projectRoot, "src", DEFAULT_DIRS[kind], ...n.dirs, name);
+  if (fs.existsSync(file) || n.dirs.length === 0 || n.parent) return file;
+  const legacy = path.join(projectRoot, "src", ...n.dirs, DEFAULT_DIRS[kind], name);
   return fs.existsSync(legacy) ? legacy : file;
 }
 
@@ -503,7 +504,7 @@ export function makeController(name: string, opts: MakeControllerOptions = {}): 
     throw new CliError(`${file} already exists. Use -f or --force to overwrite it.`);
   }
   // In a feature the route is relative to the feature's prefix.
-  const route = resourceRoute(opts.feature ? n.dirs.slice(2) : n.dirs, n.base);
+  const route = resourceRoute(n.dirs, n.base);
 
   let content: string;
   let spec: () => string;

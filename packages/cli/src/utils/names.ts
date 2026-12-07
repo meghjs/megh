@@ -30,7 +30,9 @@ export type ResolvedName = {
   varName: string;
   /** kebab-case base, e.g. `jwt-auth`. */
   fileBase: string;
-  /** Write into `dirs` itself, without the type folder (controllers/, services/...). Set for `--feature`. */
+  /** Folders before the type folder, e.g. `["features", "billing"]` for `--feature billing`. */
+  parent?: string[];
+  /** No type folder (controllers/, services/...): `dirs` go straight under `parent`. Set for `--feature`. */
   flat?: boolean;
 };
 
