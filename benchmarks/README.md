@@ -57,34 +57,53 @@ NestJS 12.4.2, class-validator 0.15.1, autocannon 9.0.0.
 
 ## Results
 
-2026-11-19, Megh 0.6.5 (`main`), Node 24.14.0, Windows 11, Intel i5-11320H
-(4 cores / 8 threads), 100 connections, 3 × 10 s, median req/s:
+2026-12-07, Node 24.14.0 in Docker (`node:24.14.0-bookworm-slim`) on WSL2,
+Windows 11 host, Intel i5-11320H (4 cores / 8 threads), 100 connections.
+
+### Megh against raw Fastify and Megh 0.8.0
+
+"Megh" is core with generated route handlers (after 0.8.0); "Megh 0.8.0" is
+core packed from `main` before them. The three servers ran interleaved: 4
+rounds, one 8 s run per scenario each, server order rotated every round.
+Median req/s:
+
+| Server        |             JSON |           Params |   Validated body |
+| ------------- | ---------------: | ---------------: | ---------------: |
+| Fastify (raw) |           32,056 |           33,036 |           15,264 |
+| **Megh**      | **28,964** (90%) | **28,421** (86%) | **13,694** (90%) |
+| Megh 0.8.0    |     25,470 (79%) |     21,594 (65%) |     12,296 (81%) |
+
+Megh is 14%, 32% and 11% faster than 0.8.0 and was ahead in every one of the
+12 round-by-round comparisons. Median p99 latency for Megh: 6.5, 7 and 14 ms
+(Fastify: 6.5, 6 and 12 ms; 0.8.0: 7.5, 8.5 and 15 ms). No errors or non-2xx
+responses in any run.
+
+### All servers
+
+One sequential run (3 × 10 s per scenario, median req/s) on the same image:
 
 | Server           |       JSON |     Params | Validated body |
 | ---------------- | ---------: | ---------: | -------------: |
-| Fastify (raw)    |     18,075 |     18,907 |         14,510 |
-| **Megh**         | **16,703** | **15,879** |     **11,725** |
-| NestJS + Fastify |     15,934 |     14,160 |          8,102 |
-| Express          |     11,674 |     10,533 |          7,035 |
-| NestJS + Express |     10,425 |      8,916 |          6,059 |
-
-p99 latency for Megh: 11 ms, 13 ms and 15 ms (Fastify: 10, 9 and 13 ms). No
-errors or non-2xx responses in any run.
+| Fastify (raw)    |     29,997 |     31,311 |         14,800 |
+| **Megh**         | **28,737** | **24,024** |     **11,314** |
+| NestJS + Fastify |     20,135 |     14,429 |          8,121 |
+| Express          |     11,763 |     10,670 |          7,102 |
+| NestJS + Express |     10,539 |      9,398 |          4,809 |
 
 ### Reading the numbers
 
-- On simple routes Megh keeps 84–92% of raw Fastify's throughput and is ahead
-  of NestJS on Fastify by 5–12%.
-- With a validated body, Megh now keeps 81% of Fastify's compiled JSON-schema
-  validation and is about 45% ahead of NestJS on Fastify. In the 0.5.4 run,
-  when Megh still used class-validator, it was level with NestJS at about 55%
-  of Fastify. The gain comes from Megh's built-in validator.
-- Express-based servers trail on every route.
+- Megh keeps 86–90% of raw Fastify's throughput on every route. Most of the
+  remaining gap is two features Megh turns on by default and raw Fastify
+  lacks: the `x-request-id` response header (about 5% on `GET /hello`; turn it
+  off with `requestId: false`) and the per-request context behind
+  `requestContext`, the logger's request IDs, sessions and `Gate` (2–4%).
+- Megh is 39–66% ahead of NestJS on Fastify. Express-based servers trail on
+  every route.
+- Sequential runs drift: in the "All servers" run Megh's validated-body
+  result fell below 0.8.0's, which the interleaved rounds above did not
+  reproduce. Compare servers within one run, and prefer interleaved rounds
+  when the difference is under about 10%.
 
-This run was slower across the board than the 0.5.4 run (raw Fastify dropped
-about 12%), so compare the ratios between servers, not absolute req/s across
-runs.
-
-Laptop numbers are noisy: background load and thermal throttling can easily
-move results by 2×. Compare servers within one run, not across runs. Before
-quoting numbers publicly, re-run on a quiet Linux machine.
+Docker on WSL2 shares the CPU with Windows, so even these numbers move by up
+to ±10% between rounds. Before quoting them publicly, re-run on dedicated
+Linux hardware.
