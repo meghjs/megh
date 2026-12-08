@@ -19,6 +19,7 @@ npm i -g @meghjs/cli
 | `add` | | Add views, a Vite frontend or Inertia to an existing project |
 | `serve` | | Start the dev server with watch + rebuild |
 | `build` | | Compile using `tsconfig.build.json` |
+| `worker:run` | `work` | Run queue workers in their own process, without the HTTP server. See [Running workers on their own](/advanced/queue#running-workers-on-their-own) |
 | `doctor` | | Check Node.js, `@meghjs/core`, `reflect-metadata` and the decorator settings |
 | `upgrade` | | Move the project to a new Megh version: packages, codemods, manual steps |
 | `self-update` | | Update the globally installed CLI |
@@ -56,6 +57,14 @@ npm i -g @meghjs/cli
 | `scaffold:auth` | `sc:auth` | Add sign-up and sign-in with JWTs and/or API keys, optionally with roles |
 | `scaffold:rbac` | `sc:rbac` | Add roles and permissions to an app's users |
 | `template:list` | `templates` | List the model templates |
+| `route:list` | `routes` | List the app's routes. See [Listing what the app declares](#listing-what-the-app-declares) |
+| `event:list` | `events` | List the events and the listeners of each |
+| `listener:list` | `listeners` | List the event listeners and the event each handles |
+| `queue:list` | `queues` | List the queues and their job handlers |
+| `worker:list` | `workers` | List the queue workers |
+| `task:list` | `tasks` | List the scheduled tasks (`@Cron`, `@Interval`, `@Timeout`) |
+| `feature:list` | `features` | List the [features](/core-concept/features) |
+| `agent:list` | `agents` | List the [agents](/ai/agents) (`@meghjs/ai`) |
 | `make:agents` | | Write `AGENTS.md` (and a `CLAUDE.md` that imports it) for coding agents |
 | `make:hash` | | Print a value's hash, or check a value against a hash (`--verify`). See [Hashing a value](#hashing-a-value) |
 
@@ -244,6 +253,45 @@ in `tsconfig.json`, and exits with 1 if a check fails. It also says when a newer
 Megh is out, for the project (run `megh upgrade`) and for the CLI (run
 `megh self-update`). It asks npm at most once a day and stays quiet when
 offline. Set `MEGH_NO_UPDATE_CHECK=1` to turn that off.
+
+## Listing what the app declares
+
+Each `*:list` command prints one kind of thing the app declares, read from
+its decorators. Add `--json` for JSON.
+
+```sh
+npx megh route:list
+npx megh event:list
+npx megh task:list --json
+```
+
+| Command | Reads | Shows |
+| --- | --- | --- |
+| `route:list` | `*.controller.ts` | method, path, auth, handler, and the `@Tool` name |
+| `event:list` | `*.event.ts`, `*.listener.ts` | event, wire type of a `@DistributedEvent`, listeners |
+| `listener:list` | `*.listener.ts` | listener, event, how it's registered (`@Listener` or `EventRegistry`), consumer group |
+| `queue:list` | `*.queue.ts` | queue name, class, `@JobHandler` jobs, worker and concurrency, transport |
+| `worker:list` | `*.worker.ts` | worker, queue, concurrency, transport |
+| `task:list` | `*.task.ts` | each `@Cron`, `@Interval` and `@Timeout` method, its schedule, timezone and options |
+| `feature:list` | `*.feature.ts` | feature, prefix, version, controllers, tasks, workers |
+| `agent:list` | `*.agent.ts` | agent name, class, model, queue |
+
+```txt
+$ npx megh task:list
+TASK                 SCHEDULE        TIMEZONE    FLAGS        FILE
+CleanupTask#nightly  cron 0 3 * * *  Asia/Dhaka  -            src/tasks/cleanup.task.ts
+poll                 every 1m30s     -           perInstance  src/tasks/cleanup.task.ts
+```
+
+The commands compile `src/` with SWC to `.megh/` and load only the files
+named above, in a separate process, so `src/app.ts` never runs and nothing
+starts. They need `@meghjs/core` installed (and `@meghjs/ai` for
+`agent:list`). Files that follow the names `megh make:*` writes are found
+wherever they are under `src/`, features included.
+
+A listener that extends `MeghEventListener<UserCreatedEvent>` and is
+registered with `EventRegistry` gets its event from the type argument in its
+source. `route:list --static` scans the source without loading it.
 
 ## Upgrade
 

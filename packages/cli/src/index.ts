@@ -12,6 +12,8 @@ export { serve } from "./commands/serve";
 export { start } from "./commands/start";
 export { doctor, runChecks } from "./commands/doctor";
 export { routeList, scanRoutes } from "./commands/route-list";
+export { appList, inspectApp } from "./commands/app-list";
+export type { AppInventory, ListKind } from "./commands/app-list";
 export {
   makeModel,
   makeController,

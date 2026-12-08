@@ -167,8 +167,32 @@ Feature files are flat: `make:service invoice --feature billing` writes
 have don't move, and `make:resource`, `make:factory` and `sync:model` still
 find a model in `src/<folder>/models/`.
 
+## Queue workers start with the app
+
+`app.useWorker([...])` used to start each worker as soon as it was called,
+while `src/app.ts` was being imported and before the `onInit` hooks connected
+the database. Now it registers them, and they start when the app starts
+(`run()`, `MeghTest`, or the new `megh worker:run`), after the `onInit`
+hooks. A worker registered after the app started starts at once.
+
+**Affects you if** something expects a worker to be running right after
+`useWorker()`, before the app starts, such as a script that imports
+`src/app.ts` without calling `run()`. Call `app.runWorkers()` there instead,
+or `.start()` on the worker.
+
 ## Added
 
+- `@Listener(Event, { broadcast: true })`: every replica handles each
+  distributed event, in a group of its own, for work such as clearing an
+  in-memory cache. See [Broadcast](/advanced/messaging#broadcast).
+- `megh worker:run [workers...]` runs queue workers in a process of their
+  own, without the HTTP server, after the app's `onInit` hooks.
+  `app.runWorkers()` does the same in code. See
+  [Running workers on their own](/advanced/queue#running-workers-on-their-own).
+- `megh event:list`, `listener:list`, `queue:list`, `worker:list`,
+  `task:list`, `feature:list` and `agent:list` print what the app declares,
+  like `route:list` does for routes; `--json` for JSON. See
+  [Listing what the app declares](/cli/basic#listing-what-the-app-declares).
 - `HttpExceptions.notAcceptable()` (406), `HttpExceptions.requestTimeout()`
   (408), `HttpExceptions.badGateway()` (502) and
   `HttpExceptions.gatewayTimeout()` (504), next to the exception classes they

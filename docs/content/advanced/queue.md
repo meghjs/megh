@@ -123,8 +123,10 @@ on the class, or pass `handler` in the decorator config.
 
 ### Registering
 
-`useWorker` resolves the class through the container, which is what starts its
-worker. Workers are closed automatically when the app shuts down.
+`useWorker` registers the class. Its worker starts when the app starts, after
+the `onInit` hooks, so the database and config are ready for the first job.
+Workers are closed automatically when the app shuts down. To run them in a
+process of their own, see [Running workers on their own](#running-workers-on-their-own).
 
 ```ts [app.ts]
 import { Megh } from '@meghjs/core';
@@ -244,11 +246,63 @@ app.useWorker([EmailQueue, ReportWorker]);
 ```
 
 Decorating a class with `@MeghWorker` does not start it. A worker
-starts when it is registered with `app.useWorker([...])` or when you call
-`.start()` yourself. `isRunning()` tells you whether it has started.
+starts when the app starts, if it is registered with `app.useWorker([...])`,
+or when you call `.start()` yourself. `isRunning()` tells you whether it has
+started.
 
 Errors thrown by `onCompleted`, `onFailed` and `onError` are caught and logged,
 so a faulty hook cannot crash the process. Failed jobs are always logged.
+
+## Running workers on their own
+
+`megh worker:run` runs queue workers in a process of their own, without the
+HTTP server. Scale it apart from the app, or keep slow jobs off the
+web process:
+
+```sh
+npx megh worker:run                  # every worker app.useWorker([...]) registers
+npx megh worker:run ReportWorker     # one worker, by class name
+npx megh worker:run email report     # by queue name
+```
+
+It loads `src/app.ts`, so the worker gets the same database, config and
+services as the app, and calls `app.runWorkers()`:
+
+1. The env and config checks, features and `onInit` hooks run (the database
+   connects).
+2. The workers start: all of them, or the ones named. A name can also pick a
+   `@MeghWorker` class in a `*.worker.ts` file that the app doesn't register.
+3. Ctrl+C or `SIGTERM` closes the workers and runs the `onClose` hooks.
+
+Controllers, scheduled tasks, `@Listener` classes, the `onReady` hooks and
+the HTTP server don't run. `src/app.ts` must export the app
+(`export default app`) and not call `app.run()` itself: the `megh new` layout
+calls it in `src/serve.ts`. Pass `--app <module>` when the app lives
+elsewhere.
+
+In production, run the output of `megh build` (`NODE_ENV=production` unless
+set):
+
+```sh
+npx megh build
+npx megh worker:run --build
+```
+
+The worker and the app must share a transport: a worker in its own process
+only sees jobs on `redis`, `messaging` or `rabbitmq`. On `memory` it logs a
+warning, since jobs added by the app never reach it.
+
+To keep the app from also running the workers, register them only where they
+should run, for example behind an environment variable:
+
+```ts [app.ts]
+if (process.env.RUN_WORKERS !== 'false') {
+  app.useWorker([EmailQueue, ReportWorker]);
+}
+```
+
+`megh worker:run EmailQueue` still finds a class the app doesn't register,
+as long as it's in a `*.worker.ts` or `*.queue.ts` file.
 
 ## RabbitMQ
 

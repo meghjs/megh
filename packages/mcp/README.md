@@ -78,6 +78,7 @@ megh-mcp [project-dir] [--read-only]
 | `megh_project_structure` | Source files grouped by kind (controllers, services, models, dtos, migrations, seeders, ...), with counts and the entry file |
 | `megh_doctor` | The `megh doctor` checks as JSON: Node.js, `@meghjs/core`, `reflect-metadata`, decorator settings |
 | `megh_list_routes` | `megh route:list --json`. `static: true` scans the decorators without running code |
+| `megh_list` | `megh <kind>:list --json` for `events`, `listeners`, `queues`, `workers`, `tasks`, `features` or `agents` |
 | `megh_list_ai_tools` | The routes exposed to LLMs with `@Tool()` ([`@meghjs/ai`](../ai)), with warnings such as a tool that changes data without `confirm` or `@Authorized` |
 | `megh_list_templates` | `megh template:list [domain] --json` |
 | `megh_typecheck` | The project's `tsc --noEmit`, returning the errors |

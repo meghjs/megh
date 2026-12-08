@@ -1,0 +1,4 @@
+import app from "./app";
+
+// Listens on PORT (default 4000) and HOST (default 0.0.0.0) from the environment.
+app.run();

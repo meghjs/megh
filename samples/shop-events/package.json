@@ -1,0 +1,43 @@
+{
+  "name": "shop-events",
+  "version": "0.0.1",
+  "private": true,
+  "description": "A shop that runs as several replicas and a worker: distributed events, shared and broadcast listeners, queues, workers and scheduled tasks, with Megh views, Redis and Postgres in Docker Compose",
+  "main": "dist/serve.js",
+  "scripts": {
+    "start:dev": "megh serve",
+    "build": "megh build",
+    "start": "megh start",
+    "worker": "megh worker:run",
+    "test": "vitest run --config vitest.e2e.config.mts",
+    "db:migrate": "megh migrate --seed",
+    "db:fresh": "megh migrate:refresh --seed",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down -v"
+  },
+  "keywords": [
+    "megh",
+    "nodejs",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@fastify/static": "^10.1.12",
+    "@meghjs/cli": "file:../../packages/cli",
+    "@meghjs/core": "file:../../packages/core",
+    "better-sqlite3": "^13.0.3",
+    "kysely": "^0.29.7",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2"
+  },
+  "devDependencies": {
+    "@swc/core": "^1.16.20",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.20.5",
+    "typescript": "^5.7.2",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "~4.0.18"
+  }
+}

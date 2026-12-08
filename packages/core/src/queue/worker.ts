@@ -186,6 +186,21 @@ export function MeghWorker(config: WorkerConfig): ClassDecorator {
   } as ClassDecorator;
 }
 
+/**
+ * The queue a `@MeghWorker` or `@Queue` class works on, and whether it
+ * consumes jobs (`false` for a `@Queue({ worker: false })` producer).
+ * Undefined for any other class. @internal
+ */
+export function workerTarget(
+  target: Function,
+): { queue: string; consumes: boolean } | undefined {
+  const worker: WorkerConfig | undefined = (target as any)[WORKER_CONFIG];
+  if (worker) return { queue: worker.queue, consumes: true };
+  const queue = (target as any)[Symbol.for("megh:queue:config")];
+  if (queue) return { queue: queue.name, consumes: queue.worker !== false };
+  return undefined;
+}
+
 /** Every class decorated with `@MeghWorker`, in declaration order. */
 export function getRegisteredWorkers(): Function[] {
   return [...workerRegistry];

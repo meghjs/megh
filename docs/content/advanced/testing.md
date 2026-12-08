@@ -338,8 +338,8 @@ setQueueTransport('memory', { sync: true });
 ```
 
 The transport is picked when a queue is created. If `src/app.ts` calls
-`useWorker([...])`, its queues are created as soon as the app is imported, so
-call `setQueueTransport()` before importing it. If your `.env` sets
+`useWorker([...])`, its queues are created when the app starts, so call
+`setQueueTransport()` before starting it. If your `.env` sets
 `MEGH_QUEUE_TRANSPORT` or `MEGH_MESSAGING_TRANSPORT`, override it for tests:
 
 ```ts [vitest.e2e.config.mts]

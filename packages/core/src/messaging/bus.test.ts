@@ -73,6 +73,67 @@ describe("MessageBus", () => {
     expect(at[0] - start).toBeGreaterThanOrEqual(55);
   });
 
+  describe("broadcast", () => {
+    it("listens in a group of its own per instance, next to the shared group", async () => {
+      const b = bus();
+      const subscribe = vi.spyOn(MemoryTransport.prototype, "subscribe");
+      const shared: unknown[] = [];
+      const everyInstance: unknown[] = [];
+      await b.listen("cache.cleared", (d) => void shared.push(d), {
+        group: "cache",
+      });
+      await b.listen("cache.cleared", (d) => void everyInstance.push(d), {
+        group: "cache",
+        broadcast: true,
+      });
+      await b.publish("cache.cleared", 1);
+      await b.whenIdle();
+      expect(shared).toEqual([1]);
+      expect(everyInstance).toEqual([1]);
+      const [, [, options]] = subscribe.mock.calls;
+      expect(options).toMatchObject({ ephemeral: true });
+      expect(options.group).toMatch(/^cache@.+:\d+:[0-9a-f]{8}$/);
+      subscribe.mockRestore();
+    });
+
+    it("gives two processes a group each, so both get every message", async () => {
+      const transport = new MemoryTransport();
+      const one = bus({ transport });
+      const two = bus({ transport });
+      const seen: string[] = [];
+      await one.listen("reload", () => void seen.push("one"), {
+        group: "config",
+        broadcast: true,
+      });
+      await two.listen("reload", () => void seen.push("two"), {
+        group: "config",
+        broadcast: true,
+      });
+      await one.publish("reload", {});
+      await one.whenIdle();
+      await two.whenIdle();
+      expect(seen.sort()).toEqual(["one", "two"]);
+    });
+
+    it("logs a message that keeps failing instead of dead-lettering it", async () => {
+      const b = bus({ retry: { retries: 1, backoff: 1 } });
+      let calls = 0;
+      await b.listen(
+        "reload",
+        () => {
+          calls++;
+          throw new Error("boom");
+        },
+        { group: "config", broadcast: true },
+      );
+      await b.publish("reload", {});
+      await b.whenIdle();
+      expect(calls).toBe(2);
+      expect(await b.deadLetters()).toEqual([]);
+      expect(b.stats()).toMatchObject({ failed: 1 });
+    });
+  });
+
   it("retries with backoff, then dead-letters", async () => {
     const b = bus({ retry: { retries: 2, backoff: 5 } });
     let calls = 0;
