@@ -8,6 +8,11 @@ import {
   validateDtoSync,
   type DtoIssue,
 } from "../validator/dto";
+import {
+  isStandardSchema,
+  runSchemaValidationSync,
+  type StandardSchemaV1,
+} from "../validator/standard-schema";
 
 // The abstract base
 export abstract class MeghConfig<T = any> {
@@ -26,8 +31,11 @@ export type AppConfigOptions = {
    * `config()` must satisfy. Checked on the first `GetConfig()` and when the
    * app starts, so a bad setting fails at boot. Only the properties the DTO
    * declares are checked; others are left alone.
+   *
+   * Or a Standard Schema (Zod, Valibot, ArkType, ...), which checks the
+   * whole object. The value `config()` returned is kept as is.
    */
-  schema?: Constructor<object>;
+  schema?: Constructor<object> | StandardSchemaV1;
 };
 
 /** Thrown when the environment or a config object doesn't match its schema. */
@@ -136,10 +144,15 @@ export function GetConfig<R>(token: any): R {
 
 /** Throw a ConfigValidationError when `value` doesn't match `schema`. */
 function assertMatches(
-  schema: Constructor<object>,
+  schema: Constructor<object> | StandardSchemaV1,
   value: unknown,
   source: string,
 ) {
+  if (isStandardSchema(schema)) {
+    const { errors } = runSchemaValidationSync(schema, value, source);
+    if (errors) throw new ConfigValidationError(source, errors);
+    return;
+  }
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new ConfigValidationError(source, [
       { path: "", constraints: { isObject: "config() must return an object" } },
@@ -174,11 +187,34 @@ export function validateConfigSchemas(): void {
  *     @IsUrl() DATABASE_URL: string;
  *   }
  *   const env = validateEnv(Env);
+ *
+ * Or with a Standard Schema (Zod, Valibot, ArkType, ...), which gets every
+ * variable as a string and returns its output:
+ *
+ *   const env = validateEnv(z.object({ PORT: z.coerce.number().int().min(1) }));
  */
+export function validateEnv<S extends StandardSchemaV1>(
+  schema: S,
+  source?: Record<string, string | undefined>,
+): StandardSchemaV1.InferOutput<S>;
 export function validateEnv<T extends object>(
   schema: Constructor<T>,
+  source?: Record<string, string | undefined>,
+): T;
+export function validateEnv(
+  schema: Constructor<any> | StandardSchemaV1,
   source: Record<string, string | undefined> = inject(Environment).getAll(),
-): T {
+): any {
+  if (isStandardSchema(schema)) {
+    // The schema reads what it needs; use z.coerce for numbers and booleans.
+    const { value, errors } = runSchemaValidationSync(
+      schema,
+      { ...source },
+      "the environment",
+    );
+    if (errors) throw new ConfigValidationError("environment", errors);
+    return value;
+  }
   const plain: Record<string, unknown> = {};
   for (const key of dtoProperties(schema)) {
     const raw = source[key];
@@ -188,7 +224,7 @@ export function validateEnv<T extends object>(
       raw,
     );
   }
-  const { value, errors } = validateDtoSync(schema as new () => T, plain);
+  const { value, errors } = validateDtoSync(schema as new () => any, plain);
   if (errors) throw new ConfigValidationError("environment", errors);
   return value;
 }

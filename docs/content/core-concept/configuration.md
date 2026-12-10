@@ -215,6 +215,9 @@ class with a schema, when the app starts. Properties the schema doesn't
 declare are not checked. Both throw `ConfigValidationError`, whose `issues`
 list each failing property.
 
+Both also accept a Zod (or other Standard Schema) schema instead of a DTO
+class. See [Validation (Schema-based)](/core-concept/schema-validation#configuration).
+
 ### Reading a token
 
 `GetConfig` also accepts a token or string name and returns whatever is

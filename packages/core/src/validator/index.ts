@@ -6,6 +6,9 @@
  *
  * Megh's own DTO validation and transformation: class-validator and
  * class-transformer decorator names, compiled once per class.
+ *
+ * Schema-based validation (Zod, Valibot, ArkType, ... through Standard
+ * Schema) is the alternative: see ./standard-schema.ts.
  */
 export * from "./decorators";
 export {
@@ -42,3 +45,9 @@ export type {
   ExcludeOptions,
   Discriminator,
 } from "./metadata";
+export {
+  isStandardSchema,
+  validateSchema,
+  toValidationIssues,
+} from "./standard-schema";
+export type { StandardSchemaV1 } from "./standard-schema";

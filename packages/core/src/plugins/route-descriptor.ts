@@ -45,7 +45,8 @@ export function createRouteDescriptor(input: {
   paramMeta: { key: string; dataType?: unknown }[];
   query: ParameterObject[];
   rawBody?: Record<string, any>;
-  bodyClass?: Function;
+  /** A DTO class, or a JSON schema (schema-based `@Body(schema)`). */
+  bodyClass?: Function | Record<string, any>;
   authorized: boolean;
 }): RouteDescriptor {
   const types = new Map<string, string>();
@@ -71,9 +72,9 @@ export function createRouteDescriptor(input: {
         built = true;
         body = input.rawBody
           ? input.rawBody
-          : input.bodyClass
+          : typeof input.bodyClass === "function"
             ? generateClassSchema(input.bodyClass, { inline: true })
-            : undefined;
+            : input.bodyClass;
       }
       return body;
     },
