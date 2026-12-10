@@ -60,6 +60,9 @@ export type FastHandlerInput = {
   /** The router's validators, one per `meta.query` / `meta.body` entry. */
   queryValidators: Validator[];
   bodyValidators: Validator[];
+  /** Schema-based `@Param()` / `@Header()` validators (others `undefined`). */
+  paramValidators?: Validator[];
+  headerValidators?: Validator[];
   sendResult: (res: any, result: any, httpCode?: number) => any;
   /** Turns validator issues into the 400 the router throws. */
   validationError: (errors: any) => Error;
@@ -179,10 +182,12 @@ export function buildFastHandler(
       p.key === "all"
         ? "{ ...request.params }"
         : `(request.params[${quote(p.key)}] ?? null)`;
-    // autoCast with a string hint returns a string unchanged.
+    // autoCast with a string hint returns a string unchanged; a schema
+    // gets the raw strings and coerces them itself.
     bind(
       p.index,
-      p.key !== "all" && scalarHint(p.dataType) === "string"
+      (p as any).standardSchema ||
+        (p.key !== "all" && scalarHint(p.dataType) === "string")
         ? raw
         : `env.autoCast(${raw}, ${ref(p.dataType)}, ${ref(p.schema)})`,
     );
@@ -195,15 +200,20 @@ export function buildFastHandler(
     // A repeated key gives an array; autoCast would copy it unchanged.
     bind(
       q.index,
-      q.key !== "all" && scalarHint(q.dataType) === "string"
+      (q as any).standardSchema ||
+        (q.key !== "all" && scalarHint(q.dataType) === "string")
         ? raw
         : `env.autoCast(${raw}, ${ref(q.dataType)}, ${ref(q.schema)})`,
     );
   }
   for (const b of meta.body) {
+    const whole =
+      "(request.formData ? { ...request.body, ...request.formData } : request.body)";
     bind(
       b.index,
-      "(request.formData ? { ...request.body, ...request.formData } : request.body)",
+      (b as any).standardSchema && b.key !== "all"
+        ? `${whole}?.[${quote(b.key)}]`
+        : whole,
     );
   }
   for (const u of meta.currentUser) args[u.index] = "request.user";
@@ -250,6 +260,22 @@ export function buildFastHandler(
   // Query validators, query required checks (in their order), then body
   // validators. With no validator at all, query checks stay inline.
   const steps: Step[] = [];
+  // Schema-based @Param() and @Header() first, as in the generic handler.
+  for (const [metas, validators] of [
+    [meta.params, input.paramValidators],
+    [meta.headers, input.headerValidators],
+  ] as const) {
+    (metas as any[]).forEach((x, i) => {
+      const validate = validators?.[i];
+      if (!x.standardSchema || !validate) return;
+      steps.push({
+        kind: "validate",
+        index: x.index,
+        validate,
+        dataType: x.dataType,
+      });
+    });
+  }
   const queryHasValidator = meta.query.some((q: any) => q.validatorClass);
   meta.query.forEach((q: any, i) => {
     if (q.validatorClass) {

@@ -1,9 +1,9 @@
 ---
-title: Validation
+title: Validation (Class-based)
 description: Validating request bodies and query strings with DTOs, custom and async validators, and shaping responses with Expose and Exclude.
 ---
 
-# Validation
+# Validation (Class-based)
 
 Megh validates request input with DTOs: classes whose properties carry
 validation decorators. Use a DTO as the type of a `@Body()` or `@Query()`
@@ -16,6 +16,11 @@ Megh compiles each DTO's rules once into a single function, so validation is
 much faster. You don't need to install class-validator or class-transformer.
 DTOs written with them keep working if they are installed; see
 [Switching from class-validator](#switching-from-class-validator).
+
+::: tip Prefer Zod?
+Class-based DTOs are Megh's default. If you'd rather use Zod, Valibot or
+ArkType, see [Validation (Schema-based)](/core-concept/schema-validation).
+:::
 
 ## Defining a DTO
 
