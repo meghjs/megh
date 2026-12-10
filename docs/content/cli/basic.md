@@ -87,7 +87,7 @@ The generators except `make:model` and the database ones (`make:migration`,
 ## Version and info
 
 ```sh
-npx megh -v       # the CLI version, e.g. 0.8.0 (also --version)
+npx megh -v       # the CLI version, e.g. 0.9.0 (also --version)
 npx megh --info   # the logo, CLI, Node.js and OS versions, and the project's Megh packages (also -i)
 ```
 
@@ -130,8 +130,8 @@ For a single-page app with [Inertia.js](/advanced/inertia), pass `--inertia`
 and optionally the frontend framework (`vue` by default, `react` or `svelte`):
 
 ```sh
-npx @meghjs/cli@next new myapp --inertia     # Vue
-npx @meghjs/cli@next new myapp --inertia react
+npx @meghjs/cli new myapp --inertia     # Vue
+npx @meghjs/cli new myapp --inertia react
 ```
 
 It adds `useViews()`, `useVite()`, `useSession()` and `useInertia()` to
@@ -297,7 +297,7 @@ source. `route:list --static` scans the source without loading it.
 
 ```sh
 npx megh upgrade                 # to the latest release
-npx megh upgrade 0.8.0           # to a given version
+npx megh upgrade 0.9.0           # to a given version
 npx megh upgrade --tag next      # to the latest prerelease
 npx megh upgrade --dry-run       # show what would change, change nothing
 ```
@@ -322,7 +322,7 @@ npx megh upgrade --dry-run       # show what would change, change nothing
 
 | Option | Description |
 |--------|-------------|
-| `[version]` | The version to upgrade to, e.g. `0.8.0` or `0.8.0-next.2` |
+| `[version]` | The version to upgrade to, e.g. `0.9.0` or `0.10.0-next.2` |
 | `--tag <tag>` | The npm tag to upgrade to: `latest` (default) or `next` |
 | `--dry-run` | Show the changes and the install commands, write and install nothing |
 | `-f, --force` | Run with uncommitted changes |
@@ -333,11 +333,11 @@ The codemods come with the CLI that runs them. To get a release's own
 codemods, run that release's CLI:
 
 ```sh
-npx @meghjs/cli@0.8.0 upgrade 0.8.0
+npx @meghjs/cli@0.9.0 upgrade 0.9.0
 ```
 
-A prerelease counts as part of its release: going to `0.8.0-next.2` runs the
-0.8.0 codemods.
+A prerelease counts as part of its release: going to `0.10.0-next.2` runs the
+0.10.0 codemods.
 
 ## Self-update
 

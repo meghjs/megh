@@ -1099,5 +1099,5 @@ above.
 
 Metadata keys, registries, router metadata types and the helpers Megh uses
 internally are not exported. See
-[Upcoming changes](/getting-started/upgrading-next#internal-exports-are-removed)
+[Upgrading to 0.9](/getting-started/upgrading-0.9#internal-exports-are-removed)
 for the list that was removed.
