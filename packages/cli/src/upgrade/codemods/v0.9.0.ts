@@ -6,11 +6,10 @@ import type { Codemod } from "../codemod";
 
 /**
  * Codemods for 0.9.0. Each one follows a section of the upgrade guide
- * (docs/content/getting-started/upgrading-next.md, which becomes the 0.9
- * guide at release).
+ * (docs/content/getting-started/upgrading-0.9.md).
  */
 
-export const GUIDE_090 = "https://meghjs.github.io/next/getting-started/upgrading-next";
+export const GUIDE_090 = "https://meghjs.github.io/getting-started/upgrading-0.9";
 
 /** True when `name` in this file means something other than Megh's `name`. */
 function nameTaken(sf: SourceFile, imports: CoreImports, name: string): boolean {

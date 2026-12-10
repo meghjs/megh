@@ -248,7 +248,7 @@ export type { RedisOptions } from './plugin';
   },
   "megh": { "plugin": "./dist/plugin.js" },
   "dependencies": { "redis": "^6.0.0" },
-  "peerDependencies": { "@meghjs/core": "^0.8.0" }
+  "peerDependencies": { "@meghjs/core": "^0.9.0" }
 }
 ```
 
@@ -468,7 +468,7 @@ a container, or pass a fake through its options (like the audit `sink`).
 - **Answer errors with Megh's body**, `{ code, status: "Error", message }`.
 - **Type your methods** with `declare module '@meghjs/core'`, and return `this`.
 - **Use `@meghjs/core` as a peer dependency** that matches the Megh versions
-  you support, such as `^0.8.0`.
+  you support, such as `^0.9.0`.
 
 ## Registering plugins explicitly
 
