@@ -1,6 +1,6 @@
 {
   "name": "@meghjs/core",
-  "version": "0.8.0",
+  "version": "0.9.0-next.0",
   "description": "TypeScript-first web framework built on Fastify",
   "author": "Tareq Hossain",
   "license": "MIT",

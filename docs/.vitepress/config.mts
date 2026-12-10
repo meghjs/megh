@@ -209,7 +209,7 @@ export default defineConfigWithTheme<ThemeConfig>({
       { text: 'AI', link: '/ai/mcp', activeMatch: '^/ai/' },
       { text: 'Reference', link: '/reference/api', activeMatch: '^/reference/' },
       {
-        text: 'v0.8.0',
+        text: 'v0.9.0-next.0',
         items: [
           CHANNEL === 'next'
             ? { text: 'Docs for the latest release', link: LATEST_URL }

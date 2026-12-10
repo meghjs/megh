@@ -3,6 +3,39 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.9.0-next.0](https://github.com/meghjs/megh/compare/v0.8.0...v0.9.0-next.0) (2026-12-10)
+
+* feat(cli)!: compile megh serve output to .megh/build ([6460520](https://github.com/meghjs/megh/commit/64605200da91edfe454c0bbe50dfd46950293843)), closes [#119](https://github.com/meghjs/megh/issues/119)
+
+### Bug Fixes
+
+* **cli:** make the project tsconfig build on TypeScript 6 ([00c99f6](https://github.com/meghjs/megh/commit/00c99f64be86985ce2604d9e30e1252764ff1312))
+* **cli:** scaffold Vitest 4.0 so new projects install on npm 10 ([d3d474a](https://github.com/meghjs/megh/commit/d3d474a8b52c6e8fb2a980366f283e0df2eb2258)), closes [npm/cli#9787](https://github.com/npm/cli/issues/9787) [#206](https://github.com/meghjs/megh/issues/206)
+
+### Features
+
+* **cli:** add .megh/ to .gitignore in megh upgrade ([278a21d](https://github.com/meghjs/megh/commit/278a21d28a7cbe93d5b578e4d57b9a0f1789cdec)), closes [#119](https://github.com/meghjs/megh/issues/119)
+* **cli:** compile megh migrate and route:list sources into .megh/ ([833c698](https://github.com/meghjs/megh/commit/833c698399d5492658c0a2cb568b07190396703c)), closes [#119](https://github.com/meghjs/megh/issues/119)
+* **cli:** event:list, listener:list, queue:list, worker:list, task:list, feature:list and agent:list ([df01d07](https://github.com/meghjs/megh/commit/df01d077b1a4a83d762fd9da7d3aca54cde96701))
+* **cli:** make:feature and --feature on the make commands ([e548dc7](https://github.com/meghjs/megh/commit/e548dc796ff3b64791da843432cd04afd8f3b40f))
+* **cli:** megh upgrade renames and flags the exports 0.9.0 changes ([2055f42](https://github.com/meghjs/megh/commit/2055f4285d9ef23b9767b9e0d1fcbd0c4245b9a3)), closes [megh-upgrade](https://github.com/me/issues/upgrade)
+* **cli:** megh worker:run to run queue workers in their own process ([a49ced7](https://github.com/meghjs/megh/commit/a49ced7e9860d9e399ed0fde55ca3a53de0ba39b))
+* **cli:** put nested make:* names inside the type folder ([e7a0131](https://github.com/meghjs/megh/commit/e7a0131e230f66d1e382d04da68eef654ed01634))
+* **cli:** restyle megh monit with the Megh futuristic UI kit ([c4e54c0](https://github.com/meghjs/megh/commit/c4e54c098f8ca54ff173beced81830159d94bf3a))
+* **cli:** show broadcast listeners in listener:list ([ace1095](https://github.com/meghjs/megh/commit/ace1095306d9a95066fcb0a124133443f52aacd9))
+* **cli:** write feature files flat, without type folders ([5ba9848](https://github.com/meghjs/megh/commit/5ba9848bd32bcc1b4c57d28f6ca6b160043a9b94))
+* **monit:** Megh logo, icon buttons and log download ([da22b41](https://github.com/meghjs/megh/commit/da22b41fa19b4df1434d6f97f27ee1033a26b4f1))
+* **monitor:** request traces with a waterfall in megh monit ([ffa0733](https://github.com/meghjs/megh/commit/ffa073321ae3651a97a23283033c2ee52164c571))
+
+### BREAKING CHANGES
+
+* megh serve no longer writes to dist/; it compiles into
+  .megh/build. Add .megh/ to .gitignore (and .dockerignore). megh.entry
+  pointing into dist/ keeps working under megh serve. Anything that relied
+  on dist/ holding the dev build must run megh build first or read
+  MEGH_BUILD_DIR.
+
+
 # [0.8.0](https://github.com/meghjs/megh/compare/v0.7.3...v0.8.0) (2026-12-03)
 
 * feat!: rename @ApiController to @Controller ([9202926](https://github.com/meghjs/megh/commit/9202926b844de1f84b5ffd3c7748e6f751cd198a))

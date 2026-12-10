@@ -3,6 +3,82 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.9.0-next.0](https://github.com/meghjs/megh/compare/v0.8.0...v0.9.0-next.0) (2026-12-10)
+
+* feat(cli)!: compile megh serve output to .megh/build ([6460520](https://github.com/meghjs/megh/commit/64605200da91edfe454c0bbe50dfd46950293843)), closes [#119](https://github.com/meghjs/megh/issues/119)
+* feat(core)!: trim internal exports and fix public names before 1.0 ([cd7dcba](https://github.com/meghjs/megh/commit/cd7dcba98c591a521c45925f60ab7aef491d9168)), closes [#108](https://github.com/meghjs/megh/issues/108)
+
+### Bug Fixes
+
+* **benchmarks:** install the freshly packed core in setup ([a39ca64](https://github.com/meghjs/megh/commit/a39ca644f2550ef3c46bc5cde9ced73bdc61c59e))
+* **cli:** make the project tsconfig build on TypeScript 6 ([00c99f6](https://github.com/meghjs/megh/commit/00c99f64be86985ce2604d9e30e1252764ff1312))
+* **cli:** scaffold Vitest 4.0 so new projects install on npm 10 ([d3d474a](https://github.com/meghjs/megh/commit/d3d474a8b52c6e8fb2a980366f283e0df2eb2258)), closes [npm/cli#9787](https://github.com/npm/cli/issues/9787) [#206](https://github.com/meghjs/megh/issues/206)
+* **core:** fail at startup when a feature sets a version without versioning ([789d1d7](https://github.com/meghjs/megh/commit/789d1d72e6fa125986e110277da53a0f20ba5d28))
+* **core:** run MeghTest apps through the real startup path ([89f7fc2](https://github.com/meghjs/megh/commit/89f7fc28662f72146e37c7b10951d04b720cb662)), closes [#96](https://github.com/meghjs/megh/issues/96)
+* **mcp:** expect nested make names inside the type folder ([20a8950](https://github.com/meghjs/megh/commit/20a895081b618166bd517fe5ea64032946264193))
+
+### Features
+
+* **benchmarks:** bench:docker and interleaved rounds ([074a865](https://github.com/meghjs/megh/commit/074a8653fc7938e08d9b83f658e7385b73d2f803)), closes [megh-baseline](https://github.com/me/issues/baseline)
+* **cli:** add .megh/ to .gitignore in megh upgrade ([278a21d](https://github.com/meghjs/megh/commit/278a21d28a7cbe93d5b578e4d57b9a0f1789cdec)), closes [#119](https://github.com/meghjs/megh/issues/119)
+* **cli:** compile megh migrate and route:list sources into .megh/ ([833c698](https://github.com/meghjs/megh/commit/833c698399d5492658c0a2cb568b07190396703c)), closes [#119](https://github.com/meghjs/megh/issues/119)
+* **cli:** event:list, listener:list, queue:list, worker:list, task:list, feature:list and agent:list ([df01d07](https://github.com/meghjs/megh/commit/df01d077b1a4a83d762fd9da7d3aca54cde96701))
+* **cli:** make:feature and --feature on the make commands ([e548dc7](https://github.com/meghjs/megh/commit/e548dc796ff3b64791da843432cd04afd8f3b40f))
+* **cli:** megh upgrade renames and flags the exports 0.9.0 changes ([2055f42](https://github.com/meghjs/megh/commit/2055f4285d9ef23b9767b9e0d1fcbd0c4245b9a3)), closes [megh-upgrade](https://github.com/me/issues/upgrade)
+* **cli:** megh worker:run to run queue workers in their own process ([a49ced7](https://github.com/meghjs/megh/commit/a49ced7e9860d9e399ed0fde55ca3a53de0ba39b))
+* **cli:** put nested make:* names inside the type folder ([e7a0131](https://github.com/meghjs/megh/commit/e7a0131e230f66d1e382d04da68eef654ed01634))
+* **cli:** restyle megh monit with the Megh futuristic UI kit ([c4e54c0](https://github.com/meghjs/megh/commit/c4e54c098f8ca54ff173beced81830159d94bf3a))
+* **cli:** show broadcast listeners in listener:list ([ace1095](https://github.com/meghjs/megh/commit/ace1095306d9a95066fcb0a124133443f52aacd9))
+* **cli:** write feature files flat, without type folders ([5ba9848](https://github.com/meghjs/megh/commit/5ba9848bd32bcc1b4c57d28f6ca6b160043a9b94))
+* **core:** broadcast listeners with @Listener({ broadcast: true }) ([371a180](https://github.com/meghjs/megh/commit/371a180fa0bd37d63ab72a05e1efe708debf2e10))
+* **core:** default a feature's controller scan to src/features/<name> ([8622196](https://github.com/meghjs/megh/commit/86221961f278f5f6317688c92ddae836f45c6ff5))
+* **core:** features with Megh.createFeature() and app.useFeatures() ([2f4e940](https://github.com/meghjs/megh/commit/2f4e940b57e97c0f2beaada4123e4cbd92aec847))
+* **core:** Inertia login redirects and error pages from exception filters ([6b46cda](https://github.com/meghjs/megh/commit/6b46cda9961e21c861a3988891769bf42a062a35))
+* **core:** start queue workers at startup, and app.runWorkers() ([113b0e9](https://github.com/meghjs/megh/commit/113b0e90c347a0aad461430b885823a1076da7b9))
+* **core:** StringHelper, NumberHelper, DateHelper and PathHelper ([2bd5728](https://github.com/meghjs/megh/commit/2bd5728368d9524910ce2a4b61b237ac95808f3c))
+* **docs:** futuristic theme, animated hero logo, Bluesky and YouTube links ([db9a3d4](https://github.com/meghjs/megh/commit/db9a3d4662652eb80a5fb02ec7039f9f58d1c9d6))
+* **mcp:** megh_list for events, listeners, queues, workers, tasks, features and agents ([7420e8c](https://github.com/meghjs/megh/commit/7420e8c21ebd7193ed6255944a7529e200cadbe4))
+* **monit:** Megh logo, icon buttons and log download ([da22b41](https://github.com/meghjs/megh/commit/da22b41fa19b4df1434d6f97f27ee1033a26b4f1))
+* **monitor:** request traces with a waterfall in megh monit ([ffa0733](https://github.com/meghjs/megh/commit/ffa073321ae3651a97a23283033c2ee52164c571))
+* **samples:** add a plain Vite sample with a strict CSP ([18aed34](https://github.com/meghjs/megh/commit/18aed3410c20bd945149390762b26ab34feed0d8))
+* **samples:** finish the Angular Inertia sample in the Megh UI kit style ([f900725](https://github.com/meghjs/megh/commit/f900725e4a25f6c74e630fa2a4248a776679217a))
+* **samples:** inertia-angular as an auth starter with roles and permissions ([d56e216](https://github.com/meghjs/megh/commit/d56e216077b072d8ef6f2cc4d0e6ef47fe2735b8))
+* **samples:** spike an Angular Inertia sample ([6fe6a85](https://github.com/meghjs/megh/commit/6fe6a85a5c38ba77be31c7fa6c5faf78f2687add))
+
+### Performance Improvements
+
+* **core:** create the request context values map on first set ([512b81b](https://github.com/meghjs/megh/commit/512b81bd1e68399944e4a6b80a695370901486de))
+* **core:** generated handlers for every route but multipart and uploads ([418b339](https://github.com/meghjs/megh/commit/418b339c605f5e8aae95b1d40bc166fa944737d8))
+* **core:** generated route handlers and flat DTO conversion (prototype) ([fd7a00b](https://github.com/meghjs/megh/commit/fd7a00b4298daaf7135fd392acf1f6bbb66665aa)), closes [Megh-decorator](https://github.com/Me/issues/decorator)
+
+### BREAKING CHANGES
+
+* megh serve no longer writes to dist/; it compiles into
+  .megh/build. Add .megh/ to .gitignore (and .dockerignore). megh.entry
+  pointing into dist/ keeps working under megh serve. Anything that relied
+  on dist/ holding the dev build must run megh build first or read
+  MEGH_BUILD_DIR.
+* These exports are removed from @meghjs/core:
+  ROUTE_META_KEY, CONTROLLER_META_KEY, PARAM_META_KEY, QUERY_META_KEY,
+  REQUEST_BODY_META_KEY, REQUEST_BODY_FILE_KEY, REQUEST_BODY_FILES_KEY,
+  REQUEST_USER_META_KEY, REQUEST_HEADER_META_KEY, REQUEST_SESSION_META_KEY,
+  DATASOURCE_META_KEY, AUTHORIZATION_META_KEY, PUBLIC_META_KEY,
+  API_CONTROLLER_METADATA_KEY, REQUEST_METADATA_KEY, HTTP_CODE_META_KEY,
+  REDIRECT_META_KEY, RESPONSE_HEADERS_META_KEY, CATCH_META_KEY,
+  FILTERS_META_KEY, registerController, getRegisteredControllers,
+  isController, registerService, getRegisteredServices,
+  createControllerDecorator, getDeclaredFilters, registerSocketSubscriber,
+  getSocketSubscribers, isPrivate, getPrivateChannelResolver,
+  EventSubscriberRegistry, checkHelpers, stringLength, isLength,
+  ParamMetaOptions, ParamMetaFilesOptions, MethodParamMeta, IRoute,
+  FuncRoute, isConstructor, formatUrl, parsedPath, normalizePath, sleep,
+  pick, exclude, autoCast, normalizeQueryDeep,
+  transformObjectByInstanceToObject, jsonToJs, jsonToInstance, getDataType,
+  isValidType, isValidJsonString, isClassValidatorClass,
+  validateObjectByInstance, REQUEST_VALIDATION_OPTIONS,
+  formatValidationMessage.
+
+
 # [0.8.0](https://github.com/meghjs/megh/compare/v0.7.3...v0.8.0) (2026-12-03)
 
 * feat!: rename @ApiController to @Controller ([9202926](https://github.com/meghjs/megh/commit/9202926b844de1f84b5ffd3c7748e6f751cd198a))

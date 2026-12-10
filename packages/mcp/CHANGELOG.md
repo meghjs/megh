@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.9.0-next.0](https://github.com/meghjs/megh/compare/v0.8.0...v0.9.0-next.0) (2026-12-10)
+
+### Bug Fixes
+
+* **mcp:** expect nested make names inside the type folder ([20a8950](https://github.com/meghjs/megh/commit/20a895081b618166bd517fe5ea64032946264193))
+
+### Features
+
+* **mcp:** megh_list for events, listeners, queues, workers, tasks, features and agents ([7420e8c](https://github.com/meghjs/megh/commit/7420e8c21ebd7193ed6255944a7529e200cadbe4))
+
+
 # [0.8.0](https://github.com/meghjs/megh/compare/v0.7.3...v0.8.0) (2026-12-03)
 
 * feat!: rename @ApiController to @Controller ([9202926](https://github.com/meghjs/megh/commit/9202926b844de1f84b5ffd3c7748e6f751cd198a))
