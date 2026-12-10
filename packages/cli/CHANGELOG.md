@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.9.0](https://github.com/meghjs/megh/compare/v0.9.0-next.0...v0.9.0) (2026-12-10)
+
+**Note:** Version bump only for package @meghjs/cli
+
+
+
+
+
+
 # [0.9.0-next.0](https://github.com/meghjs/megh/compare/v0.8.0...v0.9.0-next.0) (2026-12-10)
 
 * feat(cli)!: compile megh serve output to .megh/build ([6460520](https://github.com/meghjs/megh/commit/64605200da91edfe454c0bbe50dfd46950293843)), closes [#119](https://github.com/meghjs/megh/issues/119)
