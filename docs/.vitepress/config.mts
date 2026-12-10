@@ -20,7 +20,8 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Controllers', link: '/core-concept/controller' },
       { text: 'Features', link: '/core-concept/features' },
       { text: 'Middleware', link: '/core-concept/middleware' },
-      { text: 'Validation', link: '/core-concept/validation' },
+      { text: 'Validation (Class-based)', link: '/core-concept/validation' },
+      { text: 'Validation (Schema-based)', link: '/core-concept/schema-validation' },
       { text: 'Error Handling', link: '/core-concept/error-handling' },
       { text: 'Configuration', link: '/core-concept/configuration' },
       { text: 'Dependency Injection', link: '/core-concept/dependency-injection' },
@@ -139,6 +140,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     collapsed: true,
     items: [
       { text: 'Upcoming changes', link: '/getting-started/upgrading-next' },
+      { text: 'Upgrading to 0.9', link: '/getting-started/upgrading-0.9' },
       { text: 'Upgrading to 0.8', link: '/getting-started/upgrading-0.8' },
       { text: 'Upgrading to 0.7', link: '/getting-started/upgrading-0.7' },
       { text: 'Upgrading to 0.6', link: '/getting-started/upgrading-0.6' },
@@ -209,12 +211,13 @@ export default defineConfigWithTheme<ThemeConfig>({
       { text: 'AI', link: '/ai/mcp', activeMatch: '^/ai/' },
       { text: 'Reference', link: '/reference/api', activeMatch: '^/reference/' },
       {
-        text: 'v0.8.0',
+        text: 'v0.9.0-next.0',
         items: [
           CHANNEL === 'next'
             ? { text: 'Docs for the latest release', link: LATEST_URL }
             : { text: 'Docs for the next release (@next)', link: NEXT_URL },
           { text: 'Upcoming changes', link: '/getting-started/upgrading-next' },
+          { text: 'Upgrading to 0.9', link: '/getting-started/upgrading-0.9' },
           { text: 'Upgrading to 0.8', link: '/getting-started/upgrading-0.8' },
           { text: 'Upgrading to 0.7', link: '/getting-started/upgrading-0.7' },
           { text: 'Upgrading to 0.6', link: '/getting-started/upgrading-0.6' },

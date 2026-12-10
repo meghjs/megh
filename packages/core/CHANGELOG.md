@@ -3,6 +3,59 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.9.0-next.0](https://github.com/meghjs/megh/compare/v0.8.0...v0.9.0-next.0) (2026-12-10)
+
+- feat(cli)!: compile megh serve output to .megh/build ([6460520](https://github.com/meghjs/megh/commit/64605200da91edfe454c0bbe50dfd46950293843)), closes [#119](https://github.com/meghjs/megh/issues/119)
+- feat(core)!: trim internal exports and fix public names before 1.0 ([cd7dcba](https://github.com/meghjs/megh/commit/cd7dcba98c591a521c45925f60ab7aef491d9168)), closes [#108](https://github.com/meghjs/megh/issues/108)
+
+### Bug Fixes
+
+- **core:** fail at startup when a feature sets a version without versioning ([789d1d7](https://github.com/meghjs/megh/commit/789d1d72e6fa125986e110277da53a0f20ba5d28))
+- **core:** run MeghTest apps through the real startup path ([89f7fc2](https://github.com/meghjs/megh/commit/89f7fc28662f72146e37c7b10951d04b720cb662)), closes [#96](https://github.com/meghjs/megh/issues/96)
+
+### Features
+
+- **core:** broadcast listeners with @Listener({ broadcast: true }) ([371a180](https://github.com/meghjs/megh/commit/371a180fa0bd37d63ab72a05e1efe708debf2e10))
+- **core:** default a feature's controller scan to src/features/<name> ([8622196](https://github.com/meghjs/megh/commit/86221961f278f5f6317688c92ddae836f45c6ff5))
+- **core:** features with Megh.createFeature() and app.useFeatures() ([2f4e940](https://github.com/meghjs/megh/commit/2f4e940b57e97c0f2beaada4123e4cbd92aec847))
+- **core:** Inertia login redirects and error pages from exception filters ([6b46cda](https://github.com/meghjs/megh/commit/6b46cda9961e21c861a3988891769bf42a062a35))
+- **core:** start queue workers at startup, and app.runWorkers() ([113b0e9](https://github.com/meghjs/megh/commit/113b0e90c347a0aad461430b885823a1076da7b9))
+- **core:** StringHelper, NumberHelper, DateHelper and PathHelper ([2bd5728](https://github.com/meghjs/megh/commit/2bd5728368d9524910ce2a4b61b237ac95808f3c))
+- **monitor:** request traces with a waterfall in megh monit ([ffa0733](https://github.com/meghjs/megh/commit/ffa073321ae3651a97a23283033c2ee52164c571))
+
+### Performance Improvements
+
+- **core:** create the request context values map on first set ([512b81b](https://github.com/meghjs/megh/commit/512b81bd1e68399944e4a6b80a695370901486de))
+- **core:** generated handlers for every route but multipart and uploads ([418b339](https://github.com/meghjs/megh/commit/418b339c605f5e8aae95b1d40bc166fa944737d8))
+- **core:** generated route handlers and flat DTO conversion (prototype) ([fd7a00b](https://github.com/meghjs/megh/commit/fd7a00b4298daaf7135fd392acf1f6bbb66665aa)), closes [Megh-decorator](https://github.com/Me/issues/decorator)
+
+### BREAKING CHANGES
+
+- megh serve no longer writes to dist/; it compiles into
+  .megh/build. Add .megh/ to .gitignore (and .dockerignore). megh.entry
+  pointing into dist/ keeps working under megh serve. Anything that relied
+  on dist/ holding the dev build must run megh build first or read
+  MEGH_BUILD_DIR.
+- These exports are removed from @meghjs/core:
+  ROUTE_META_KEY, CONTROLLER_META_KEY, PARAM_META_KEY, QUERY_META_KEY,
+  REQUEST_BODY_META_KEY, REQUEST_BODY_FILE_KEY, REQUEST_BODY_FILES_KEY,
+  REQUEST_USER_META_KEY, REQUEST_HEADER_META_KEY, REQUEST_SESSION_META_KEY,
+  DATASOURCE_META_KEY, AUTHORIZATION_META_KEY, PUBLIC_META_KEY,
+  API_CONTROLLER_METADATA_KEY, REQUEST_METADATA_KEY, HTTP_CODE_META_KEY,
+  REDIRECT_META_KEY, RESPONSE_HEADERS_META_KEY, CATCH_META_KEY,
+  FILTERS_META_KEY, registerController, getRegisteredControllers,
+  isController, registerService, getRegisteredServices,
+  createControllerDecorator, getDeclaredFilters, registerSocketSubscriber,
+  getSocketSubscribers, isPrivate, getPrivateChannelResolver,
+  EventSubscriberRegistry, checkHelpers, stringLength, isLength,
+  ParamMetaOptions, ParamMetaFilesOptions, MethodParamMeta, IRoute,
+  FuncRoute, isConstructor, formatUrl, parsedPath, normalizePath, sleep,
+  pick, exclude, autoCast, normalizeQueryDeep,
+  transformObjectByInstanceToObject, jsonToJs, jsonToInstance, getDataType,
+  isValidType, isValidJsonString, isClassValidatorClass,
+  validateObjectByInstance, REQUEST_VALIDATION_OPTIONS,
+  formatValidationMessage.
+
 # [0.8.0](https://github.com/meghjs/megh/compare/v0.7.3...v0.8.0) (2026-12-03)
 
 - feat!: rename @ApiController to @Controller ([9202926](https://github.com/meghjs/megh/commit/9202926b844de1f84b5ffd3c7748e6f751cd198a))

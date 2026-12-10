@@ -380,6 +380,24 @@ html:not(.dark) .vp-code-group .tabs { border-color: rgba(1, 106, 211, 0.12); }
 .vp-doc [class*='language-'] > span.lang { font-family: var(--vp-font-family-mono); }
 .vp-doc [class*='language-'] > button.copy { border-radius: 6px; }
 
+/* Phones: VitePress bleeds code blocks 24px past the content on each side
+   (square corners, no border). Our rounded, bordered panel then sticks out
+   of the screen, its edges clipped and the page scrolling sideways. Keep the
+   panel inside the content instead, and let long lines scroll within it. */
+@media (max-width: 639px) {
+  .vp-doc div[class*='language-'],
+  .vp-block {
+    margin: 16px 0;
+    max-width: 100%;
+  }
+  .vp-code-group .tabs {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  /* Long inline code (decorators, paths) wraps instead of widening the page. */
+  .vp-doc :not(pre) > code { overflow-wrap: break-word; }
+}
+
 /* Tip / info / warning / danger: tinted glass with a glowing left edge. */
 .custom-block {
   position: relative;
@@ -409,7 +427,8 @@ html:not(.dark) .vp-code-group .tabs { border-color: rgba(1, 106, 211, 0.12); }
 }
 
 /* Tables: mono uppercase headers, hover highlight. */
-.vp-doc table { border-radius: 10px; overflow: hidden; border: 1px solid var(--vp-c-divider); }
+/* overflow-x (not hidden) keeps VitePress's sideways scroll for wide tables on phones. */
+.vp-doc table { border-radius: 10px; overflow-x: auto; max-width: 100%; border: 1px solid var(--vp-c-divider); }
 .vp-doc th {
   font-family: var(--vp-font-family-mono);
   font-size: 11px;

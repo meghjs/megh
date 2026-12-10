@@ -14,6 +14,7 @@
  */
 import type { ParameterObject } from "./openapi";
 import { generateClassSchema } from "./swagger-schema";
+import { schemaToJsonSchema } from "../validator/standard-schema";
 
 export const QUERY_PARAMS_EXTENSION = "x-megh-query-parameters";
 
@@ -23,6 +24,7 @@ type QueryMeta = {
   required?: boolean;
   dataType?: unknown;
   validatorClass?: boolean;
+  standardSchema?: boolean;
 };
 
 const PRIMITIVES = new Set(["string", "number", "integer", "boolean"]);
@@ -36,9 +38,16 @@ function toParameter(
   name: string,
   schema: any,
   required: boolean,
+  location = "query",
 ): ParameterObject {
   const { description, example, ...rest } = schema ?? {};
-  const param: ParameterObject = { name, in: "query", required, schema: rest };
+  const param: ParameterObject = {
+    name,
+    in: location,
+    // Path parameters are always required (OpenAPI).
+    required: location === "path" ? true : required,
+    schema: rest,
+  };
   if (description !== undefined) param.description = description;
   if (example !== undefined) param.example = example;
   return param;
@@ -62,6 +71,18 @@ export function buildQueryParameters(query: QueryMeta[]): ParameterObject[] {
   const ordered = [...query].sort((a, b) => a.index - b.index);
   for (const q of ordered) {
     const type = q.dataType;
+    if (q.standardSchema) {
+      // Schema-based: documented from the schema's JSON schema, if any.
+      const json = schemaToJsonSchema(type as any);
+      if (q.key === "all") {
+        const required: string[] = json?.required ?? [];
+        for (const [name, prop] of Object.entries<any>(json?.properties ?? {}))
+          add(toParameter(name, prop, required.includes(name)));
+      } else {
+        add(toParameter(q.key, json ?? { type: "string" }, !!q.required));
+      }
+      continue;
+    }
     if (q.key === "all") {
       if (!q.validatorClass || !isClass(type)) continue;
       const schema = generateClassSchema(type, { inline: true });
@@ -90,10 +111,43 @@ export function buildQueryParameters(query: QueryMeta[]): ParameterObject[] {
 }
 
 /**
+ * Parameters for schema-based `@Param()` / `@Header()` metadata: a whole-object
+ * schema gives one parameter per property, a keyed one that parameter. Only
+ * schemas the library can turn into JSON Schema are documented.
+ */
+export function buildSchemaParameters(
+  metas: QueryMeta[],
+  location: "path" | "header",
+): ParameterObject[] {
+  const out: ParameterObject[] = [];
+  const ordered = metas
+    .filter((m) => m.standardSchema)
+    .sort((a, b) => a.index - b.index);
+  for (const m of ordered) {
+    const json = schemaToJsonSchema(m.dataType as any);
+    if (!json) continue;
+    if (m.key === "all") {
+      const required: string[] = json.required ?? [];
+      for (const [name, prop] of Object.entries<any>(json.properties ?? {}))
+        out.push(toParameter(name, prop, required.includes(name), location));
+    } else {
+      out.push(toParameter(m.key, json, !!m.required, location));
+    }
+  }
+  return out;
+}
+
+/**
  * `@fastify/swagger` `transformObject` hook: add every route's
  * {@link QUERY_PARAMS_EXTENSION} to the operation's `parameters`. A query
  * parameter already documented (e.g. through `@OpenApi({ query })`) wins.
  */
+function isGuessedPathParam(p: any): boolean {
+  const schema = p?.schema ?? {};
+  const keys = Object.keys(schema);
+  return keys.length === 0 || (keys.length === 1 && schema.type === "string");
+}
+
 export function applyQueryParamExtensions<T = any>(document: T): T {
   const paths = (document as any)?.paths;
   if (!paths || typeof paths !== "object") return document;
@@ -108,11 +162,15 @@ export function applyQueryParamExtensions<T = any>(document: T): T {
       delete operation[QUERY_PARAMS_EXTENSION];
 
       const params: any[] = (operation.parameters ??= []);
-      const documented = new Set(
-        params.filter((p) => p?.in === "query").map((p) => p.name),
-      );
       for (const p of ext) {
-        if (!documented.has(p.name)) params.push(structuredClone(p));
+        const at = params.findIndex(
+          (x) => x?.in === p.in && x?.name === p.name,
+        );
+        if (at === -1) params.push(structuredClone(p));
+        // A path parameter @fastify/swagger only guessed from the URL
+        // (plain string) takes the schema's shape.
+        else if (p.in === "path" && isGuessedPathParam(params[at]))
+          params[at] = structuredClone(p);
       }
     }
   }

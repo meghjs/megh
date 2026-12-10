@@ -88,7 +88,8 @@ export type BuildRequestBodyInput = {
   /** `requestBody` from `@OpenApi`, if any. */
   requestBody?: RequestBodyOptions | ReferenceObject | Function;
   /** DTO class of the route's `@Body()` parameter, if any. */
-  bodyClass?: Function;
+  /** A DTO class, or a JSON schema (schema-based `@Body(schema)`). */
+  bodyClass?: Function | Record<string, any>;
   /** Media types the route accepts (`consumes`), used when none is given. */
   consumes?: string[];
 };

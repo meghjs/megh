@@ -56,6 +56,10 @@ import {
   CompiledValidator,
 } from "../common/utils/compiled-validation";
 import { isMeghValidatorClass } from "../validator/metadata";
+import {
+  runSchemaValidation,
+  schemaToJsonSchema,
+} from "../validator/standard-schema";
 import { runValidation } from "../validator/compiler";
 import { assertMeghOnly } from "../validator/compat";
 import {
@@ -90,6 +94,7 @@ import {
 import {
   buildQueryParameters,
   QUERY_PARAMS_EXTENSION,
+  buildSchemaParameters,
 } from "../openapi/query-params";
 import mime from "mime";
 import { HTTPMethods, FastifyInstance, FastifyReply } from "fastify";
@@ -145,7 +150,7 @@ function normalizeParamsToJsonSchema(
  */
 function buildRouteSchema(
   raw: any,
-  bodyClass?: Function,
+  bodyClass?: Function | Record<string, any>,
   route: {
     declared?: ReturnType<typeof declaredResponses>;
     validates?: boolean;
@@ -647,6 +652,13 @@ export class MeghRouter {
     (meta as any)._hasValidatorBody = meta.body.some(
       (b: any) => b.validatorClass,
     );
+    // Schema-based @Param() / @Header() (class types there aren't validated).
+    (meta as any)._hasSchemaParams = meta.params.some(
+      (p: any) => p.standardSchema,
+    );
+    (meta as any)._hasSchemaHeaders = meta.headers.some(
+      (h: any) => h.standardSchema,
+    );
 
     perClass.set(method, meta);
     return meta;
@@ -806,18 +818,40 @@ export class MeghRouter {
 
       // DTO of the route's @Body() parameter, documented as the request body
       // unless @OpenApi supplies a raw Fastify `body` schema.
-      const bodyClass = swaggerMeta.body
-        ? undefined
-        : allMeta.body.find(
-            (b) => b.validatorClass && typeof b.dataType === "function",
-          )?.dataType;
+      // A schema-based @Body(schema) is documented by its JSON schema, when
+      // the library can produce one.
+      const _bodySchemaParam = allMeta.body.find(
+        (b: any) => b.standardSchema && b.key === "all",
+      );
+      // `@Body("key", schema)` parameters: one property each.
+      const _bodyFieldSchemas = allMeta.body.filter(
+        (b: any) => b.standardSchema && b.key !== "all",
+      );
+      const _bodyFields: Record<string, any> = {};
+      for (const b of _bodyFieldSchemas)
+        _bodyFields[b.key] = schemaToJsonSchema(b.dataType) ?? {};
+      const bodyClass: Function | Record<string, any> | undefined =
+        swaggerMeta.body
+          ? undefined
+          : _bodySchemaParam
+            ? schemaToJsonSchema(_bodySchemaParam.dataType)
+            : _bodyFieldSchemas.length > 0
+              ? { type: "object", properties: _bodyFields }
+              : allMeta.body.find(
+                  (b: any) =>
+                    b.validatorClass &&
+                    !b.standardSchema &&
+                    typeof b.dataType === "function",
+                )?.dataType;
 
       // ✅ Normalize params/query/headers into valid JSON Schema
       const routeSchema = buildRouteSchema(schema, bodyClass, {
         declared: declaredResponses(ctrl.constructor, method),
-        validates: [...allMeta.body, ...allMeta.query].some(
-          (p) => p.validatorClass,
-        ),
+        validates:
+          [...allMeta.body, ...allMeta.query].some((p) => p.validatorClass) ||
+          [...allMeta.params, ...allMeta.headers].some(
+            (p: any) => p.standardSchema,
+          ),
         authorized: !!(
           authClsMeata.authorize ||
           authClsMethodMeata.authorize ||
@@ -826,7 +860,12 @@ export class MeghRouter {
       });
 
       // @Query() parameters, documented only (Megh validates them itself).
-      const queryParams = buildQueryParameters(allMeta.query as any);
+      const queryParams = [
+        ...buildQueryParameters(allMeta.query as any),
+        // Schema-based @Param() / @Header(), on the same extension.
+        ...buildSchemaParameters(allMeta.params as any, "path"),
+        ...buildSchemaParameters(allMeta.headers as any, "header"),
+      ];
       if (queryParams.length > 0)
         routeSchema[QUERY_PARAMS_EXTENSION] = queryParams;
 
@@ -894,6 +933,10 @@ export class MeghRouter {
       // validator returned a promise.
       const _compile = (meta: any): CompiledValidator | undefined => {
         if (!meta.validatorClass) return undefined;
+        if (meta.standardSchema) {
+          return ((value: unknown) =>
+            runSchemaValidation(meta.dataType, value)) as CompiledValidator;
+        }
         if (isMeghValidatorClass(meta.dataType)) {
           assertMeghOnly(meta.dataType);
           return ((value: unknown) =>
@@ -905,6 +948,10 @@ export class MeghRouter {
       };
       const _queryValidators = allMeta.query.map(_compile);
       const _bodyValidators = allMeta.body.map(_compile);
+      const _schemaOnly = (meta: any) =>
+        meta.standardSchema ? _compile(meta) : undefined;
+      const _paramValidators = allMeta.params.map(_schemaOnly);
+      const _headerValidators = allMeta.headers.map(_schemaOnly);
 
       // @Redirect and @ResponseHeader on the route.
       const _redirect: { url: string; statusCode: number } | undefined =
@@ -950,6 +997,8 @@ export class MeghRouter {
         responseHeaders: _responseHeaders,
         queryValidators: _queryValidators,
         bodyValidators: _bodyValidators,
+        paramValidators: _paramValidators,
+        headerValidators: _headerValidators,
         sendResult,
         validationError,
       });
@@ -1042,6 +1091,24 @@ export class MeghRouter {
                 }
               }
 
+              // Schema-based @Param() and @Header(), in that order.
+              for (const [_metas, _validators, _on] of [
+                [allMeta.params, _paramValidators, "_hasSchemaParams"],
+                [allMeta.headers, _headerValidators, "_hasSchemaHeaders"],
+              ] as const) {
+                if (!(allMeta as any)[_on]) continue;
+                for (let i = 0; i < _metas.length; i++) {
+                  const _validate = _validators[i];
+                  if (!_validate) continue;
+                  const _idx = (_metas[i] as any).index;
+                  let result: any = _validate(args[_idx]);
+                  if (result && typeof result.then === "function")
+                    result = await result;
+                  if (result.errors) throw validationError(result.errors);
+                  args[_idx] = result.value;
+                }
+              }
+
               if ((allMeta as any)._hasValidatorQuery) {
                 for (let i = 0; i < allMeta.query.length; i++) {
                   const queryMeta = allMeta.query[i];
@@ -1124,7 +1191,10 @@ export class MeghRouter {
       const p = meta.params[i];
       const raw =
         p.key === "all" ? { ...req.params } : (req.params[p.key] ?? null);
-      args[p.index] = autoCast(raw, p.dataType, p.schema);
+      // A schema gets the raw strings: it does its own coercion.
+      args[p.index] = (p as any).standardSchema
+        ? raw
+        : autoCast(raw, p.dataType, p.schema);
     }
 
     for (let i = 0; i < meta.query.length; i++) {
@@ -1133,12 +1203,19 @@ export class MeghRouter {
         q.key === "all"
           ? normalizeQueryDeep({ ...req.query })
           : req.query[q.key];
-      args[q.index] = autoCast(raw, q.dataType, q.schema);
+      args[q.index] = (q as any).standardSchema
+        ? raw
+        : autoCast(raw, q.dataType, q.schema);
     }
 
     for (let i = 0; i < meta.body.length; i++) {
+      const b = meta.body[i] as any;
       const _fd = (req as any).formData;
-      args[meta.body[i].index] = _fd ? { ...req.body, ..._fd } : req.body;
+      const whole = _fd ? { ...req.body, ..._fd } : req.body;
+      // `@Body("key", schema)` gets that one field; other keyed @Body() the
+      // whole body, as before.
+      args[b.index] =
+        b.standardSchema && b.key !== "all" ? (whole as any)?.[b.key] : whole;
     }
 
     for (let i = 0; i < meta.currentUser.length; i++) {

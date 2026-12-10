@@ -141,7 +141,12 @@ class CreateUserDto {
 }
 ```
 
-→ [Validation](https://meghjs.github.io/core-concept/validation)
+Prefer Zod? Pass a schema instead of a class: `@Body(CreateUser)` works with
+Zod, Valibot, ArkType or any [Standard Schema](https://standardschema.dev)
+library, on `@Body()`, `@Query()`, `@Param()` and `@Header()`.
+
+→ [Validation (Class-based)](https://meghjs.github.io/core-concept/validation) ·
+[Validation (Schema-based)](https://meghjs.github.io/core-concept/schema-validation)
 
 #### Error handling
 

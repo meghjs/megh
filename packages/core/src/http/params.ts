@@ -15,6 +15,10 @@ import {
 } from "../common/container";
 import { getDataType, isClassValidatorClass } from "../common/helpers";
 import { isMeghValidatorClass } from "../validator/metadata";
+import {
+  isStandardSchema,
+  type StandardSchemaV1,
+} from "../validator/standard-schema";
 
 type ParameterOptions = {
   required?: boolean;
@@ -24,7 +28,18 @@ type ParameterOptions = {
    * decorator metadata (tsx, esbuild, SWC), e.g. `@Body({ type: CreateUserDto })`.
    */
   type?: any;
+  /**
+   * Schema-based validation: a Standard Schema (Zod, Valibot, ArkType, ...)
+   * to validate the value with, instead of a DTO class. On `@Body()`,
+   * `@Query()`, `@Param()` and `@Header()`, for the whole object or one key:
+   * `@Body(schema)`, `@Body("email", schema)`, `@Param("id", schema)`.
+   * The handler gets the schema's output; with a key, only that value.
+   */
+  schema?: StandardSchemaV1;
 };
+
+/** Where a parameter decorator accepts a schema (`@Body(schema)`). */
+type KeyOrOptions = string | ParameterOptions | StandardSchemaV1;
 
 /**
  * Best-effort parameter names from the function source. Only used for
@@ -79,16 +94,49 @@ function readParameterNames(fn: unknown): string[] {
 function createParamDecorator(
   type: string | symbol,
 ): (
-  key?: string | ParameterOptions,
-  options?: ParameterOptions,
+  key?: KeyOrOptions,
+  options?: ParameterOptions | StandardSchemaV1,
 ) => ParameterDecorator {
   return function (
-    key?: string | ParameterOptions,
-    options: ParameterOptions = {},
+    keyArg?: KeyOrOptions,
+    optionsArg: ParameterOptions | StandardSchemaV1 = {},
   ): ParameterDecorator {
-    if (key !== null && typeof key === "object") {
-      options = key;
+    let key: string | undefined;
+    let options: ParameterOptions;
+    if (isStandardSchema(keyArg)) {
       key = undefined;
+      options = { schema: keyArg };
+    } else if (keyArg !== null && typeof keyArg === "object") {
+      key = undefined;
+      options = keyArg as ParameterOptions;
+    } else {
+      key = keyArg as string | undefined;
+      options = isStandardSchema(optionsArg)
+        ? { schema: optionsArg }
+        : (optionsArg as ParameterOptions);
+    }
+    const schema = options.schema;
+    if (schema !== undefined) {
+      if (!isStandardSchema(schema)) {
+        throw new Error(
+          "[Megh] The `schema` option needs a Standard Schema (Zod, Valibot, ArkType, ...).",
+        );
+      }
+      if (
+        type !== "route:body" &&
+        type !== "route:query" &&
+        type !== "route:param" &&
+        type !== "route:header"
+      ) {
+        throw new Error(
+          "[Megh] Schema-based validation is supported on @Body(), @Query(), @Param() and @Header().",
+        );
+      }
+      if (options.type !== undefined) {
+        throw new Error(
+          "[Megh] Pass either `type` (a DTO class) or `schema`, not both.",
+        );
+      }
     }
     return function (target: any, propertyKey: any, parameterIndex: number) {
       let metaKey: string | symbol;
@@ -131,6 +179,24 @@ function createParamDecorator(
       );
       const parameterTypes: unknown[] =
         Reflect.getMetadata("design:paramtypes", target, propertyKey) || [];
+      if (schema !== undefined) {
+        // Schema-based: the schema validates and decides what's required.
+        existingParams.push({
+          index: parameterIndex,
+          key: typeof key === "string" ? key : "all",
+          name: paramNames[parameterIndex],
+          required: options.required ?? false,
+          validate: true,
+          dataType: schema,
+          validatorClass: true,
+          standardSchema: true,
+          schema: null,
+          type,
+          missingType: false,
+        });
+        Reflect.defineMetadata(metaKey, existingParams, target, propertyKey);
+        return;
+      }
       const paramDataType = options.type ?? parameterTypes[parameterIndex];
       const validatorClass =
         isClassValidatorClass(paramDataType as any) ||

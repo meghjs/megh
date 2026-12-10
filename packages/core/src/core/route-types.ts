@@ -14,6 +14,8 @@ export interface ParamMetaOptions {
   validate: boolean;
   dataType: any;
   validatorClass: boolean;
+  /** Schema-based validation: `dataType` is a Standard Schema, not a class. */
+  standardSchema?: boolean;
   schema?: any;
   type:
     | "route:param"
