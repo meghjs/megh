@@ -86,7 +86,17 @@ The scaffold's `tsconfig.json` sets `"module": "nodenext"` and
 both ESM and CommonJS without a dual-package hazard. If you switch an existing
 project to ESM, add `"type": "module"` to `package.json`, ensure `tsconfig.json`
 uses `"module": "nodenext"` (not `"CommonJS"`), and add `.js` extensions to
-relative imports. Run `npx megh doctor` to verify the setup.
+relative imports. Run `npx megh doctor` to verify the setup; it warns when an
+ESM project resolves imports with anything other than `node16`/`nodenext`
+(`"bundler"` accepts `./x` without `.js`, which Node then can't find).
+
+**Circular injection behaves differently in ESM.** If two services inject each
+other (`A` takes `B` in its constructor and `B` takes `A`), the emitted
+decorator metadata reads the other class while its module is still loading. In
+ESM that throws `ReferenceError: Cannot access 'B' before initialization`; in
+CommonJS the parameter silently becomes `undefined`. Either way it's a cycle to
+break: move the shared logic into a third service, or have one side call
+`inject(B)` inside the method that needs it instead of taking it in the constructor.
 
 ### `megh build` fails after upgrading to TypeScript 6
 

@@ -5,6 +5,7 @@ export const MODULE_FORMATS = ["commonjs", "esm"] as const;
 export type ModuleFormat = (typeof MODULE_FORMATS)[number];
 export const DEFAULT_MODULE_FORMAT: ModuleFormat = "commonjs";
 
+const NODE_TS_MODULES = new Set(["node16", "node18", "node20", "nodenext"]);
 const ESM_ONLY_TS_MODULES = new Set(["es6", "es2015", "es2020", "es2022", "es2024", "esnext", "preserve"]);
 
 /**
@@ -46,6 +47,14 @@ export function moduleConfigMismatch(
   const format = projectModuleFormat(root);
   const rawModule = typeof compilerOptions?.module === "string" ? compilerOptions.module : undefined;
   const mod = rawModule?.toLowerCase();
+  if (format === "esm" && !mod) {
+    return {
+      status: "warn",
+      detail:
+        'package.json sets "type": "module", but tsconfig.json sets no "module" ' +
+        '(set "module": "nodenext" and "moduleResolution": "nodenext")',
+    };
+  }
   if (!mod) return null;
   if (format === "esm" && mod === "commonjs") {
     return {
@@ -54,6 +63,23 @@ export function moduleConfigMismatch(
         'package.json sets "type": "module", but tsconfig.json sets "module": "commonjs" ' +
         '(set "module": "nodenext" and "moduleResolution": "nodenext")',
     };
+  }
+  if (format === "esm") {
+    // node16/nodenext make TypeScript require `.js` on relative imports, as
+    // Node's ESM loader does. Other settings ("bundler") typecheck `./x`,
+    // which then fails at runtime with ERR_MODULE_NOT_FOUND.
+    const rawResolution =
+      typeof compilerOptions?.moduleResolution === "string" ? compilerOptions.moduleResolution : undefined;
+    const resolution = rawResolution?.toLowerCase() ?? (NODE_TS_MODULES.has(mod) ? mod : undefined);
+    if (!resolution || !NODE_TS_MODULES.has(resolution)) {
+      const current = rawResolution ? `"moduleResolution": "${rawResolution}"` : `"module": "${rawModule}"`;
+      return {
+        status: "warn",
+        detail:
+          `package.json sets "type": "module", but tsconfig.json uses ${current}, which lets relative imports ` +
+          'skip the ".js" extension that Node needs (set "module": "nodenext" and "moduleResolution": "nodenext")',
+      };
+    }
   }
   if (format === "commonjs" && ESM_ONLY_TS_MODULES.has(mod)) {
     return {
