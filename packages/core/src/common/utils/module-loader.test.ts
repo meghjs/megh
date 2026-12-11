@@ -2,7 +2,8 @@ import { spawnSync } from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { pathToFileURL } from "url";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isEsmFile, loadUserModule } from "./module-loader";
 import { scanModules } from "../../core/discovery";
 
@@ -82,6 +83,74 @@ describe("loadUserModule", () => {
     expect((await loadUserModule(mod)).value).toBe("hello-esm:async");
     expect((await loadUserModule(mjs)).default).toBe(42);
   });
+});
+
+describe("loadUserModule failures and TypeScript runtimes", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    delete (globalThis as any).__meghBoomRuns;
+  });
+
+  it("rethrows a CommonJS module's own error under a TypeScript runtime without running it twice", async () => {
+    vi.stubEnv("TS_NODE_PROJECT", "tsconfig.json");
+    write("cjs/package.json", JSON.stringify({ name: "cjs-app" }));
+    const boom = write(
+      "cjs/boom.js",
+      "globalThis.__meghBoomRuns = (globalThis.__meghBoomRuns ?? 0) + 1;\nthrow new Error('db config missing');\n",
+    );
+
+    await expect(loadUserModule(boom)).rejects.toThrow("db config missing");
+    expect((globalThis as any).__meghBoomRuns).toBe(1);
+  });
+
+  const tsxCli =
+    process.env.MEGH_TEST_TSX ??
+    (() => {
+      try {
+        return require.resolve("tsx/cli");
+      } catch {
+        return undefined;
+      }
+    })();
+
+  it.skipIf(!tsxCli)(
+    "loads an ESM .ts module under the tsx CLI without a second copy of its imports",
+    () => {
+      write(
+        "tsx-app/package.json",
+        JSON.stringify({ name: "tsx-app", type: "module" }),
+      );
+      write(
+        "tsx-app/src/svc.ts",
+        "export const svcId: number = Math.random();\n(globalThis as any).svcLoads = ((globalThis as any).svcLoads ?? 0) + 1;\n",
+      );
+      write(
+        "tsx-app/src/controller.ts",
+        "import { svcId } from './svc.js';\nexport const seenSvcId: number = svcId;\n",
+      );
+      const loader = pathToFileURL(
+        path.join(__dirname, "module-loader.ts"),
+      ).href;
+      const controller = path.join(tmp, "tsx-app", "src", "controller.ts");
+      const serve = write(
+        "tsx-app/src/serve.ts",
+        "import { svcId } from './svc.js';\n" +
+          `import { loadUserModule } from ${JSON.stringify(loader)};\n` +
+          `const mod: any = await loadUserModule(${JSON.stringify(controller)});\n` +
+          "console.log(JSON.stringify({ same: mod.seenSvcId === svcId, loads: (globalThis as any).svcLoads }));\n",
+      );
+
+      const run = spawnSync(process.execPath, [tsxCli!, serve], {
+        cwd: path.join(tmp, "tsx-app"),
+        encoding: "utf8",
+      });
+      expect(run.stderr).toBe("");
+      expect(JSON.parse(run.stdout.trim().split("\n").pop()!)).toEqual({
+        same: true,
+        loads: 1,
+      });
+    },
+  );
 });
 
 describe("scanModules and ESM package exports", () => {

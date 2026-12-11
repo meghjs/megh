@@ -273,6 +273,33 @@ describe("doctor module checks", () => {
     const warnCjs = runChecks(path.join(tmp, "cjs")).find((c) => c.name === "Module system");
     expect(warnCjs?.status).toBe("warn");
   });
+
+  it("warns when an ESM project doesn't resolve imports the way Node does", () => {
+    write("esm2/package.json", JSON.stringify({ name: "c", type: "module" }));
+    const check = (compilerOptions: Record<string, unknown>) => {
+      write(
+        "esm2/tsconfig.json",
+        JSON.stringify({
+          compilerOptions: { experimentalDecorators: true, emitDecoratorMetadata: true, ...compilerOptions },
+        }),
+      );
+      return runChecks(path.join(tmp, "esm2")).find((c) => c.name === "Module system");
+    };
+
+    // "bundler" typechecks `./x` without `.js`, which Node then can't find.
+    const bundler = check({ module: "esnext", moduleResolution: "bundler" });
+    expect(bundler?.status).toBe("warn");
+    expect(bundler?.detail).toContain('"moduleResolution": "bundler"');
+    expect(bundler?.detail).toContain('"nodenext"');
+
+    const missing = check({});
+    expect(missing?.status).toBe("warn");
+    expect(missing?.detail).toContain('"module"');
+
+    // node16/nodenext imply their own resolution.
+    expect(check({ module: "nodenext" })?.status).toBe("ok");
+    expect(check({ module: "Node16", moduleResolution: "Node16" })?.status).toBe("ok");
+  });
 });
 
 describe("ESM runtime end-to-end (tsc, SWC, route:list, event:list, migrate, db:seed)", () => {

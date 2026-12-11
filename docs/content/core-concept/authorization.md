@@ -257,6 +257,9 @@ Narrower scope always wins (`method > controller > feature > global default`):
 | *(any)* | `@Public()` | `@Authorized()` | **Protected** by method authorizer |
 | *(none)* | *(none)* | *(none)* | Global `default` if set, else public |
 
+- **Not inherited:** `@Public()` applies only to the class or method it is
+  written on. A subclass of a `@Public()` controller, or an override of a
+  `@Public()` method, is protected as usual unless it adds `@Public()` itself.
 - **Same-target conflict:** placing both `@Public()` and `@Authorized()` on the
   *same* method or *same* controller logs a warning at boot and keeps
   `@Authorized()`.

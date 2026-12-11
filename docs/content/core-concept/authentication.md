@@ -135,6 +135,10 @@ app.useAuthentication({
 });
 ```
 
+Call `useAuthentication()`, `useAuthorization()` and `useMiddlewares()` before
+`app.run()` (or in an `onInit` hook). Routes are built after `onInit`, so a
+later call would have no effect; Megh throws instead.
+
 In a chain or map, Megh runs handlers sequentially and stops as soon as one
 returns a non-null, non-undefined user — later handlers are not called for that
 request.

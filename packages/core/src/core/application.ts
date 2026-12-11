@@ -166,6 +166,8 @@ export class MeghApplication implements IMeghApplication {
   private router: MeghRouter;
   private static instance: MeghApplication;
   private alreadyRun = false;
+  /** Set once routes are built; auth settings after that would be ignored. */
+  private routesBuilt = false;
   /** Set once routes are being mapped; Fastify plugins can no longer be added. */
   private routesMapped = false;
   private hasSwagger = false;
@@ -617,6 +619,7 @@ export class MeghApplication implements IMeghApplication {
     middlewares: Constructor<MeghMiddleware>[],
     options?: GlobalMiddlewareOptions,
   ) {
+    this.assertRoutesNotBuilt("useMiddlewares");
     if (options?.afterAuth) {
       this.router.addPostAuthGlobalMiddlewares(middlewares);
       return this;
@@ -648,6 +651,7 @@ export class MeghApplication implements IMeghApplication {
    * @see MeghAuthentication
    */
   useAuthentication(authentication: AuthenticationHandlers) {
+    this.assertRoutesNotBuilt("useAuthentication");
     const errMsg =
       "[Megh] useAuthentication expects an authentication class, an array of classes, or a map of named classes, e.g. app.useAuthentication(JwtAuthentication).";
     if (typeof authentication === "function") {
@@ -699,6 +703,7 @@ export class MeghApplication implements IMeghApplication {
     authorization: AuthorizationHandlers,
     options: UseAuthorizationOptions = {},
   ) {
+    this.assertRoutesNotBuilt("useAuthorization");
     if (typeof authorization === "function") {
       this.router.setAuthorizeMiddleware(authorization);
     } else {
@@ -1734,6 +1739,18 @@ export class MeghApplication implements IMeghApplication {
     }
   }
 
+  /**
+   * Auth settings are read when routes are built, after the `onInit` hooks.
+   * Later calls would be silently ignored, leaving routes unprotected.
+   */
+  private assertRoutesNotBuilt(method: string) {
+    if (this.routesBuilt) {
+      throw new SystemUseError(
+        `${method}() must be called before run() or in an onInit hook; routes are already built, so it would have no effect.`,
+      );
+    }
+  }
+
   private assertNotStarted(method: string) {
     if (this.alreadyRun) {
       throw new SystemUseError(`${method}() must be called before run()`);
@@ -1937,6 +1954,7 @@ export class MeghApplication implements IMeghApplication {
 
     await this._mapControllers();
     this.router.processFunctionalRoutes();
+    this.routesBuilt = true;
 
     // Start scheduler after DB is ready and controllers are mapped,
     // but before the HTTP server starts accepting traffic.
