@@ -86,7 +86,7 @@ for (const [src, compiled] of files) {
     const authOf = (target, name) => {
       const keys = name === undefined ? Reflect.getMetadataKeys(target) : Reflect.getMetadataKeys(target, name);
       const find = (desc) => (keys || []).find((k) => typeof k === "symbol" && k.description === desc);
-      const a = find("idatasource:authorization");
+      const a = find("iauthorization:options") || find("idatasource:authorization");
       const p = find("megh:public");
       return {
         authorized: a ? (name === undefined ? Reflect.getMetadata(a, target) : Reflect.getMetadata(a, target, name)) : undefined,
@@ -94,15 +94,18 @@ for (const [src, compiled] of files) {
       };
     };
     const cls = authOf(value);
+    const fmtAuth = (a) => "authorized" + (a.options && a.options.name ? ":" + a.options.name : "");
     for (const name of Object.getOwnPropertyNames(proto)) {
       if (name === "constructor") continue;
       const method = Reflect.getMetadata("route:method", proto, name);
       if (!method) continue;
       const own = authOf(value, name);
-      const authorized = own.authorized || cls.authorized;
-      const auth = authorized && authorized.authorize
-        ? "authorized" + (authorized.options && authorized.options.name ? ":" + authorized.options.name : "")
-        : own.isPublic || cls.isPublic ? "public" : "default";
+      const auth =
+        own.authorized && own.authorized.authorize ? fmtAuth(own.authorized)
+        : own.isPublic ? "public"
+        : cls.authorized && cls.authorized.authorize ? fmtAuth(cls.authorized)
+        : cls.isPublic ? "public"
+        : "default";
       // @Tool() from @meghjs/ai, keyed by Symbol.for("megh:tool").
       const toolKey = (Reflect.getMetadataKeys(proto, name) || []).find(
         (k) => typeof k === "symbol" && k.description === "megh:tool");
@@ -234,10 +237,7 @@ export function scanRoutes(source: string, file: string): Route[] {
     for (const r of body.matchAll(methodRe)) {
       // The method's decorators: the lines above @Get, and up to its name.
       const own = scanAuth(trailingDecorators(body.slice(0, r.index!)) + r[0]);
-      const auth: RouteAuth =
-        own?.startsWith("authorized") ? own
-        : classAuth?.startsWith("authorized") ? classAuth
-        : own ?? classAuth ?? "default";
+      const auth: RouteAuth = own ?? classAuth ?? "default";
       // From the previous handler to this one: @Tool({...}) often spans lines.
       const tool = scanTool(body.slice(prevEnd, r.index! + r[0].length), m[2], r[3]);
       prevEnd = r.index! + r[0].length;

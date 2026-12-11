@@ -173,10 +173,10 @@ describe("deny-by-default authorization (#142)", () => {
     expect(responses("/items/open")).not.toContain("401");
   });
 
-  it("warns when a route is both @Public and @Authorized", async () => {
-    @Public()
+  it("warns when the same route is marked both @Public and @Authorized", async () => {
     @Controller("/mixed")
     class MixedController {
+      @Public()
       @Authorized()
       @Get("/")
       get() {
@@ -194,5 +194,55 @@ describe("deny-by-default authorization (#142)", () => {
     );
     // @Authorized wins: still protected.
     expect((await get(app, "/mixed")).statusCode).toBe(403);
+  });
+
+  it("lets method @Public() override controller @Authorized() without warning", async () => {
+    @Authorized()
+    @Controller("/account")
+    class AccountController {
+      @Get("/me")
+      me() {
+        return { ok: "me" };
+      }
+
+      @Public()
+      @Get("/register")
+      register() {
+        return { ok: "register" };
+      }
+    }
+    const app = await boot({ default: "authenticated" }, (a) =>
+      a.useControllers([AccountController]),
+    );
+    expect(warn).not.toHaveBeenCalled();
+    expect((await get(app, "/account/me")).statusCode).toBe(403);
+    expect((await get(app, "/account/me", "ann")).statusCode).toBe(200);
+    expect((await get(app, "/account/register")).statusCode).toBe(200);
+  });
+
+  it("lets method @Authorized() override controller @Public() without warning", async () => {
+    @Public()
+    @Controller("/portal")
+    class PortalController {
+      @Get("/")
+      home() {
+        return { ok: "home" };
+      }
+
+      @Authorized({ role: "admin" })
+      @Get("/secret")
+      secret() {
+        return { ok: "secret" };
+      }
+    }
+    const app = await boot({ default: "authenticated" }, (a) =>
+      a.useControllers([PortalController]),
+    );
+    expect(warn).not.toHaveBeenCalled();
+    expect((await get(app, "/portal")).statusCode).toBe(200);
+    expect((await get(app, "/portal/secret")).statusCode).toBe(403);
+    expect((await get(app, "/portal/secret", "ann", "admin")).statusCode).toBe(
+      200,
+    );
   });
 });

@@ -42,7 +42,7 @@ class HeaderAuthentication extends MeghAuthentication {
 @AppService
 class RequireUser {
   authorize(req: IRequest) {
-    return (req as any).user ? req : false;
+    return Boolean((req as any).user);
   }
 }
 

@@ -140,7 +140,7 @@ class NamedController {
 @AppService
 class DenyByReturningFalse {
   authorize(req: IRequest) {
-    return req.headers["x-allow"] === "yes" ? req : false;
+    return req.headers["x-allow"] === "yes";
   }
 }
 

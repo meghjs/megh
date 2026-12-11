@@ -5,7 +5,11 @@ description: Generating resources, controllers, services, models, classes, middl
 
 # Generators
 
-The `make:*` commands write new files from templates. Models are read from your migrations, and `make:resource` writes a complete REST API for a model. Most generators also write a unit test next to the file (see [Tests](#tests)). Every `make:*` command takes `-f` / `--force` to overwrite an existing file.
+The `make:*` commands write new files from templates. Models are read from your
+migrations, and `make:resource` writes a complete REST API for a model. Most
+generators also write a unit test next to the file (see [Tests](#tests)). Every
+`make:*` command takes `-f` / `--force` to overwrite existing files and `-y` /
+`--yes` to apply changes without interactive diff confirmation.
 
 ## Folders
 
@@ -141,10 +145,26 @@ nullable columns and columns with a default are optional, and the generated
 primary key and timestamps are left out. A missing row gives a 404.
 
 If there is neither a model nor a migration for the table, nothing is
-written; create the migration first (`megh make:migration create_users_table`).
-Use `--table <name>` when the table name isn't the plural snake_case name, and
-`-f` to overwrite existing DTO, service and controller files. Nested names
-work too: `megh m:r admin/user` writes to `src/admin/` and serves
+written; create the migration first (`megh make:migration create_users_table`),
+or pass `--template` / `--fields` to generate the migration too:
+
+```sh
+npx megh make:resource Product --template ecommerce/product --factory
+npx megh make:resource Ticket --fields "title,body,status:in(open|closed),user_id:cascade"
+```
+
+| Option | Effect |
+| --- | --- |
+| `-t, --table <table>` | Table name to read when the model is missing (default: plural snake_case) |
+| `--template [ref]` | Create the migration and model from a template (omit value to pick interactively) |
+| `--fields <list>` | Columns to add or replace (see [Templates and Fields](/cli/scaffold/templates)) |
+| `--factory` | With `--template`/`--fields`: also generate a model factory |
+| `--no-deps` | With `--template`/`--fields`: skip creating tables referenced by foreign keys |
+| `--notest` (`-nt`, `--no-test`) | Skip generating service and controller `.spec.ts` files |
+| `-f, --force`, `-y, --yes` | Overwrite existing files / apply without prompting |
+
+Nested names go inside each type folder: `megh m:r admin/user` writes
+`src/{models,dtos,services,controllers}/admin/user.*.ts` and serves
 `/admin/users`. See [Folders](#folders).
 
 If the model is a [TypeORM](/advanced/database) entity instead, the service
@@ -178,8 +198,9 @@ controller delegates to the service, which queries the [MeghORM](/advanced/orm)
 model (`--orm` says so explicitly). To use a [TypeORM](/advanced/database)
 repository instead, add `--typeorm`.
 
-Use `-rt <dir>` to place the file under a different directory, and `--base-path`
-to emit `@Controller` without a route prefix.
+Use `-rt <dir>` (`--root`) to place the file under a different directory,
+`--feature <name>` to write into `src/features/<name>/` and register it in the
+feature file, and `--base-path` to emit `@Controller` without a route prefix.
 
 ## Service
 
@@ -387,9 +408,9 @@ npx megh make:view pages.about     # or pages/about
 npx megh m:v pages.about
 ```
 
-Writes `views/pages/about.megh.html`, which you render with
-`Results.View('pages.about', data)`. Views live in `views/` at the project
-root, not under `src/`, and no unit test is written. When
+Writes `views/pages/about.megh.html` (a [Vista](/advanced/views) template),
+which you render with `Results.View('pages.about', data)`. Views live in
+`views/` at the project root, not under `src/`, and no unit test is written. When
 `views/layouts/app.megh.html` exists (as in a `new --mvc` project) the page
 extends it:
 
@@ -581,6 +602,7 @@ export class SupportTriageAgent extends MeghAgent<SupportTriageInput> {
 | `--model`, `-m` | The model ID. Defaults to `claude-sonnet-5-5` for Anthropic; required for OpenAI |
 | `--tags`, `-t` | Tags of the `@Tool` routes the agent may call, comma-separated. Defaults to the kebab-case name |
 | `--queue`, `-q` | The queue its steps run on (default `agents`) |
+| `--root <dir>` (`-rt`) | Folder under `src/` to write to |
 
 The command prints `app.useAgents([...])` unless `src/app.ts` already lists the
 class, and the `npm install` line for `@meghjs/ai` and the provider SDK when
@@ -630,10 +652,11 @@ name, with a test that creates it. `--root <dir>` picks another folder, e.g.
 
 ## Tests
 
-Every generator except `make:model` and the database ones (`make:migration`,
-`make:seeder`, `make:factory`) writes a [Vitest](/advanced/testing) unit test
-next to the file it creates. The app's `vitest.config.mts` runs every
-`src/**/*.spec.ts`, so `npm test` picks them up:
+Every generator except `make:model`, `make:view`, `make:page`, `make:test` and
+the database ones (`make:migration`, `make:messaging`, `make:seeder`,
+`make:factory`) writes a [Vitest](/advanced/testing) unit test next to the file
+it creates. The app's `vitest.config.mts` runs every `src/**/*.spec.ts`, so
+`npm test` picks them up:
 
 | Command | Also writes |
 |---|---|

@@ -33,7 +33,8 @@ const billingFeature = Megh.createFeature('billing');
 
 billingFeature
   .usePrefix('/billing')
-  .useMiddlewares([RequireAuth])
+  .useAuthorization({ roles: ['billing'] })
+  .useMiddlewares([TenantMiddleware])
   .useControllers([InvoicesController, PaymentsController])
   .useScheduler([InvoiceReminderTask])
   .addHealthCheck('stripe', () => stripe.ping());
@@ -79,7 +80,9 @@ billingFeature.useControllers({ auto: true, path: 'src/modules/billing' });
 | Method | Applies to |
 | --- | --- |
 | `usePrefix(prefix)` | the feature's routes, after the global prefix |
-| `useMiddlewares([...])` | the feature's routes only |
+| `useAuthentication(schemes)` | named authentication handler(s) for the feature's routes |
+| `useAuthorization(options?)` | protects every route in the feature unless overridden by `@Public()` |
+| `useMiddlewares([...], options?)` | the feature's routes only (runs after auth by default; `{ beforeAuth: true }` to run before) |
 | `useVersion(version)` | the feature's routes, unless `@Version()` sets one |
 | `useExceptionFilters(...)` | the feature's routes only |
 | `useControllers([...])` / `({ auto, path? })` | the feature's controllers |

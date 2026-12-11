@@ -27,6 +27,7 @@ import {
   REQUEST_SESSION_META_KEY,
   AUTHORIZATION_META_KEY,
   PUBLIC_META_KEY,
+  AUTHENTICATION_META_KEY,
   REQUEST_BODY_FILE_KEY,
   REQUEST_BODY_FILES_KEY,
 } from "../common/container";
@@ -41,7 +42,12 @@ import {
   UnauthorizedException,
   ValidationErrorException,
 } from "../errors/http-exceptions";
-import type { AuthorizationDefault } from "../http/middleware";
+import type {
+  AuthorizationDefault,
+  PublicMetadata,
+  PublicOptions,
+  UseMiddlewareOptions,
+} from "../http/middleware";
 import { getDeclaredFilters } from "../errors/exception-filter";
 import {
   RATE_LIMIT_CONFIG_KEY,
@@ -385,7 +391,9 @@ export class MeghRouter {
   private app: FastifyInstance;
   private authorizeMiddleware?: Constructor<any>;
   private authorizeMiddlewareMap = new Map<string, Constructor<any>>();
-  private authenticationHandler?: Constructor<any>;
+  private authenticationHandlers: Constructor<any>[] = [];
+  private authenticationHandlerMap = new Map<string, Constructor<any>>();
+  private postAuthGlobalMiddlewares: Constructor<MeghMiddleware>[] = [];
   /** Set by `useAuthorization(handler, { default })`. */
   private authorizationDefault?: AuthorizationDefault;
 
@@ -501,16 +509,74 @@ export class MeghRouter {
   }
 
   /**
-   * Register the global authentication handler. It runs before authorization
-   * on every route and populates `request.user`.
+   * Register the global authentication handler. It runs before post-auth
+   * middleware and authorization on routes and populates `request.user`.
    */
   setAuthenticationHandler(handler: Constructor<any>) {
-    this.authenticationHandler = handler;
+    this.setAuthenticationHandlers([handler]);
   }
 
-  /** The class registered with `useAuthentication`, if any. */
+  /**
+   * Register one or more authentication handlers (ordered chain, optionally
+   * named for `@Authenticate(...)`).
+   */
+  setAuthenticationHandlers(
+    handlers: Constructor<any>[],
+    map?: Record<string, Constructor<any>>,
+  ) {
+    this.authenticationHandlers = [...handlers];
+    this.authenticationHandlerMap.clear();
+    if (map) {
+      for (const [name, cls] of Object.entries(map)) {
+        this.authenticationHandlerMap.set(name, cls);
+      }
+    }
+  }
+
+  /** The first authentication class registered with `useAuthentication`, if any. */
   getAuthenticationHandler(): Constructor<any> | undefined {
-    return this.authenticationHandler;
+    return this.authenticationHandlers[0];
+  }
+
+  /** All authentication classes registered with `useAuthentication`, in order. */
+  getAuthenticationHandlers(): Constructor<any>[] {
+    return [...this.authenticationHandlers];
+  }
+
+  /** Register global middleware that runs after `useAuthentication()`. */
+  addPostAuthGlobalMiddlewares(middlewares: Constructor<MeghMiddleware>[]) {
+    this.postAuthGlobalMiddlewares.push(...middlewares);
+  }
+
+  private _resolveAuthenticators(schemes?: string[]): Constructor<any>[] {
+    if (!schemes || schemes.length === 0) {
+      return this.authenticationHandlers;
+    }
+    return schemes.map((name) => {
+      const cls = this.authenticationHandlerMap.get(name);
+      if (!cls) {
+        throw new Error(
+          `[Megh] No authentication handler registered under the name "${name}". ` +
+            `Did you call useAuthentication({ ${name}: YourClass })?`,
+        );
+      }
+      return cls;
+    });
+  }
+
+  private _readPublicMeta(
+    target: object,
+    propertyKey?: string,
+  ): PublicMetadata | null {
+    const raw =
+      propertyKey !== undefined
+        ? Reflect.getMetadata(PUBLIC_META_KEY, target, propertyKey)
+        : Reflect.getMetadata(PUBLIC_META_KEY, target);
+    if (!raw) return null;
+    if (typeof raw === "object") {
+      return { skipAuth: raw.skipAuth === true };
+    }
+    return { skipAuth: false };
   }
 
   setAuthorizationDefault(value: AuthorizationDefault | undefined) {
@@ -543,7 +609,7 @@ export class MeghRouter {
     if (declared || isPublic || def === undefined)
       return { requireUser: false };
     if (def === "authenticated") {
-      if (!this.authenticationHandler) {
+      if (this.authenticationHandlers.length === 0) {
         log.warn(
           `${label} requires an authenticated user (useAuthorization default "authenticated") ` +
             "but no authentication handler is registered; every request will get 401. " +
@@ -664,11 +730,21 @@ export class MeghRouter {
     return meta;
   }
 
-  private executeMiddlewares(target: any, propertyKey?: string) {
+  private executeMiddlewares(
+    target: any,
+    propertyKey?: string,
+    beforeAuth = false,
+  ) {
+    const ctrlKey = beforeAuth
+      ? "controller:middleware:before-auth"
+      : "controller:middleware";
+    const routeKey = beforeAuth
+      ? "route:middleware:before-auth"
+      : "route:middleware";
     const classMiddlewares =
-      Reflect.getMetadata("controller:middleware", target.constructor) || [];
+      Reflect.getMetadata(ctrlKey, target.constructor) || [];
     const methodMiddlewares = propertyKey
-      ? Reflect.getMetadata("route:middleware", target, propertyKey) || []
+      ? Reflect.getMetadata(routeKey, target, propertyKey) || []
       : [];
     return [...classMiddlewares, ...methodMiddlewares];
   }
@@ -696,10 +772,25 @@ export class MeghRouter {
     const tag = ctrl.constructor.name.replace("Controller", "");
     const swaggerControllerMeta =
       Reflect.getMetadata("controller:openapi", ctrl.constructor) || {};
-    const authClsMeata = Reflect.getMetadata(
+    const featureAuth = feature?.authorization
+      ? { authorize: true, options: feature.authorization }
+      : null;
+    const rawClsAuth = Reflect.getMetadata(
       AUTHORIZATION_META_KEY,
       ctrl.constructor,
     ) || { authorize: false, options: undefined };
+    const rawClsPublic = this._readPublicMeta(ctrl.constructor);
+    let clsPublic = rawClsPublic;
+    if (rawClsAuth.authorize && rawClsPublic) {
+      log.warn(
+        `${ctrl.constructor.name} is marked both public and authorized; @Authorized wins and the controller stays protected.`,
+      );
+      clsPublic = null;
+    }
+    const clsAuthSchemes = Reflect.getMetadata(
+      AUTHENTICATION_META_KEY,
+      ctrl.constructor,
+    ) as string[] | undefined;
 
     for await (const method of methods) {
       const methodMeta = Reflect.getMetadata(ROUTE_META_KEY, prototype, method);
@@ -710,38 +801,90 @@ export class MeghRouter {
         method: methodMeta.method.toLowerCase(),
         path: formatUrl(featurePrefix + controllerMeta.path + methodMeta.path),
       };
-      const classMiddlewares = [
+      const beforeAuthMiddlewares = [
+        ...(feature?.beforeAuthMiddlewares ?? []),
+        ...this.executeMiddlewares(ctrl, method, true),
+      ];
+      const postAuthMiddlewares = [
+        ...this.postAuthGlobalMiddlewares,
         ...(feature?.middlewares ?? []),
-        ...this.executeMiddlewares(ctrl, method),
+        ...this.executeMiddlewares(ctrl, method, false),
       ];
       // `@OpenApi()` on the method, over the route decorator's `openapi` option.
       const swaggerMeta = {
         ...(methodMeta.openapi ?? {}),
         ...(Reflect.getMetadata("route:openapi", prototype, method) || {}),
       };
-      let authClsMethodMeata = Reflect.getMetadata(
+      const routeLabel = `${methodMeta.method.toUpperCase()} ${methodmetaOptions.path}`;
+      const rawMthdAuth = Reflect.getMetadata(
         AUTHORIZATION_META_KEY,
         ctrl.constructor,
         method,
       ) || { authorize: false, options: undefined };
-      // useAuthorization(handler, { default }) for routes with neither
-      // @Authorized nor @Public.
-      const _isPublic = !!(
-        Reflect.getMetadata(PUBLIC_META_KEY, ctrl.constructor, method) ||
-        Reflect.getMetadata(PUBLIC_META_KEY, ctrl.constructor)
-      );
-      const _authDefault = this._applyAuthorizationDefault(
-        !!(authClsMeata.authorize || authClsMethodMeata.authorize),
-        _isPublic,
-        `${methodMeta.method.toUpperCase()} ${methodmetaOptions.path}`,
-      );
-      if (_authDefault.authorize) {
-        authClsMethodMeata = {
-          authorize: true,
-          options: _authDefault.authorize,
-        };
+      const rawMthdPublic = this._readPublicMeta(ctrl.constructor, method);
+      let mthdPublic = rawMthdPublic;
+      if (rawMthdAuth.authorize && rawMthdPublic) {
+        log.warn(
+          `${routeLabel} is marked both public and authorized; @Authorized wins and the route stays protected.`,
+        );
+        mthdPublic = null;
       }
-      const _requireUser = _authDefault.requireUser;
+
+      // Narrower scope wins:
+      // - Method @Public() overrides controller @Authorized(), feature auth, and default.
+      // - Controller @Public() overrides feature auth and default; method @Authorized() overrides controller @Public().
+      let authFeatMeta: { authorize: boolean; options: any } = {
+        authorize: false,
+        options: undefined,
+      };
+      let authClsMeata: { authorize: boolean; options: any } = {
+        authorize: false,
+        options: undefined,
+      };
+      let authClsMethodMeata: { authorize: boolean; options: any } = {
+        authorize: false,
+        options: undefined,
+      };
+      let _requireUser = false;
+      let _skipAuth = false;
+
+      if (mthdPublic) {
+        _skipAuth = mthdPublic.skipAuth;
+      } else if (clsPublic) {
+        if (rawMthdAuth.authorize) {
+          authClsMethodMeata = rawMthdAuth;
+        } else {
+          _skipAuth = clsPublic.skipAuth;
+        }
+      } else {
+        if (featureAuth) authFeatMeta = featureAuth;
+        if (rawClsAuth.authorize) authClsMeata = rawClsAuth;
+        if (rawMthdAuth.authorize) authClsMethodMeata = rawMthdAuth;
+        const _authDefault = this._applyAuthorizationDefault(
+          !!(
+            authFeatMeta.authorize ||
+            authClsMeata.authorize ||
+            authClsMethodMeata.authorize
+          ),
+          false,
+          routeLabel,
+        );
+        if (_authDefault.authorize) {
+          authClsMethodMeata = {
+            authorize: true,
+            options: _authDefault.authorize,
+          };
+        }
+        _requireUser = _authDefault.requireUser;
+      }
+
+      const mthdAuthSchemes = Reflect.getMetadata(
+        AUTHENTICATION_META_KEY,
+        ctrl.constructor,
+        method,
+      ) as string[] | undefined;
+      const authSchemes =
+        mthdAuthSchemes ?? clsAuthSchemes ?? feature?.authentication;
 
       const allMeta = this._processMeta(prototype, method);
 
@@ -853,6 +996,7 @@ export class MeghRouter {
             (p: any) => p.standardSchema,
           ),
         authorized: !!(
+          authFeatMeta.authorize ||
           authClsMeata.authorize ||
           authClsMethodMeata.authorize ||
           _requireUser
@@ -872,11 +1016,17 @@ export class MeghRouter {
       // Resolve DI singletons once at route-registration time, not per request.
       // _resolveAuthorizer picks the named handler when @Authorized("jwt") is used,
       // or falls back to the default handler for bare @Authorized().
+      const _featAuthCls = authFeatMeta.authorize
+        ? this._resolveAuthorizer(authFeatMeta.options)
+        : null;
       const _clsAuthCls = authClsMeata.authorize
         ? this._resolveAuthorizer(authClsMeata.options)
         : null;
       const _mthdAuthCls = authClsMethodMeata.authorize
         ? this._resolveAuthorizer(authClsMethodMeata.options)
+        : null;
+      const _featAuthInst = _featAuthCls
+        ? (Container.get(_featAuthCls) as any)
         : null;
       const _clsAuthInst = _clsAuthCls
         ? (Container.get(_clsAuthCls) as any)
@@ -886,6 +1036,7 @@ export class MeghRouter {
         : null;
       // @Authorized with no authorizer registered must never serve the route.
       const _authMissing =
+        (authFeatMeta.authorize && !_featAuthInst) ||
         (authClsMeata.authorize && !_clsAuthInst) ||
         (authClsMethodMeata.authorize && !_mthdAuthInst);
       if (_authMissing) {
@@ -895,13 +1046,18 @@ export class MeghRouter {
             "Call app.useAuthorization(YourAuthorization).",
         );
       }
-      // Global authentication handler, resolved once. Runs before authorization
-      // so authorizers (and @AuthUser()) can rely on request.user being set.
-      const _authnInst = this.authenticationHandler
-        ? (Container.get(this.authenticationHandler) as any)
-        : null;
+      // Authentication handler(s), resolved once. Skipped when @Public({ skipAuth: true }).
+      const _authnInsts = _skipAuth
+        ? []
+        : this._resolveAuthenticators(authSchemes).map(
+            (cls) => Container.get(cls) as any,
+          );
       // @UseMiddleware accepts classes (resolved through DI) or instances.
-      const _resolvedMw: MeghMiddleware[] = classMiddlewares.map((m: any) =>
+      const _resolvedBeforeMw: MeghMiddleware[] = beforeAuthMiddlewares.map(
+        (m: any) =>
+          typeof m === "function" ? Container.get<MeghMiddleware>(m) : m,
+      );
+      const _resolvedMw: MeghMiddleware[] = postAuthMiddlewares.map((m: any) =>
         typeof m === "function" ? Container.get<MeghMiddleware>(m) : m,
       );
 
@@ -969,6 +1125,7 @@ export class MeghRouter {
         rawBody: swaggerMeta.body ? routeSchema.body : undefined,
         bodyClass,
         authorized: !!(
+          authFeatMeta.authorize ||
           authClsMeata.authorize ||
           authClsMethodMeata.authorize ||
           _requireUser
@@ -982,10 +1139,14 @@ export class MeghRouter {
         method,
         meta: allMeta,
         isMultipart,
+        beforeAuthMiddlewares: _resolvedBeforeMw,
         middlewares: _resolvedMw,
-        authentication: _authnInst,
+        authentications: _authnInsts,
         requireUser: !!_requireUser,
         authMissing: !!_authMissing,
+        featureAuth: _featAuthInst
+          ? { inst: _featAuthInst, options: authFeatMeta.options }
+          : null,
         classAuth: _clsAuthInst
           ? { inst: _clsAuthInst, options: authClsMeata.options }
           : null,
@@ -1024,22 +1185,35 @@ export class MeghRouter {
             (async (req, res) => {
               let reqClone = req as unknown as IRequest;
 
-              // Order: middleware (controller, then route) → authentication →
-              // @Authorized (controller, then route) → validation → handler.
-              // Global middleware already ran as a preHandler hook.
-              if (_resolvedMw.length > 0) {
-                for (const mInst of _resolvedMw) {
+              // Order: global pre-auth middleware (preHandler hook) →
+              // beforeAuth middleware → authentication → post-auth middleware
+              // (global afterAuth, feature, controller, route) → @Authorized
+              // (feature, controller, route) → validation → handler.
+              if (_resolvedBeforeMw.length > 0) {
+                for (const mInst of _resolvedBeforeMw) {
                   reqClone = ((await mInst.invoke(reqClone, res)) ??
                     reqClone) as IRequest;
                   if (res.sent) return;
                 }
               }
 
-              if (_authnInst) {
-                const user = await _authnInst.authenticate(reqClone);
-                if (res.sent) return;
+              if (_authnInsts.length > 0) {
+                let user: unknown;
+                for (const authn of _authnInsts) {
+                  user = await authn.authenticate(reqClone);
+                  if (res.sent) return;
+                  if (user !== null && user !== undefined) break;
+                }
                 if (user !== null && user !== undefined) {
                   setRequestUser(reqClone, user);
+                }
+              }
+
+              if (_resolvedMw.length > 0) {
+                for (const mInst of _resolvedMw) {
+                  reqClone = ((await mInst.invoke(reqClone, res)) ??
+                    reqClone) as IRequest;
+                  if (res.sent) return;
                 }
               }
 
@@ -1051,14 +1225,22 @@ export class MeghRouter {
                 throw new ForbiddenException("Forbidden");
               }
 
+              if (_featAuthInst) {
+                const allowed = await _featAuthInst.authorize(
+                  reqClone,
+                  authFeatMeta.options,
+                );
+                if (res.sent) return;
+                if (allowed !== true) throw new ForbiddenException("Forbidden");
+              }
+
               if (_clsAuthInst) {
                 const allowed = await _clsAuthInst.authorize(
                   reqClone,
                   authClsMeata.options,
                 );
                 if (res.sent) return;
-                if (allowed === false)
-                  throw new ForbiddenException("Forbidden");
+                if (allowed !== true) throw new ForbiddenException("Forbidden");
               }
 
               if (_mthdAuthInst) {
@@ -1067,8 +1249,7 @@ export class MeghRouter {
                   authClsMethodMeata.options,
                 );
                 if (res.sent) return;
-                if (allowed === false)
-                  throw new ForbiddenException("Forbidden");
+                if (allowed !== true) throw new ForbiddenException("Forbidden");
               }
 
               const _argsResult = this._mapArgs(reqClone, allMeta);
@@ -1340,24 +1521,38 @@ export class MeghRouter {
     const entry = () => this.rMap.get(routeKey)!;
 
     const route = {
-      /** Run middleware (classes or instances) before the handler. */
+      /** Run middleware (classes or instances) before the handler (after auth by default). */
       useMiddleware: (
         middlewares:
           | MeghMiddleware
           | Constructor<MeghMiddleware>
           | (MeghMiddleware | Constructor<MeghMiddleware>)[],
+        options?: UseMiddlewareOptions,
       ) => {
         const list = Array.isArray(middlewares) ? middlewares : [middlewares];
-        entry().middlewares.push(...list);
+        if (options?.beforeAuth) {
+          (entry().beforeAuthMiddlewares ??= []).push(...list);
+        } else {
+          entry().middlewares.push(...list);
+        }
+        return route;
+      },
+
+      /** Choose which named authentication handler(s) run on this route. */
+      authenticate: (schemes: string | string[]) => {
+        entry().authenticate = Array.isArray(schemes)
+          ? [...schemes]
+          : [schemes];
         return route;
       },
 
       /**
        * Leave this route out of the default set with
        * `useAuthorization(handler, { default })`, like `@Public()`.
+       * Pass `{ skipAuth: true }` to skip `useAuthentication()` too.
        */
-      public: () => {
-        entry().public = true;
+      public: (options?: PublicOptions) => {
+        entry().public = { skipAuth: options?.skipAuth === true };
         return route;
       },
 
@@ -1418,9 +1613,14 @@ export class MeghRouter {
       const m = key.slice(0, colonIdx);
       const r = key.slice(colonIdx + 1); // handles paths containing ":"
 
+      const isPublic = !!value.public;
+      const skipAuth =
+        !value.authorize &&
+        typeof value.public === "object" &&
+        value.public?.skipAuth === true;
       const authDefault = this._applyAuthorizationDefault(
         !!value.authorize,
-        !!value.public,
+        isPublic,
         `${m} ${r}`,
       );
       const authorize = value.authorize ?? authDefault.authorize;
@@ -1430,12 +1630,22 @@ export class MeghRouter {
       });
 
       // Resolved once, like controller routes.
-      const middlewares: MeghMiddleware[] = value.middlewares.map((m: any) =>
-        typeof m === "function" ? Container.get<MeghMiddleware>(m) : m,
+      const beforeAuthMiddlewares: MeghMiddleware[] = (
+        value.beforeAuthMiddlewares ?? []
+      ).map((mw: any) =>
+        typeof mw === "function" ? Container.get<MeghMiddleware>(mw) : mw,
       );
-      const authn = this.authenticationHandler
-        ? (Container.get(this.authenticationHandler) as any)
-        : null;
+      const middlewares: MeghMiddleware[] = [
+        ...this.postAuthGlobalMiddlewares,
+        ...value.middlewares,
+      ].map((mw: any) =>
+        typeof mw === "function" ? Container.get<MeghMiddleware>(mw) : mw,
+      );
+      const authns = skipAuth
+        ? []
+        : this._resolveAuthenticators(value.authenticate).map(
+            (cls) => Container.get(cls) as any,
+          );
       const authzCls = authorize
         ? this._resolveAuthorizer(authorize)
         : undefined;
@@ -1461,20 +1671,28 @@ export class MeghRouter {
             }),
           },
         }),
-        // Same order as controller routes: middleware → authentication →
-        // authorization → handler.
+        // Same order as controller routes: beforeAuth middleware →
+        // authentication → post-auth middleware → authorization → handler.
         handler: async (req, res) => {
           let request = req as unknown as IRequest;
-          for (const mw of middlewares) {
+          for (const mw of beforeAuthMiddlewares) {
             request = ((await mw.invoke(request, res)) ?? request) as IRequest;
             if (res.sent) return;
           }
-          if (authn) {
-            const user = await authn.authenticate(request);
-            if (res.sent) return;
+          if (authns.length > 0) {
+            let user: unknown;
+            for (const authn of authns) {
+              user = await authn.authenticate(request);
+              if (res.sent) return;
+              if (user !== null && user !== undefined) break;
+            }
             if (user !== null && user !== undefined) {
               setRequestUser(request, user);
             }
+          }
+          for (const mw of middlewares) {
+            request = ((await mw.invoke(request, res)) ?? request) as IRequest;
+            if (res.sent) return;
           }
           if (requireUser && (request as any).user == null) {
             throw new UnauthorizedException("Unauthorized");
@@ -1483,7 +1701,7 @@ export class MeghRouter {
             if (!authz) throw new ForbiddenException("Forbidden");
             const allowed = await authz.authorize(request, authorize);
             if (res.sent) return;
-            if (allowed === false) throw new ForbiddenException("Forbidden");
+            if (allowed !== true) throw new ForbiddenException("Forbidden");
           }
           const result = await value.handler(request, res);
           if (res.sent) return;

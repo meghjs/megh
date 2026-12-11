@@ -23,8 +23,9 @@ GET /admin uses @Authorized but no authorization handler is registered;
 every request will be denied (403). Call app.useAuthorization(YourAuthorization).
 ```
 
-An `authorize` method that returns `false` also answers 403. See
-[Authentication](/core-concept/authentication).
+An `authorize` method is fail-closed: anything other than returning `true`
+(including `false` or `undefined`) answers 403. See
+[Authorization](/core-concept/authorization).
 
 ### DTOs reject unknown properties
 

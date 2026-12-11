@@ -1,6 +1,6 @@
 ---
 title: CLI
-description: "The megh command: create, run and build apps, generate code and manage the database."
+description: "The megh command: create, run, monitor and build apps, run dedicated workers, generate code and manage the database."
 ---
 
 # CLI
@@ -13,377 +13,351 @@ npm i -g @meghjs/cli
 
 ## Command Overview
 
-| Command | Alias | Description |
-|---------|-------|-------------|
-| `new` | | Create a new application |
-| `add` | | Add views, a Vite frontend or Inertia to an existing project |
-| `serve` | | Start the dev server with watch + rebuild |
-| `build` | | Compile using `tsconfig.build.json` |
-| `worker:run` | `work` | Run queue workers in their own process, without the HTTP server. See [Running workers on their own](/advanced/queue#running-workers-on-their-own) |
-| `doctor` | | Check Node.js, `@meghjs/core`, `reflect-metadata` and the decorator settings |
-| `upgrade` | | Move the project to a new Megh version: packages, codemods, manual steps |
-| `self-update` | | Update the globally installed CLI |
-| `make:model` | `m:m` | Create a model: a plain class, a MeghORM model with `--orm` (columns from its migrations), or a TypeORM entity with `--typeorm` |
-| `sync:model` | `s:m` | Sync an existing model's columns with its migrations (was `update:model`) |
-| `make:resource` | `m:r` | Create a REST resource for a model: DTOs, CRUD service and controller |
-| `make:controller` | `m:c` | Create a controller |
-| `make:service` | `m:s` | Create a service |
-| `make:config` | `m:cnf` | Create a config class |
-| `make:middleware` | `m:mlwr` | Create a middleware |
-| `make:mail` | `m:mail` | Create a Mailable in `src/mail/` |
-| `make:event` | `m:ev` | Create an event in `src/events/` |
-| `make:listener` | `m:lsn` | Create an event listener in `src/listeners/` (`--event` to type it) |
-| `make:queue` | `m:q` | Create a queue with a job handler in `src/queues/` |
-| `make:worker` | `m:w` | Create a worker for a queue in `src/workers/` |
-| `make:task` | `m:task`, `make:scheduler` | Create a scheduled task in `src/tasks/` (`--cron`, `--interval`) |
-| `make:agent` | `m:agent` | Create an `@Agent` in `src/agents/` (`--provider`, `--model`, `--tags`) |
-| `make:dto` | `m:dto` | Create a DTO in `src/dtos/` |
-| `make:class` | `m:cls` | Create a plain class in `src/classes/` |
-| `make:view` | `m:v` | Create a `.megh.html` view (or `-c` component) in `views/` |
-| `make:page` | `m:p` | Create an Inertia page (Vue, React or Svelte) in `frontend/pages/` |
-| `make:test` | `m:t` | Create a unit test (`<name>.spec.ts`) for an existing file |
-| `make:migration` | `m:mig` | Create a database migration |
-| `make:messaging` | | Create the migration for the messaging tables (outbox, scheduler locks, dedupe) |
-| `make:seeder` | `m:sd` | Create a database seeder |
-| `make:factory` | `m:f` | Create a model factory with Faker values |
-| `migrate` | | Run pending migrations (`--seed` to seed afterwards) |
-| `migrate:status` | | Show which migrations have run |
-| `migrate:rollback` | | Undo the last migration (`--step <n>` for more) |
-| `migrate:reset` | | Undo every migration |
-| `migrate:refresh` | | Undo every migration, then run them all again (`--seed` too) |
-| `db:seed` | | Run the seeders (`--seeder <name>` for one) |
-| `messaging:failed` | | List messages that failed after their retries, or `retry` / `discard` them. See [Messaging](/advanced/messaging#retries-and-dead-letters) |
-| `scaffold:domain` | `sc:domain` | Create the tables and models (or resources) of a business domain |
-| `scaffold:auth` | `sc:auth` | Add sign-up and sign-in with JWTs and/or API keys, optionally with roles |
+| Command | Aliases | Description |
+|---------|---------|-------------|
+| `new <name>` | | Create a new application (`.` for the current directory) |
+| `add <feature> [framework]` | | Add `views`, `vite` or `inertia` (`vue`, `react`, `svelte`) to an existing project |
+| `serve` | | Start the dev server: SWC watch compile into `.megh/build/`, `tsc --noEmit --watch`, and Vite HMR |
+| `build` | | Compile with `tsc` (`tsconfig.build.json`, else `tsconfig.json`) and copy non-TS assets |
+| `start` | | Run the compiled app in production (`NODE_ENV=production`, `--enable-source-maps`) |
+| `worker:run [workers...]` | `work` | Run queue workers in their own process, without the HTTP server |
+| `monit` | | Open a live dashboard for a running app: metrics, traces, logs, routes, services and health |
+| `doctor` | | Check Node.js, `@meghjs/core`, `reflect-metadata` and decorator settings |
+| `upgrade [version]` | | Move the project to a new Megh version: bump packages, run codemods, list manual steps |
+| `self-update` | | Update the globally installed `megh` CLI |
+| `make:feature <name>` | `m:feat` | Create a feature in `src/features/<name>/` and register it in `src/app.ts` |
+| `make:model <name>` | `m:m` | Create a model: plain class, MeghORM model (`--orm`), or TypeORM entity (`--typeorm`) |
+| `sync:model <name>` | `s:m`, `update:model`, `u:m` | Sync a model's columns with its migrations, keeping relations and methods |
+| `make:resource <name>` | `m:r`, `m:res` | Create a REST resource for a model: DTOs, CRUD service, controller and specs |
+| `make:controller <name>` | `m:c` | Create a controller in `src/controllers/` (or `--feature`) |
+| `make:service <name>` | `m:s` | Create a service in `src/services/` (or `--feature`) |
+| `make:config <name>` | `m:cnf`, `m:cfg` | Create an `@AppConfig` class in `src/config/` |
+| `make:middleware <name>` | `m:mlwr`, `m:mdlr` | Create a middleware in `src/middlewares/` |
+| `make:mail <name>` | `m:mail` | Create a `Mailable` in `src/mail/` |
+| `make:event <name>` | `m:ev` | Create an event in `src/events/` |
+| `make:listener <name>` | `m:lsn` | Create an event listener in `src/listeners/` (`--event` to type it) |
+| `make:queue <name>` | `m:q` | Create a queue with a job handler in `src/queues/` |
+| `make:worker <name>` | `m:w` | Create a worker for a queue in `src/workers/` |
+| `make:task <name>` | `m:task`, `make:scheduler` | Create a scheduled task in `src/tasks/` (`--cron`, `--interval`) |
+| `make:agent <name>` | `m:agent` | Create an `@Agent` in `src/agents/` (`--provider`, `--model`, `--tags`, `--queue`) |
+| `make:dto <name>` | `m:dto` | Create a DTO in `src/dtos/` |
+| `make:class <name>` | `m:cls` | Create a plain class in `src/classes/` |
+| `make:view <name>` | `m:v` | Create a Vista `.megh.html` view (or `-c` component) in `views/` |
+| `make:page <name>` | `m:p` | Create an Inertia page (Vue, React or Svelte) in `frontend/pages/` |
+| `make:test <name>` | `m:t`, `m:test` | Create a unit test (`<name>.spec.ts`) for an existing file |
+| `make:migration <name>` | `m:mig` | Create a database migration in `src/database/migrations/` |
+| `make:messaging` | | Create the migration for messaging tables (outbox, scheduler locks, dedupe) |
+| `make:seeder <name>` | `m:sd` | Create a database seeder in `src/database/seeders/` |
+| `make:factory <model>` | `m:f` | Create a model factory with Faker values in `src/database/factories/` |
+| `migrate` | | Run pending migrations (`--seed`, `--force`, `--compiled`) |
+| `migrate:status` | | Show which migrations have run (`--json`, `--compiled`) |
+| `migrate:rollback` | | Undo the last migration (`--step <n>`, `--compiled`) |
+| `migrate:reset` | | Undo every migration (`--compiled`) |
+| `migrate:refresh` | | Undo every migration, then run them all again (`--seed`, `--force`, `--compiled`) |
+| `db:seed` | | Run seeders (`-s`/`--seeder <name>`, `--force`, `--compiled`) |
+| `messaging:failed [action] [id]` | | List dead letters (`list`), or `retry` / `discard` them (`--all`, `--limit`, `--json`) |
+| `scaffold:domain [domain]` | `sc:domain` | Create the tables and models (or resources) of a business domain |
+| `scaffold:auth` | `sc:auth` | Add sign-up and sign-in with JWTs and/or API keys, optionally with roles and permissions |
 | `scaffold:rbac` | `sc:rbac` | Add roles and permissions to an app's users |
-| `template:list` | `templates` | List the model templates |
-| `route:list` | `routes` | List the app's routes. See [Listing what the app declares](#listing-what-the-app-declares) |
-| `event:list` | `events` | List the events and the listeners of each |
-| `listener:list` | `listeners` | List the event listeners and the event each handles |
-| `queue:list` | `queues` | List the queues and their job handlers |
-| `worker:list` | `workers` | List the queue workers |
-| `task:list` | `tasks` | List the scheduled tasks (`@Cron`, `@Interval`, `@Timeout`) |
-| `feature:list` | `features` | List the [features](/core-concept/features) |
-| `agent:list` | `agents` | List the [agents](/ai/agents) (`@meghjs/ai`) |
-| `make:agents` | | Write `AGENTS.md` (and a `CLAUDE.md` that imports it) for coding agents |
-| `make:hash` | | Print a value's hash, or check a value against a hash (`--verify`). See [Hashing a value](#hashing-a-value) |
+| `template:list [domain]` | `templates` | List the model templates by domain (`--json`) |
+| `route:list` | `routes` | List the app's routes (`--json`, `--static`) |
+| `event:list` | `events` | List the app's events and the listeners of each (`--json`) |
+| `listener:list` | `listeners` | List the event listeners and the event each handles (`--json`) |
+| `queue:list` | `queues` | List the queues and their job handlers (`--json`) |
+| `worker:list` | `workers` | List the queue workers (`--json`) |
+| `task:list` | `tasks` | List the scheduled tasks (`@Cron`, `@Interval`, `@Timeout`) (`--json`) |
+| `feature:list` | `features` | List the [features](/core-concept/features) (`--json`) |
+| `agent:list` | `agents` | List the [agents](/ai/agents) (`@meghjs/ai`) (`--json`) |
+| `make:agents` | | Write `AGENTS.md` (and a `CLAUDE.md` importing it) for coding agents (`-f`) |
+| `make:hash [value]` | | Hash a value or verify against a hash (`--verify`) |
 
-Every `make:*` command that writes a file takes `-f` / `--force` to overwrite an existing file.
-The generators except `make:model` and the database ones (`make:migration`,
-`make:messaging`, `make:seeder`, `make:factory`) also write a unit test next to the file; pass
-`--notest` (or `-nt`) to skip it. See [Tests](/cli/generators#tests).
-`make:model` and `make:resource` also build the table from a
-[template](/cli/scaffold/templates) with `--template` or `--fields`.
+Every `make:*` command that writes files accepts `-f` / `--force` to overwrite
+existing files and `-y` / `--yes` to apply changes without interactive diff
+confirmation. Generators that write tests also accept `--notest` (aliases:
+`-nt`, `--no-test`). Other flag shorthands accepted across commands: `-rt`
+(`--root`) and `--rest` (`--resource`).
 
 ## Pages
 
 | Page | Commands |
 |---|---|
-| [Generators](/cli/generators) | `make:resource`, `make:controller`, `make:service`, `make:model`, `sync:model`, `make:middleware`, `make:config`, `make:mail`, `make:event`, `make:listener`, `make:queue`, `make:worker`, `make:task`, `make:agent`, `make:dto`, `make:class`, `make:test` |
+| [Generators](/cli/generators) | `make:feature`, `make:resource`, `make:controller`, `make:service`, `make:model`, `sync:model`, `make:middleware`, `make:config`, `make:mail`, `make:view`, `make:page`, `make:event`, `make:listener`, `make:queue`, `make:worker`, `make:task`, `make:agent`, `make:dto`, `make:class`, `make:test` |
 | [Database Commands](/cli/database) | `make:migration`, `make:messaging`, `migrate*`, `make:seeder`, `db:seed`, `make:factory` |
 | [Messaging](/advanced/messaging#retries-and-dead-letters) | `messaging:failed` |
+| [Monitoring](/advanced/monitoring) | `monit` |
 | [Scaffold](/cli/scaffold/) | `--template`, `--fields`, `scaffold:domain`, `scaffold:auth`, `scaffold:rbac`, `template:list` |
 
 ## Version and info
 
 ```sh
-npx megh -v       # the CLI version, e.g. 0.9.0 (also --version)
-npx megh --info   # the logo, CLI, Node.js and OS versions, and the project's Megh packages (also -i)
+npx megh -v       # CLI version, e.g. 0.9.0 (also --version)
+npx megh --info   # logo, CLI, Node.js and OS versions, and the project's Megh packages (also -i)
 ```
 
 The logo appears only with `--info`; `-v`, `--help` and the other commands
-print without it. `--info` also shows the installed `@meghjs/core`, `@meghjs/data`
-and TypeScript versions when run inside an app: paste it into a bug report.
+print without it. `--info` also shows the installed `@meghjs/core`,
+`@meghjs/data` and TypeScript versions when run inside an app.
 
-## Application
+## Application (`megh new`)
 
 ```sh
 npx @meghjs/cli new myapi
+npx @meghjs/cli new .          # scaffold into the current directory
 ```
 
-You are prompted for a package manager and optional features: OpenAPI docs,
-CORS and MeghORM. With MeghORM you also pick the database. Add
-[Mail](/advanced/mail#setting-it-up), Scalar UI or the
-[`@meghjs/data`](/advanced/database) plugin afterwards. Non-interactively:
+Interactively, you are prompted for a package manager (`npm`, `yarn`, `pnpm`)
+and optional features (`openapi`, `cors`, `orm`). With `orm` you also pick a
+database (`postgres`, `mysql`, `sqlite`, `mssql`).
+
+| Option | Description |
+| --- | --- |
+| `-m, --minimal` | Minimal app: a single inline route, no controllers, services or tests |
+| `--mvc` | Server-rendered Vista views in `views/`, with HTML form method override |
+| `--inertia [framework]` | Inertia.js app (`vue` default, `react`, or `svelte`) in `frontend/pages/`, built by Vite |
+| `-y, --yes` | Skip prompts and use defaults (`npm`, `openapi`; `sqlite` when `orm` is selected) |
+| `--pm <manager>` | Package manager: `npm`, `yarn`, `pnpm` |
+| `--features <list>` | Comma-separated features: `openapi`, `cors`, `orm` |
+| `--database <name>` | Enable MeghORM (`orm`) with `postgres`, `mysql`, `sqlite`, or `mssql` |
+| `-f, --force` | Scaffold into a non-empty directory, overwriting generated files |
+| `--skip-install` | Skip dependency installation (or set `MEGH_SKIP_INSTALL=1`) |
+| `--skip-git` | Skip `git init` (or set `MEGH_SKIP_GIT=1`) |
+
+Examples:
 
 ```sh
-npx @meghjs/cli new myapi --yes --database postgres   # also: mysql, sqlite, mssql
-```
+# Non-interactive API with PostgreSQL + MeghORM
+npx @meghjs/cli new myapi --yes --database postgres
 
-`--database` (or the `orm` feature, which defaults to SQLite) installs the
-driver, adds `app.useMeghORM()` to `src/app.ts`, writes `DATABASE_URL` to
-`.env` and creates `src/database/migrations/`.
-
-For a server-rendered app, pass `--mvc`:
-
-```sh
+# Server-rendered Vista MVC app
 npx @meghjs/cli new myapp --mvc
-```
 
-It adds `app.useViews()` and `app.useMethodOverride()` to `src/app.ts`, a
-layout in `views/layouts/app.megh.html`, a page in `views/pages/home.megh.html`,
-and a `HomeController` that renders it with `Results.View('pages.home', ...)`.
-Add more pages with [`make:view`](/cli/generators#view). See
-[Views](/advanced/views). `--mvc` can't be combined with `--minimal`.
-
-For a single-page app with [Inertia.js](/advanced/inertia), pass `--inertia`
-and optionally the frontend framework (`vue` by default, `react` or `svelte`):
-
-```sh
-npx @meghjs/cli new myapp --inertia     # Vue
+# Full-stack Inertia.js app (Vue default, or react / svelte)
+npx @meghjs/cli new myapp --inertia
 npx @meghjs/cli new myapp --inertia react
 ```
 
-It adds `useViews()`, `useVite()`, `useSession()` and `useInertia()` to
-`src/app.ts`, and:
+- `--mvc` adds `app.useViews()` and `app.useMethodOverride()`,
+  `views/layouts/app.megh.html`, `views/pages/home.megh.html`, and a
+  `HomeController`. Cannot be combined with `--minimal`.
+- `--inertia` adds `useViews()`, `useVite()`, `useSession()` (with a random
+  `SESSION_SECRET` in `.env`), `useInertia()`, `views/app.megh.html`,
+  `frontend/app.ts` (`app.tsx` for React), `frontend/pages/Home.*`,
+  `frontend/css/app.css`, `frontend/tsconfig.json`, and `vite.config.mts`.
+  Cannot be combined with `--minimal` or `--mvc`.
+- Every new project also gets `AGENTS.md` and `CLAUDE.md` (`@AGENTS.md`) for
+  coding agents (regenerate anytime with `npx megh make:agents [-f]`).
 
-- `views/app.megh.html`: the HTML document, with `@vite` and `@inertia`
-- `frontend/app.ts` (`app.tsx` for React): the Inertia client entry
-- `frontend/pages/Home.vue` (`.tsx`, `.svelte`): the page `HomeController`
-  returns with `Results.Inertia('Home', ...)`
-- `frontend/css/app.css` and `frontend/tsconfig.json`
-- `vite.config.mts`, which builds `frontend/` into `public/build`
-- a random `SESSION_SECRET` in `.env`
+## Add to a project (`megh add`)
 
-`megh serve` builds the frontend too (see below), and `npm run build` runs
-`vite build` before `megh build`. Add pages with
-[`make:page`](/cli/generators#inertia-page). `--inertia` can't be combined
-with `--minimal` or `--mvc`.
-
-`--mvc` and `--inertia` run the same steps as [`megh add`](#add-to-a-project),
-so a project created plain and upgraded later ends up the same.
-
-## Add to a project
-
-Start small and add layers as the app grows. Each step only adds files and
-setup. It never moves your code:
+Start plain and add frontend layers later without moving existing code:
 
 ```sh
-npx megh add views              # server-rendered .megh.html in views/
-npx megh add vite               # browser code in frontend/, built by Vite
-npx megh add inertia [vue|react|svelte]   # Inertia pages in frontend/pages/ (adds vite)
+npx megh add views                         # server-rendered Vista .megh.html in views/
+npx megh add vite                          # browser code in frontend/, built by Vite
+npx megh add inertia [vue|react|svelte]    # Inertia pages in frontend/pages/ (adds vite)
 ```
 
 | Command | Adds |
 | --- | --- |
 | `add views` | `views/layouts/app.megh.html`, `useViews()` and `useMethodOverride()` |
-| `add vite` | `frontend/` (`app.ts`, `css/`, `tsconfig.json`), `vite.config.mts`, `useVite()`, `vite` and `@fastify/static`, `public/build/` in `.gitignore`. A layout gets `@vite('frontend/app.ts')` |
-| `add inertia` | Vite if missing, the framework's packages and Vite plugin, `frontend/app.ts` (the Inertia entry), `frontend/pages/Home`, `views/app.megh.html`, `useViews()`, `useSession()` (with `SESSION_SECRET`), `useInertia()` |
+| `add vite` | `frontend/` (`app.ts`, `css/`, `tsconfig.json`), `vite.config.mts`, `useVite()`, `vite` and `@fastify/static`, `public/build/` in `.gitignore` |
+| `add inertia` | Vite if missing, framework packages & Vite plugin, `frontend/app.ts` (`app.tsx`), `frontend/pages/Home.*`, `views/app.megh.html`, `useViews()`, `useSession()` + `SESSION_SECRET`, `useInertia()` |
 
-Setup goes into `src/app.ts` before `app.useControllers(...)`, or before the
-first route in a minimal app. The commands are safe to run again: what's
-already there is kept, and nothing changes the second time.
+| Option | Effect |
+| --- | --- |
+| `-f, --force` | Replace Megh-generated files even if edited (shows diff first) |
+| `-y, --yes` | Apply edits to existing files without prompting |
+| `--dry-run` | Show the diff without keeping changes |
 
-Files Megh generated, such as the plain `frontend/app.ts` and
-`vite.config.mts` from `add vite`, are replaced when you haven't edited
-them. A `vite.config` you changed is patched in place (plugin and entry
-added). A `frontend/app.ts` with your code is never overwritten: move it, or
-pass `--force`.
-
-Changes to existing files are shown as a diff before they're kept. Pass
-`-y` to skip the prompt, or `--dry-run` to only see them. Run your package
-manager's install afterwards when dependencies were added.
-
-The project also gets an `AGENTS.md`: instructions for coding agents such as
-Claude Code, Codex, Cursor and Copilot. It lists the project's commands, where
-code goes, and the Megh rules that compile cleanly but fail at runtime
-(register new controllers, give every DTO property a validator, and so on). A
-`CLAUDE.md` containing `@AGENTS.md` makes Claude Code read the same file. Edit
-both freely: they're yours. To add them to an existing project, run
-`npx megh make:agents` (`--force` replaces an existing `AGENTS.md`; a
-`CLAUDE.md` of your own is never replaced).
-
-The new project is put under git with `git init`, unless git isn't installed
-or the folder is already inside a repository. Pass `--skip-git` (or set
-`MEGH_SKIP_GIT=1`) to skip it. Then:
-
-```sh
-cd myapi
-npm run start:dev
-```
-
-## Development Server
+## Development Server (`megh serve`)
 
 ```sh
 npx megh serve
 ```
 
-Compiles `src/` with SWC into `.megh/build/`, starts the app and restarts it on
-change. The entry point comes from `megh.entry` in `package.json`, falling back
-to `main`; an entry inside `dist/` (`dist/serve.js`) runs from `.megh/build/`.
+Compiles `src/` with SWC into `.megh/build/`, runs `tsc --noEmit --watch`
+alongside the server, and restarts on changes. Entry comes from `megh.entry` in
+`package.json`, falling back to `main`.
 
-`.megh/` belongs to Megh: `serve` recreates `.megh/build/` on every start, the
-folder is safe to delete, and it should be in `.gitignore` (`megh new` adds it,
-`megh upgrade` adds it to existing projects). `dist/` only ever holds what
-`megh build` produced, so `megh build` and `megh serve` can run at the same
-time. Auto-registered controllers and scheduled tasks are loaded from
-`.megh/build/` under `megh serve` (it passes the folder to the app as
-`MEGH_BUILD_DIR`) and from `dist/` under `megh start`.
+`.megh/` is owned by Megh and should stay in `.gitignore`. `dist/` only holds
+production output from `megh build`, so `megh build` and `megh serve` never
+clobber each other (`megh serve` passes `MEGH_BUILD_DIR=.megh/build` to the
+running app).
 
-When the project has a `vite.config` file (after `megh add vite` or
-`add inertia`), `serve` also starts Vite's dev server. Its output is
-prefixed `[VITE]`. Edits in `frontend/` then reach the open page with hot
-module replacement: no reload, and component state is kept. See
-[Vite](/advanced/vite#hot-module-replacement).
+When a `vite.config.*` file is present, `serve` also starts Vite's dev server
+(prefixed `[VITE]`) with hot module replacement.
 
-| Option | Effect |
-| --- | --- |
-| `--no-hmr` | Run `vite build --watch` instead. Pages load the built files; reload to see changes |
-| `--no-vite` | Don't run Vite; run it yourself |
+| Option | Default | Effect |
+| --- | --- | --- |
+| `--entry <file>` | `megh.entry` / `main` | Override the entry file |
+| `--no-type-check` | type-check on | Disable `tsc --noEmit --watch` alongside the server |
+| `--debounce <ms>` | `200` | Wait this many ms before reloading after file changes |
+| `--no-vite` | Vite on | Don't start Vite automatically |
+| `--no-hmr` | HMR on | Run `vite build --watch` instead of Vite's dev server |
 
-A `vite.config` without the `megh()` plugin from `@meghjs/core/vite` gets
-`vite build --watch`, and `serve` says how to turn on HMR.
-
-## Build
+## Build and Start (`megh build`, `megh start`)
 
 ```sh
 npx megh build
+npx megh start
 ```
 
-Removes the output folder (`outDir`, usually `dist/`) and compiles the project with `tsconfig.build.json`.
+- **`megh build`** deletes `outDir` (usually `dist/`), compiles using
+  `tsconfig.build.json` (falling back to `tsconfig.json`), and copies non-TS
+  assets from `rootDir` into `outDir`. Pass `-p, --project <file>` to use a
+  specific tsconfig.
+- **`megh start`** runs the compiled entry with Node's `--enable-source-maps`
+  and sets `NODE_ENV=production` unless already set. Forwards `SIGINT` and
+  `SIGTERM` for graceful shutdown. Pass `--entry <file>` to override the entry.
 
-## Doctor
+## Running Queue Workers (`megh worker:run`)
+
+Run queue workers in a dedicated process without starting the HTTP server,
+scheduled tasks, or `@Listener` classes:
+
+```sh
+npx megh worker:run                       # all workers registered via app.useWorker([...])
+npx megh worker:run EmailWorker           # filter by worker class name
+npx megh worker:run email reports         # filter by queue name
+npx megh build && npx megh worker:run --build
+```
+
+Alias: `megh work`. Runs env validation, features, and `onInit` hooks (DB,
+config), starts the selected workers, and runs `onClose` hooks on
+`SIGINT`/`SIGTERM`.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `[workers...]` | all | Worker class names or queue names to run |
+| `--build` | off | Run compiled output from `megh build` (`NODE_ENV=production` unless set) instead of compiling `src/` |
+| `--app <module>` | `app` | Module exporting the app, relative to `src/` |
+
+See [Queue → Running workers on their own](/advanced/queue#running-workers-on-their-own).
+
+## Live Dashboard (`megh monit`)
+
+Open the live monitoring UI for an app that calls `app.useMonitor()`:
+
+```sh
+npx megh monit --open
+MEGH_MONITOR_TOKEN=... npx megh monit --url https://api.example.com
+```
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `--url <url>` | `MEGH_MONITOR_URL`, else `http://localhost:$PORT` (4000) | Running app's base URL |
+| `-p, --port <port>` | `4545` | Port for the local dashboard server |
+| `--host <host>` | `127.0.0.1` | Interface the dashboard listens on |
+| `--token <token>` | `MEGH_MONITOR_TOKEN` | Monitor token for remote apps |
+| `--path <path>` | `/_megh/monitor` | App's monitor endpoint path |
+| `-o, --open` | off | Open the dashboard in your default browser |
+
+See [Monitoring](/advanced/monitoring).
+
+## Doctor (`megh doctor`)
 
 ```sh
 npx megh doctor
 ```
 
-Checks Node.js, `@meghjs/core`, `reflect-metadata` and the decorator settings
-in `tsconfig.json`, and exits with 1 if a check fails. It also says when a newer
-Megh is out, for the project (run `megh upgrade`) and for the CLI (run
-`megh self-update`). It asks npm at most once a day and stays quiet when
-offline. Set `MEGH_NO_UPDATE_CHECK=1` to turn that off.
+Verifies Node.js (`>= 22`), project `package.json`, `@meghjs/core` (and
+major/minor version alignment with `@meghjs/cli`), `reflect-metadata`, and
+`tsconfig.json` (`experimentalDecorators` and `emitDecoratorMetadata`). Exits
+with code `1` if any check fails. Also checks npm at most once a day for newer
+Megh releases (`MEGH_NO_UPDATE_CHECK=1` disables this).
 
 ## Listing what the app declares
 
-Each `*:list` command prints one kind of thing the app declares, read from
-its decorators. Add `--json` for JSON.
+Each `*:list` command inspects your decorators by compiling `src/` with SWC
+into `.megh/` and loading only the matching files in a child process (so
+`src/app.ts` never executes). Every command accepts `--json`.
 
 ```sh
 npx megh route:list
 npx megh event:list
-npx megh task:list --json
+npx megh feature:list --json
 ```
 
-| Command | Reads | Shows |
-| --- | --- | --- |
-| `route:list` | `*.controller.ts` | method, path, auth, handler, and the `@Tool` name |
-| `event:list` | `*.event.ts`, `*.listener.ts` | event, wire type of a `@DistributedEvent`, listeners |
-| `listener:list` | `*.listener.ts` | listener, event, how it's registered (`@Listener` or `EventRegistry`), consumer group |
-| `queue:list` | `*.queue.ts` | queue name, class, `@JobHandler` jobs, worker and concurrency, transport |
-| `worker:list` | `*.worker.ts` | worker, queue, concurrency, transport |
-| `task:list` | `*.task.ts` | each `@Cron`, `@Interval` and `@Timeout` method, its schedule, timezone and options |
-| `feature:list` | `*.feature.ts` | feature, prefix, version, controllers, tasks, workers |
-| `agent:list` | `*.agent.ts` | agent name, class, model, queue |
+| Command | Alias | Reads | Shows |
+| --- | --- | --- | --- |
+| `route:list` | `routes` | `*.controller.ts` | method, path, auth (`authorized`, `public`, `default`), handler, `@Tool` (`--static` scans source without loading) |
+| `event:list` | `events` | `*.event.ts`, `*.listener.ts` | event, `@DistributedEvent` wire type, listeners |
+| `listener:list` | `listeners` | `*.listener.ts` | listener, event, registration (`@Listener` / `EventRegistry`), consumer group / broadcast |
+| `queue:list` | `queues` | `*.queue.ts` | queue name, class, `@JobHandler` jobs, worker & concurrency, transport |
+| `worker:list` | `workers` | `*.worker.ts` | worker, queue, concurrency, transport |
+| `task:list` | `tasks` | `*.task.ts` | `@Cron`, `@Interval`, `@Timeout` methods, schedule, timezone, flags |
+| `feature:list` | `features` | `*.feature.ts` | feature, prefix, version, controllers, tasks, workers |
+| `agent:list` | `agents` | `*.agent.ts` | agent name, class, model, queue |
 
-```txt
-$ npx megh task:list
-TASK                 SCHEDULE        TIMEZONE    FLAGS        FILE
-CleanupTask#nightly  cron 0 3 * * *  Asia/Dhaka  -            src/tasks/cleanup.task.ts
-poll                 every 1m30s     -           perInstance  src/tasks/cleanup.task.ts
-```
-
-The commands compile `src/` with SWC to `.megh/` and load only the files
-named above, in a separate process, so `src/app.ts` never runs and nothing
-starts. They need `@meghjs/core` installed (and `@meghjs/ai` for
-`agent:list`). Files that follow the names `megh make:*` writes are found
-wherever they are under `src/`, features included.
-
-A listener that extends `MeghEventListener<UserCreatedEvent>` and is
-registered with `EventRegistry` gets its event from the type argument in its
-source. `route:list --static` scans the source without loading it.
-
-## Upgrade
+## Upgrade (`megh upgrade`)
 
 ```sh
 npx megh upgrade                 # to the latest release
-npx megh upgrade 0.9.0           # to a given version
+npx megh upgrade 0.9.0           # to a specific version
 npx megh upgrade --tag next      # to the latest prerelease
-npx megh upgrade --dry-run       # show what would change, change nothing
+npx megh upgrade --dry-run       # preview diffs and install commands without writing
 ```
 
-`megh upgrade` moves a project to a new Megh version:
-
-1. It refuses to run with uncommitted changes, so the upgrade is one diff you
-   can review. `--force` runs it anyway (also outside git).
-2. It finds the target version: the one you pass, else npm's `latest` tag
-   (`--tag next` for prereleases).
-3. It runs the codemods of every release between the project's version and
-   the target, oldest first. A codemod only changes code it fully
-   understands, keeps your formatting, and changes nothing on a second run.
-4. It moves every `@meghjs` package the project depends on (`core`, `cli`,
-   `ai`, `mcp`) to the target with your package manager (npm, pnpm, yarn or
-   bun, from `packageManager` or the lockfile), and adds or removes the
-   packages the release changed. Upgrading to 0.8.0 removes `ioredis`,
-   `bullmq` and `kafkajs` unless your `src/` imports them.
-5. It shows the diff of each changed file, then lists the manual steps: what it
-   couldn't change safely, each with a link to its section of the upgrade
-   guide. In the code, those spots get a `// TODO(megh-upgrade):` comment.
+1. Refuses to run with uncommitted git changes (override with `--force`).
+2. Resolves target version (argument, else npm `latest` or `--tag next`).
+3. Runs all codemods between the current and target versions in order.
+4. Updates installed `@meghjs/*` packages using your package manager (`npm`,
+   `pnpm`, `yarn`, or `bun`).
+5. Shows file diffs and lists any remaining manual steps (marked with
+   `// TODO(megh-upgrade):`).
 
 | Option | Description |
-|--------|-------------|
-| `[version]` | The version to upgrade to, e.g. `0.9.0` or `0.10.0-next.2` |
-| `--tag <tag>` | The npm tag to upgrade to: `latest` (default) or `next` |
-| `--dry-run` | Show the changes and the install commands, write and install nothing |
-| `-f, --force` | Run with uncommitted changes |
-| `--from <version>` | Run the codemods as if the project were on this version, e.g. after a partial upgrade |
-| `-y, --yes` | Don't ask before starting |
+| --- | --- |
+| `[version]` | Target version, e.g. `0.9.0` or `0.10.0-next.1` |
+| `--tag <tag>` | npm dist-tag: `latest` (default) or `next` |
+| `--dry-run` | Preview changes and install commands without modifying files |
+| `-f, --force` | Run even with uncommitted changes or outside git |
+| `--from <version>` | Treat project as starting from this version (to re-run codemods) |
+| `-y, --yes` | Skip confirmation prompt |
 
-The codemods come with the CLI that runs them. To get a release's own
-codemods, run that release's CLI:
-
-```sh
-npx @meghjs/cli@0.9.0 upgrade 0.9.0
-```
-
-A prerelease counts as part of its release: going to `0.10.0-next.2` runs the
-0.10.0 codemods.
-
-## Self-update
+## Self-update (`megh self-update`)
 
 ```sh
-megh self-update              # to the latest release
-megh self-update --tag next   # to the latest prerelease
+megh self-update
+megh self-update --tag next
 ```
 
-Updates a globally installed `megh` with the package manager that installed
-it (`npm i -g`, `pnpm add -g`, `yarn global add` or `bun add -g`) and prints
-the old and new versions. Run through `npx`, there's nothing to update:
-`npx @meghjs/cli@latest` fetches the version you ask for. A CLI installed in a
-project moves with `megh upgrade`.
+Updates a globally installed `megh` using the package manager that installed it
+(`npm`, `pnpm`, `yarn`, or `bun`).
 
-## Hashing a value
-
-```sh
-megh make:hash < password.txt
-```
-
-Prints the hash of a value, for example a password for a seeder, the way the
-app's [`Hash`](/core-concept/hashing) makes it. Run it in the project: it goes
-through the project's `@meghjs/core`, so the hash matches what the app makes.
-Outside a project only scrypt is available.
-
-The value comes from the argument, or from stdin when the argument is `-` or
-left out. A value typed on the command line ends up in your shell history, so
-pipe it in instead:
+## Hashing a value (`megh make:hash`)
 
 ```sh
 megh make:hash < password.txt
 printf %s "$ADMIN_PASSWORD" | megh make:hash -
-```
-
-One trailing newline is removed from stdin.
-
-| Option | Effect |
-| --- | --- |
-| `--scrypt`, `--bcrypt`, `--argon2` | The driver. Without one, the driver in `src/config/hashing.config.ts` or `app.useHashing({ ... })` when it's written there as a literal, else scrypt |
-| `--rounds <n>` | bcrypt cost (4 to 31), or argon2 iterations |
-| `--verify <hash>` | Check the value against `<hash>` instead: prints `match` (exit code 0) or `no match` (exit code 1) |
-
-The driver's cost settings are read from the same place as the driver.
-
-```sh
 megh make:hash --verify '$argon2id$v=19$m=19456,t=2,p=1$...' < password.txt
 ```
 
-Quote the hash in single quotes so the shell leaves its `$` alone.
+Uses the project's `@meghjs/core` `Hash` driver (read from
+`src/config/hashing.config.ts` or `app.useHashing({ ... })`, else `scrypt`).
+Pipe stdin instead of passing secrets as arguments so values stay out of shell
+history. One trailing newline is trimmed from stdin.
+
+| Option | Effect |
+| --- | --- |
+| `--scrypt`, `--bcrypt`, `--argon2` | Override the hashing driver |
+| `--rounds <n>` | `bcrypt` cost (4–31) or `argon2` iterations |
+| `--verify <hash>` | Verify instead of hashing: prints `match` (exit 0) or `no match` (exit 1) |
+
+## `package.json` configuration (`"megh"`)
+
+You can customize CLI paths and entry points in your project's `package.json`:
+
+```json [package.json]
+{
+  "megh": {
+    "entry": "dist/serve.js",
+    "migrations": "src/database/migrations",
+    "seeders": "src/database/seeders",
+    "factories": "src/database/factories",
+    "database": {
+      "dialect": "postgres"
+    }
+  }
+}
+```

@@ -7,6 +7,40 @@ description: Running migrations, seeders and factories with the Megh CLI.
 
 These commands create and run migrations, seeders and factories.
 
+## Command reference
+
+| Command | Alias | Options | What it does |
+| --- | --- | --- | --- |
+| `make:migration <name>` | `m:mig` | `--create <table>`, `--table <table>`, `-f`, `-y` | Write a migration in `src/database/migrations/<timestamp>_<name>.ts` |
+| `make:messaging` | | `-f`, `-y` | Write the migration for `megh_outbox`, `megh_locks`, and `megh_dedupe` |
+| `make:seeder <name>` | `m:sd` | `-f`, `-y` | Write a seeder in `src/database/seeders/<name>.seeder.ts` |
+| `make:factory <model>` | `m:f` | `-f`, `-y` | Write a Faker factory in `src/database/factories/<name>.factory.ts` |
+| `migrate` | | `--seed`, `--force`, `--compiled` | Run pending migrations |
+| `migrate:status` | | `--json`, `--compiled` | Show applied and pending migrations |
+| `migrate:rollback` | | `--step <n>` (default `1`), `--compiled` | Undo the last `n` migrations |
+| `migrate:reset` | | `--compiled` | Undo every migration |
+| `migrate:refresh` | | `--seed`, `--force`, `--compiled` | Undo every migration, then re-run all of them |
+| `db:seed` | | `-s, --seeder <name>`, `--force`, `--compiled` | Run `database.seeder.ts`, a single seeder, or all seeders in order |
+
+## Configuration in `package.json`
+
+Database commands read connection settings the same way `app.useMeghORM()` does
+(`DATABASE_URL` or `DB_DIALECT`, `DB_HOST`, `DB_NAME`, … in the environment or
+`.env`). Override folders or connection defaults in `package.json`:
+
+```json [package.json]
+{
+  "megh": {
+    "migrations": "src/database/migrations",
+    "seeders": "src/database/seeders",
+    "factories": "src/database/factories",
+    "database": {
+      "dialect": "postgres"
+    }
+  }
+}
+```
+
 ## Migrations
 
 ```sh

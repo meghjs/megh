@@ -93,7 +93,7 @@ there after login. JSON and XHR requests keep the 401. See
 `app.defineGate(name, check)` defines a permission check for the logged-in
 user. Use it in code with `gate.allows()`, `gate.denies()` and
 `gate.authorize()` (401 for a guest, 403 when denied), and in views with
-`@can`. See [Gates](/advanced/sessions#gates).
+`@can`. See [Gates](/core-concept/gates).
 
 ### View directives
 
@@ -376,7 +376,7 @@ version.
 
 ### Views
 
-Megh renders HTML on the server with a Blade-style template engine:
+Megh renders HTML on the server with Vista, its built-in template engine:
 `{{ }}` echoes, `@if` / `@foreach`, layouts with `@extends` and `@section`,
 `@include`, stacks, and `<x-component>` tags with slots. Templates compile to
 JavaScript once and are cached.
@@ -424,7 +424,7 @@ app.useAuthorization(JwtAuthorization, { default: 'authenticated' });
 
 It's off unless you set `default`, so existing apps behave as before.
 `megh route:list` shows each route's protection in a new `AUTH` column. See
-[Deny by default](/core-concept/authentication#deny-by-default).
+[Deny by default](/core-concept/authorization#deny-by-default).
 
 ### Request context
 

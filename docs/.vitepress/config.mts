@@ -33,6 +33,8 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     text: 'Security',
     items: [
       { text: 'Authentication', link: '/core-concept/authentication' },
+      { text: 'Authorization', link: '/core-concept/authorization' },
+      { text: 'Gates', link: '/core-concept/gates' },
       { text: 'Sessions', link: '/advanced/sessions' },
       { text: 'Hashing', link: '/core-concept/hashing' },
       { text: 'Security Hardening', link: '/production/security' },
@@ -54,9 +56,22 @@ const sidebar: DefaultTheme.SidebarItem[] = [
   {
     text: 'Frontend',
     items: [
-      { text: 'Views', link: '/advanced/views' },
+      { text: 'Views (Vista)', link: '/advanced/views' },
       { text: 'Vite', link: '/advanced/vite' },
       { text: 'Inertia.js', link: '/advanced/inertia' },
+      {
+        text: 'Starter Kits',
+        collapsed: false,
+        items: [
+          { text: 'Overview', link: '/advanced/starter-kits/' },
+          { text: 'Megh with Angular / Analog', link: '/advanced/starter-kits/angular' },
+          { text: 'Megh with Next.js', link: '/advanced/starter-kits/nextjs' },
+          { text: 'Megh with Nuxt', link: '/advanced/starter-kits/nuxt' },
+          { text: 'Megh with Vue', link: '/advanced/starter-kits/vue' },
+          { text: 'Megh with React', link: '/advanced/starter-kits/react' },
+          { text: 'Megh with Svelte', link: '/advanced/starter-kits/svelte' },
+        ],
+      },
     ],
   },
   {

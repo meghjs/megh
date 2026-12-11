@@ -1,170 +1,292 @@
 ---
 title: Authentication
-description: Identifying callers and protecting routes.
+description: Identifying callers with MeghAuthentication, JWT/session/API key strategies, multi-scheme chains, @Authenticate and @AuthUser.
 ---
 
 # Authentication
 
-Megh splits access control into two steps:
+Megh divides access control into three clear layers:
 
-- **Authentication** works out *who* the caller is and sets `request.user`.
-- **Authorization** decides whether that caller may use a route marked
-  `@Authorized`.
+| Layer | Question | Mechanism |
+| --- | --- | --- |
+| **Authentication** (this page) | *Who is making this request?* | `MeghAuthentication` + `app.useAuthentication()` |
+| **[Authorization](/core-concept/authorization)** | *May they access this route?* | `@CanAuthorize` + `@Authorized` / `feature.useAuthorization()` |
+| **[Gates](/core-concept/gates)** | *May they act on this specific record?* | `app.defineGate()` + `gate.authorize()` / `@can` |
 
-## Authentication
+Authentication **never rejects a request on its own**. Returning `null` or
+`undefined` leaves `request.user` unset so public pages and optional-auth
+endpoints continue to work; enforcing login or roles belongs in
+[Authorization](/core-concept/authorization).
 
-Extend `MeghAuthentication` and return the user, or `null` for an anonymous
-request. Whatever you return becomes `request.user`:
+::: tip Generate auth in one command
+`npx megh sc:auth --strategy jwt --roles multiple --permissions` scaffolds
+models, sign-up/sign-in endpoints, authentication and authorization handlers.
+See [Scaffold: Auth](/cli/scaffold/auth).
+:::
 
-```ts [auth/jwt.authentication.ts]
-import { MeghAuthentication, AppService, IRequest } from '@meghjs/core';
+## Writing an authentication handler
+
+Extend `MeghAuthentication<TUser>`, decorate with `@AppService` (or
+`@Injectable()`), and implement `authenticate(request)`. Handlers are resolved
+through [dependency injection](/core-concept/dependency-injection), so you can
+inject repositories, config classes, or services via the constructor.
+
+Whatever `authenticate()` returns becomes `request.user` and
+`requestContext.user`.
+
+### Common strategies
+
+::: code-group
+```ts [JWT (Bearer token)]
+import { AppService, IRequest, MeghAuthentication } from '@meghjs/core';
+import { TokenService } from '../services/token.service';
+import { UserRepository } from '../repositories/user.repository';
 
 @AppService
 export class JwtAuthentication extends MeghAuthentication<User> {
+  constructor(
+    private readonly tokens: TokenService,
+    private readonly users: UserRepository,
+  ) {
+    super();
+  }
+
   async authenticate(request: IRequest) {
     const header = request.headers.authorization;
     if (!header?.startsWith('Bearer ')) return null;
-    return verifyToken(header.slice(7));
-  }
-}
-```
-
-Register it once:
-
-```ts [app.ts]
-app.useAuthentication(JwtAuthentication);
-```
-
-Read the user in a handler with `@AuthUser()`:
-
-```ts
-@Controller('/me')
-export class MeController {
-  @Get()
-  whoami(@AuthUser() user: User) {
-    return user;
-  }
-}
-```
-
-Authentication never rejects a request by itself. Use authorization for that.
-
-## Authorization
-
-Authorization is **deny-by-default**. Write a class with an `authorize` method
-and mark it `@CanAuthorize`:
-
-```ts [auth/jwt.authorization.ts]
-import { CanAuthorize, IRequest, HttpExceptions } from '@meghjs/core';
-
-@CanAuthorize
-export class JwtAuthorization {
-  async authorize(req: IRequest, options?: { roles?: string[] }) {
-    if (!req.user) throw HttpExceptions.unauthorized('Login required'); // 401
-    if (options?.roles && !options.roles.includes(req.user.role)) {
-      return false; // 403
+    try {
+      const payload = await this.tokens.verify(header.slice(7));
+      return this.users.find(payload.sub);
+    } catch {
+      return null; // invalid or expired token → anonymous; authorization returns 401
     }
   }
 }
 ```
 
-| `authorize` result | Response |
-|--------------------|----------|
-| returns `false` | 403 |
-| throws an `HttpExceptions` error | that error's status |
-| returns anything else (including nothing) | request continues |
+```ts [Cookie Session]
+import { AppService, IRequest, MeghAuthentication, currentSession } from '@meghjs/core';
+import { UserRepository } from '../repositories/user.repository';
 
-Register it:
+@AppService
+export class SessionAuthentication extends MeghAuthentication<User> {
+  constructor(private readonly users: UserRepository) {
+    super();
+  }
 
-```ts [app.ts]
-app.useAuthorization(JwtAuthorization);
+  async authenticate(_request: IRequest) {
+    const userId = currentSession()?.get<number>('userId');
+    return userId ? this.users.find(userId) : null;
+  }
+}
 ```
 
-### Protecting routes
+```ts [API Key]
+import { AppService, Hash, IRequest, MeghAuthentication } from '@meghjs/core';
+import { ApiKeyRepository } from '../repositories/api-key.repository';
+
+@AppService
+export class ApiKeyAuthentication extends MeghAuthentication<ApiClient> {
+  constructor(private readonly apiKeys: ApiKeyRepository) {
+    super();
+  }
+
+  async authenticate(request: IRequest) {
+    const raw = request.headers['x-api-key'];
+    if (typeof raw !== 'string' || !raw) return null;
+
+    // Look up by non-secret prefix, then verify the hash in constant time
+    const [prefix] = raw.split('_');
+    const record = await this.apiKeys.findByPrefix(prefix);
+    if (!record || !(await Hash.verify(record.keyHash, raw))) return null;
+    return record.client;
+  }
+}
+```
+:::
+
+::: info Return `null` instead of throwing
+If a token is missing, malformed, or expired, return `null` from
+`authenticate()`. Throwing inside `authenticate()` aborts even `@Public()`
+routes that happen to receive a stale cookie or header.
+:::
+
+## Registering handlers
+
+Register a single handler, an ordered chain, or a named map with
+`app.useAuthentication()`:
+
+```ts [src/app.ts]
+// 1. Single handler
+app.useAuthentication(JwtAuthentication);
+
+// 2. Ordered chain: tried in order, first non-null user wins
+app.useAuthentication([
+  SessionAuthentication,
+  JwtAuthentication,
+  ApiKeyAuthentication,
+]);
+
+// 3. Named map: tried in order by default, or selected per scope with @Authenticate()
+app.useAuthentication({
+  session: SessionAuthentication,
+  jwt: JwtAuthentication,
+  apiKey: ApiKeyAuthentication,
+});
+```
+
+In a chain or map, Megh runs handlers sequentially and stops as soon as one
+returns a non-null, non-undefined user — later handlers are not called for that
+request.
+
+## Selecting schemes with `@Authenticate`
+
+When you register a named map, narrow which handler(s) run on a controller,
+route, feature, or inline route:
+
+```ts [src/controllers/webhook.controller.ts]
+import { Authenticate, AuthUser, Controller, Get, Post } from '@meghjs/core';
+
+@Authenticate('apiKey')
+@Controller('/webhooks')
+export class WebhookController {
+  @Post('/stripe')
+  receive(@AuthUser() client: ApiClient) {
+    // Only ApiKeyAuthentication ran; session cookies and JWTs are ignored
+    return { clientId: client.id };
+  }
+
+  @Authenticate(['jwt', 'apiKey'])
+  @Get('/events')
+  events(@AuthUser() caller: User | ApiClient) {
+    // Tries jwt first, then apiKey
+    return caller;
+  }
+}
+```
+
+- **Features:** narrow an entire [feature](/core-concept/features) with
+  `feature.useAuthentication('apiKey')` or `feature.useAuthentication(['session', 'jwt'])`.
+- **Inline routes:** `app.mapGet('/internal/ping', handler).authenticate('apiKey')`.
+- **Precedence:** method `@Authenticate` overrides controller `@Authenticate`,
+  which overrides `feature.useAuthentication()`, which overrides the full map.
+- **Boot validation:** referencing a scheme name that was not registered in
+  `useAuthentication({ ... })` makes `app.run()` throw at startup.
+
+## Reading the current user
+
+Once `authenticate()` resolves a user, it is available in four places:
+
+1. **Controllers (`@AuthUser`):**
+
+   ```ts
+   @Controller('/me')
+   export class MeController {
+     @Get()
+     whoami(@AuthUser() user: User | undefined) {
+       return { user: user ?? null };
+     }
+   }
+   ```
+
+2. **Services, repositories and listeners ([`requestContext`](/core-concept/request-context)):**
+
+   ```ts
+   import { requestContext } from '@meghjs/core';
+
+   const user = requestContext.getUser<User>();
+   ```
+
+3. **Post-auth middleware and authorizers:** `req.user` (and
+   `requestContext.user`) are populated before feature, controller, route, and
+   `{ afterAuth: true }` global middlewares run.
+
+4. **[Vista views](/advanced/views):** `@auth` … `@else` … `@endauth` and
+   `@guest` … `@endguest`.
+
+## Skipping authentication on public routes
+
+By default, `useAuthentication()` still runs on `@Public()` routes so public
+pages can personalize when a visitor happens to be signed in (for instance,
+showing a user menu in a shared layout).
+
+For high-traffic public endpoints where you want to avoid session or database
+lookups altogether, pass `{ skipAuth: true }`:
 
 ```ts
-// every route in the controller
-@Authorized()
-@Controller('/admin')
-export class AdminController {
-  @Get()
-  dashboard(@AuthUser() user: User) {
-    return user;
+@Public({ skipAuth: true })
+@Get('/ping')
+ping() {
+  return { ok: true };
+}
+
+app.mapGet('/status', () => ({ ok: true })).public({ skipAuth: true });
+```
+
+`@Public({ skipAuth: true })` also works on a controller class. If a single
+method inside that controller adds `@Authorized()`, authentication still runs
+for that method.
+
+## WebSockets
+
+When [Socket.IO](/microservices/websocket) is enabled with `app.useSocketIo()`,
+Megh runs every handler registered with `app.useAuthentication()` during the
+connection handshake (in order, first non-null user wins) and stores the result
+on `socket.data.user`.
+
+Because browsers cannot send custom headers on a WebSocket upgrade, a token
+passed via `io({ auth: { token } })` is automatically exposed as
+`request.headers.authorization = 'Bearer <token>'` if no `authorization` header
+was sent, so HTTP JWT handlers work unchanged.
+
+## Sessions and browser login
+
+For server-rendered apps and [Inertia](/advanced/inertia), store the user's ID
+in a [session](/advanced/sessions#logging-in) and look up the user in a
+`SessionAuthentication` handler. Setting
+`app.useSession({ loginPath: '/login' })` redirects HTML and Inertia requests
+to `/login` on `401` and remembers the requested URL in `session.intended()`.
+
+## Testing authentication
+
+With [`MeghTest`](/advanced/testing), register a lightweight test authenticator
+to exercise routes as different users without signing real tokens or touching a
+database:
+
+```ts [src/controllers/me.controller.spec.ts]
+import { afterAll, describe, expect, it } from 'vitest';
+import { AppService, IRequest, MeghAuthentication, MeghTest } from '@meghjs/core';
+import { MeController } from './me.controller';
+
+@AppService
+class StubAuth extends MeghAuthentication<{ id: number; role: string }> {
+  authenticate(req: IRequest) {
+    const id = req.headers['x-test-user'];
+    return id ? { id: Number(id), role: String(req.headers['x-test-role'] ?? 'member') } : null;
   }
 }
 
-// one route, with options passed to authorize()
-@Controller('/reports')
-export class ReportsController {
-  @Authorized({ roles: ['admin'] })
-  @Get('/stats')
-  stats() {}
-}
+describe('MeController', () => {
+  const http = MeghTest.createTestApplication({
+    controllers: [MeController],
+    setup: (app) => app.useAuthentication(StubAuth),
+  });
+
+  afterAll(() => http.close());
+
+  it('returns null for guests and the user when signed in', async () => {
+    const guest = await http.get('/me');
+    expect(guest.json()).toEqual({ user: null });
+
+    const authed = await http.get('/me', { headers: { 'x-test-user': '42' } });
+    expect(authed.json()).toEqual({ user: { id: 42, role: 'member' } });
+  });
+});
 ```
 
-::: warning
-If no authorizer is registered, Megh logs a warning at boot and every
-`@Authorized` route answers **403**.
-:::
+## Pipeline order
 
-### Multiple strategies
-
-Register several authorizers by name and choose one per route:
-
-```ts
-app.useAuthorization({ jwt: JwtAuthorization, apiKey: ApiKeyAuthorization });
-
-@Authorized('apiKey')                            // by name
-@Authorized({ name: 'jwt', roles: ['admin'] })  // by name, with options
-```
-
-`@Authorized()` with no name uses the first registered handler. Naming a
-handler that is not registered makes `app.run()` fail at boot.
-
-### Deny by default
-
-A route without `@Authorized` is public, so forgetting it on one handler
-leaves that endpoint open. To flip this, set a default with
-`useAuthorization`, and mark the routes that stay open with `@Public()`:
-
-```ts
-app.useAuthentication(JwtAuthentication);
-app.useAuthorization(JwtAuthorization, { default: 'authenticated' });
-
-@Public()
-@Controller('/auth')
-export class AuthController {
-  @Post('/login')
-  login() {}
-}
-
-app.mapGet('/status', () => ({ ok: true })).public();
-```
-
-| `default` | Every route without `@Authorized` or `@Public` needs |
-|---|---|
-| `'authenticated'` | A user from `useAuthentication()`, else **401** |
-| `true` | The default authorizer, like a bare `@Authorized()` |
-| `'jwt'`, `{ name: 'jwt', roles: ['user'] }` | That authorizer and options, like `@Authorized('jwt')` |
-
-- An explicit `@Authorized` on a route or its controller always wins over the
-  default, and over `@Public`. A route marked with both logs a warning at boot.
-- `@Public()` works on a controller or a route. Inline routes use `.public()`.
-- Health probes (`useHealth()`), the OpenAPI UI and static files aren't routes
-  Megh authorizes, so they stay public.
-- The default is off unless you set it. `megh route:list` shows each route as
-  `authorized`, `public` or `default` (protected only when a default is set).
-
-## Order of checks
-
-Middleware runs first (global, then `@UseMiddleware`), then authentication,
-then the class and method `@Authorized` checks, then validation. See
-[Middleware](/core-concept/middleware#pipeline-order).
-
-## Server-rendered apps
-
-For an app with views, keep the logged-in user in a
-[session](/advanced/sessions#logging-in). With `loginPath`, browsers are
-redirected to the login page instead of getting a 401, and
-[gates](/advanced/sessions#gates) add permission checks you can use in views
-with `@can`.
+Authentication runs after global pre-auth middleware and `{ beforeAuth: true }`
+middleware, and **before** post-auth middleware (`{ afterAuth: true }` global,
+feature, controller and route) and [Authorization](/core-concept/authorization).
+See [Middleware](/core-concept/middleware#pipeline-order).

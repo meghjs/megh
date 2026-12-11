@@ -286,6 +286,19 @@ describe("make:model --template, make:resource --template, scaffold:domain", () 
     ]);
   });
 
+  it("scaffolds new built-in domains (saas, hospitality, restaurant, support)", async () => {
+    expect(await run("scaffold:domain", "saas", "-y", "--migrations-only")).toBe(0);
+    const names = migrations().map((f) => f.replace(/^\d+_create_|_table\.ts$/g, ""));
+    expect(names).toContain("users"); // from common, for organization.owner_id
+    expect(names).toContain("organizations");
+    expect(names).toContain("plans");
+    expect(names).toContain("subscriptions");
+    expect(names).toContain("invoices");
+    expect(names.indexOf("subscriptions")).toBeGreaterThan(names.indexOf("organizations"));
+    expect(names.indexOf("subscriptions")).toBeGreaterThan(names.indexOf("plans"));
+    expect(names.indexOf("invoices")).toBeGreaterThan(names.indexOf("subscriptions"));
+  });
+
   it("rejects an unknown template or domain", async () => {
     expect(await run("make:model", "X", "--template", "nope/x", "-y")).toBe(1);
     expect(await run("scaffold:domain", "nope", "-y")).toBe(1);

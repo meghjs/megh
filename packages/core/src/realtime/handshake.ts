@@ -29,19 +29,29 @@ export function handshakeRequest(socket: any): Record<string, any> {
   };
 }
 
+type HandshakeAuthenticator = {
+  authenticate(request: any): unknown;
+};
+
 /**
- * Socket.IO middleware for `io.use()`. A handler that returns a user sets
- * `socket.data.user`; one that returns nothing lets the connection in as a
- * guest; one that throws refuses the connection, and the client gets a
+ * Socket.IO middleware for `io.use()`. Accepts a single authentication handler
+ * or an ordered array of handlers (first non-null user wins). A handler that
+ * returns a user sets `socket.data.user`; returning nothing lets the connection
+ * in as a guest; throwing refuses the connection, and the client gets a
  * `connect_error` with the message "Unauthorized".
  */
-export function handshakeAuthentication(handler: {
-  authenticate(request: any): unknown;
-}) {
+export function handshakeAuthentication(
+  handler: HandshakeAuthenticator | HandshakeAuthenticator[],
+) {
+  const handlers = Array.isArray(handler) ? handler : [handler];
   return async (socket: any, next: (err?: Error) => void) => {
     try {
       const request = handshakeRequest(socket);
-      const user = await handler.authenticate(request);
+      let user: unknown;
+      for (const h of handlers) {
+        user = await h.authenticate(request);
+        if (user !== null && user !== undefined) break;
+      }
       if (user !== null && user !== undefined) {
         socket.data ??= {};
         socket.data.user = user;

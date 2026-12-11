@@ -48,6 +48,7 @@ import { swaggerUiBranding } from "../openapi/branding";
 import { OpenApiUiOptions } from "../openapi/openapi";
 import {
   MeghMiddleware,
+  type GlobalMiddlewareOptions,
   type UseAuthorizationOptions,
 } from "../http/middleware";
 import { installMethodOverride } from "../http/method-override";
@@ -57,7 +58,14 @@ import {
   type SessionOptions,
   type SessionStore,
 } from "../http/session";
-import { defineGate, type GateCheck } from "../security/gate";
+import {
+  Gate,
+  createGateRegistry,
+  defineGate,
+  releaseGateRegistry,
+  type GateCheck,
+  type GateRegistry,
+} from "../security/gate";
 import { MeghScheduler } from "../scheduler";
 import { isScheduledTask } from "../scheduler/schedule-registry";
 import { isController } from "../common/container";
@@ -97,7 +105,7 @@ import {
   validateEnv,
 } from "../config/config";
 import type { VersioningOptions } from "../http/versioning";
-import { MeghAuthentication } from "../security/authentication";
+import type { AuthenticationHandlers } from "../security/authentication";
 import {
   SecurityHeadersOptions,
   installSecurityHeaders,
@@ -208,6 +216,10 @@ export class MeghApplication implements IMeghApplication {
   private usesMethodOverride = false;
   /** The session store Megh created, closed on shutdown. */
   private ownedSessionStore: SessionStore | null = null;
+  /** Per-application gate registry, attached to every request's context. */
+  private readonly gateRegistry: GateRegistry = createGateRegistry();
+  /** Gate bound to this application's registry (safe across multiple apps). */
+  readonly gate: Gate = Gate.forRegistry(this.gateRegistry);
   private usesSession = false;
   private envSchemas: Constructor<object>[] = [];
   private rateLimitOptions: RateLimitOptions | undefined;
@@ -244,7 +256,11 @@ export class MeghApplication implements IMeghApplication {
         options?.experimental?.compiledValidation ??
         /^(1|true)$/i.test(process.env.MEGH_COMPILED_VALIDATION ?? ""),
     });
-    installRequestContext(this.fastify, requestId ? requestIdHeader : null);
+    installRequestContext(
+      this.fastify,
+      requestId ? requestIdHeader : null,
+      this.gateRegistry,
+    );
 
     this.pluginNames = registerPlugins(this, options);
     if (this.pluginNames.length) {
@@ -597,7 +613,14 @@ export class MeghApplication implements IMeghApplication {
     }
   }
 
-  useMiddlewares(middlewares: Constructor<MeghMiddleware>[]) {
+  useMiddlewares(
+    middlewares: Constructor<MeghMiddleware>[],
+    options?: GlobalMiddlewareOptions,
+  ) {
+    if (options?.afterAuth) {
+      this.router.addPostAuthGlobalMiddlewares(middlewares);
+      return this;
+    }
     middlewares.forEach((m) => {
       const cls = Container.get<MeghMiddleware>(m);
       this.fastify.addHook("preHandler", async (req, res) => {
@@ -611,24 +634,51 @@ export class MeghApplication implements IMeghApplication {
   }
 
   /**
-   * Register the global authentication handler.
+   * Register one or more authentication handlers.
    *
-   * The handler runs once per request, before any authorization handler, and
-   * whatever its `authenticate` method returns becomes `request.user` — the
-   * value injected by `@AuthUser()`.
-   *
+   * Single handler:
    *   app.useAuthentication(JwtAuthentication)
+   *
+   * Ordered chain (first non-null user wins):
+   *   app.useAuthentication([SessionAuthentication, JwtAuthentication])
+   *
+   * Named schemes (tried in order by default, or selected with `@Authenticate("jwt")`):
+   *   app.useAuthentication({ session: SessionAuthentication, jwt: JwtAuthentication })
    *
    * @see MeghAuthentication
    */
-  useAuthentication(authentication: Constructor<MeghAuthentication>) {
-    if (typeof authentication !== "function") {
-      throw new SystemUseError(
-        "[Megh] useAuthentication expects an authentication class, e.g. app.useAuthentication(JwtAuthentication).",
-      );
+  useAuthentication(authentication: AuthenticationHandlers) {
+    const errMsg =
+      "[Megh] useAuthentication expects an authentication class, an array of classes, or a map of named classes, e.g. app.useAuthentication(JwtAuthentication).";
+    if (typeof authentication === "function") {
+      this.router.setAuthenticationHandlers([authentication]);
+      return this;
     }
-    this.router.setAuthenticationHandler(authentication);
-    return this;
+    if (Array.isArray(authentication)) {
+      if (
+        authentication.length === 0 ||
+        !authentication.every((h) => typeof h === "function")
+      ) {
+        throw new SystemUseError(errMsg);
+      }
+      this.router.setAuthenticationHandlers(authentication);
+      return this;
+    }
+    if (authentication && typeof authentication === "object") {
+      const entries = Object.entries(authentication);
+      if (
+        entries.length === 0 ||
+        !entries.every(([, h]) => typeof h === "function")
+      ) {
+        throw new SystemUseError(errMsg);
+      }
+      this.router.setAuthenticationHandlers(
+        entries.map(([, h]) => h),
+        authentication,
+      );
+      return this;
+    }
+    throw new SystemUseError(errMsg);
   }
 
   /**
@@ -1160,7 +1210,7 @@ export class MeghApplication implements IMeghApplication {
     name: string,
     check: GateCheck<TUser, TArgs>,
   ) {
-    defineGate(name, check as GateCheck);
+    defineGate(name, check as GateCheck, this.gateRegistry);
     return this;
   }
 
@@ -1674,6 +1724,7 @@ export class MeghApplication implements IMeghApplication {
         );
       }
     }
+    releaseGateRegistry(this.gateRegistry);
     for (const hook of [...this.lifecycleHooks.close].reverse()) {
       try {
         await hook();
@@ -1739,14 +1790,16 @@ export class MeghApplication implements IMeghApplication {
         const { SocketIoServer } = require("../realtime/websocket");
         // @ts-ignore
         Container.set(SocketIoServer, this.fastify.io);
-        // The app's authentication handler runs on the handshake and sets
+        // The app's authentication handler(s) run on the handshake and set
         // socket.data.user, which @PrivateChannel listeners require.
-        const authentication = this.router.getAuthenticationHandler();
-        if (authentication) {
+        const authentications = this.router.getAuthenticationHandlers();
+        if (authentications.length > 0) {
           const { handshakeAuthentication } = require("../realtime/handshake");
           // @ts-ignore
           this.fastify.io.use(
-            handshakeAuthentication(Container.get(authentication) as any),
+            handshakeAuthentication(
+              authentications.map((cls) => Container.get(cls) as any),
+            ),
           );
         }
         // @ts-ignore

@@ -89,8 +89,8 @@ describe("UseMiddleware", () => {
 
 describe("CanAuthorize", () => {
   class ValidAuthorize {
-    authorize(req: any, _options?: any) {
-      return req;
+    authorize(_req: any, _options?: any) {
+      return true;
     }
   }
 
