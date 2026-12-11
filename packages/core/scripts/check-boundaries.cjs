@@ -175,21 +175,43 @@ for (const file of files) {
   }
 }
 
-// ─── Public API of @meghjs/core (what src/index.ts exports) ────────────────
+// ─── Public API of @meghjs/core (src/index.ts and src/internal.ts) ────────
 
+/**
+ * Every symbol a split package can import from core, mapped to where it gets
+ * it: `@meghjs/core` (under its root name, which may differ: `Container` is
+ * public as `MeghContainer`) or `@meghjs/core/internal` (outside semver).
+ */
 function publicExports() {
-  const program = ts.createProgram([path.join(SRC, "index.ts")], {
-    experimentalDecorators: true,
-    emitDecoratorMetadata: true,
-    esModuleInterop: true,
-    skipLibCheck: true,
-    noEmit: true,
-    types: ["node"],
-  });
+  const entries = [
+    ["index.ts", "@meghjs/core"],
+    ["internal.ts", "@meghjs/core/internal"],
+  ].filter(([file]) => fs.existsSync(path.join(SRC, file)));
+  const program = ts.createProgram(
+    entries.map(([file]) => path.join(SRC, file)),
+    {
+      experimentalDecorators: true,
+      emitDecoratorMetadata: true,
+      esModuleInterop: true,
+      skipLibCheck: true,
+      noEmit: true,
+      types: ["node"],
+    },
+  );
   const checker = program.getTypeChecker();
-  const sf = program.getSourceFile(path.join(SRC, "index.ts"));
-  const symbol = checker.getSymbolAtLocation(sf);
-  return new Set(checker.getExportsOfModule(symbol).map((s) => s.name));
+  const out = new Map(); // source name → "@meghjs/core" or "… as RootName"
+  for (const [file, entry] of entries) {
+    const sf = program.getSourceFile(path.join(SRC, file));
+    for (const s of checker.getExportsOfModule(checker.getSymbolAtLocation(sf))) {
+      const target = s.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(s) : s;
+      const source = target.name;
+      const via = source === s.name ? entry : `${entry} as ${s.name}`;
+      // The root wins over internal; a direct name wins over an alias.
+      if (!out.has(s.name)) out.set(s.name, entry);
+      if (!out.has(source)) out.set(source, via);
+    }
+  }
+  return out;
 }
 
 // ─── Classify ──────────────────────────────────────────────────────────────
@@ -232,6 +254,7 @@ function summary() {
             name,
             from: e.to,
             public: pub.has(name),
+            via: pub.get(name),
             testOnly: true,
             sites: [],
           });
