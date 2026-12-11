@@ -568,10 +568,12 @@ export class MeghRouter {
     target: object,
     propertyKey?: string,
   ): PublicMetadata | null {
+    // Own metadata only: `@Public()` opens the class or method it is written
+    // on, never a subclass or an override that doesn't repeat it.
     const raw =
       propertyKey !== undefined
-        ? Reflect.getMetadata(PUBLIC_META_KEY, target, propertyKey)
-        : Reflect.getMetadata(PUBLIC_META_KEY, target);
+        ? Reflect.getOwnMetadata(PUBLIC_META_KEY, target, propertyKey)
+        : Reflect.getOwnMetadata(PUBLIC_META_KEY, target);
     if (!raw) return null;
     if (typeof raw === "object") {
       return { skipAuth: raw.skipAuth === true };

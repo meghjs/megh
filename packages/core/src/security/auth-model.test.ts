@@ -605,3 +605,182 @@ describe("app-scoped Gate and async gates", () => {
     ).rejects.toThrow(/Forbidden/);
   });
 });
+
+describe("@Public() and subclasses", () => {
+  it.each([true, false])(
+    "does not make a subclass public through an inherited class-level @Public() (fastPath=%s)",
+    async (useFast) => {
+      fastPath.enabled = useFast;
+
+      @Public()
+      @Controller("/open-base")
+      class OpenBaseController {
+        @Get("/")
+        get() {
+          return { ok: true };
+        }
+      }
+
+      @Controller("/admin-users")
+      class AdminUsersController extends OpenBaseController {
+        @Get("/")
+        list() {
+          return { users: [] };
+        }
+      }
+
+      const admin = new MeghFeature("admin")
+        .useAuthorization({ roles: ["admin"] })
+        .useControllers([AdminUsersController]);
+
+      const app = await boot((a) => {
+        a.useAuthentication(SessionAuth)
+          .useAuthorization(RoleAuthz, { default: "authenticated" })
+          .useControllers([OpenBaseController])
+          .useFeatures([admin]);
+      });
+
+      // The base class keeps its own @Public().
+      expect((await app.inject({ url: "/open-base" })).statusCode).toBe(200);
+      // The subclass gets the feature's authorization, not the parent's @Public().
+      // RoleAuthz returns false for a guest, so 403 (it doesn't throw 401).
+      expect((await app.inject({ url: "/admin-users" })).statusCode).toBe(403);
+      expect(
+        (
+          await app.inject({
+            url: "/admin-users",
+            headers: { "x-session": "1", "x-role": "member" },
+          })
+        ).statusCode,
+      ).toBe(403);
+      expect(
+        (
+          await app.inject({
+            url: "/admin-users",
+            headers: { "x-session": "1", "x-role": "admin" },
+          })
+        ).statusCode,
+      ).toBe(200);
+    },
+  );
+
+  it.each([true, false])(
+    "does not carry a parent method's @Public() to an override (fastPath=%s)",
+    async (useFast) => {
+      fastPath.enabled = useFast;
+
+      class BaseController {
+        @Public()
+        @Get("/status")
+        status() {
+          return { status: "base" };
+        }
+
+        @Public()
+        @Get("/ping")
+        ping() {
+          return { pong: "base" };
+        }
+      }
+
+      @Controller("/svc")
+      class ServiceController extends BaseController {
+        // Keeps the inherited route, not the inherited @Public().
+        override status() {
+          return { status: "override" };
+        }
+
+        // Public again because it says so itself.
+        @Public()
+        override ping() {
+          return { pong: "override" };
+        }
+      }
+
+      const app = await boot((a) => {
+        a.useAuthentication(SessionAuth)
+          .useAuthorization(RoleAuthz, { default: "authenticated" })
+          .useControllers([ServiceController]);
+      });
+
+      expect((await app.inject({ url: "/svc/status" })).statusCode).toBe(401);
+      const signedIn = await app.inject({
+        url: "/svc/status",
+        headers: { "x-session": "1" },
+      });
+      expect(signedIn.statusCode).toBe(200);
+      expect(signedIn.json()).toEqual({ status: "override" });
+
+      const ping = await app.inject({ url: "/svc/ping" });
+      expect(ping.statusCode).toBe(200);
+      expect(ping.json()).toEqual({ pong: "override" });
+    },
+  );
+});
+
+describe("auth settings after routes are built", () => {
+  it("throws when useAuthentication, useAuthorization or useMiddlewares come too late", async () => {
+    class LateMiddleware extends MeghMiddleware {
+      invoke() {}
+    }
+
+    const app = await boot((a) => {
+      a.useAuthentication(SessionAuth).useAuthorization(RoleAuthz);
+    });
+
+    expect(() => app.useAuthentication(JwtAuth)).toThrow(
+      /useAuthentication\(\) must be called before/,
+    );
+    expect(() =>
+      app.useAuthorization(RoleAuthz, { default: "authenticated" }),
+    ).toThrow(/useAuthorization\(\) must be called before/);
+    expect(() =>
+      app.useMiddlewares([LateMiddleware], { afterAuth: true }),
+    ).toThrow(/useMiddlewares\(\) must be called before/);
+  });
+
+  it("still accepts them in an onInit hook, before routes are built", async () => {
+    @Controller("/late")
+    class LateController {
+      @Get("/")
+      get() {
+        return { ok: true };
+      }
+    }
+
+    const app = await boot((a) => {
+      a.useControllers([LateController]);
+      a.onInit(() => {
+        a.useAuthentication(SessionAuth).useAuthorization(RoleAuthz, {
+          default: "authenticated",
+        });
+      });
+    });
+
+    expect((await app.inject({ url: "/late" })).statusCode).toBe(401);
+  });
+});
+
+describe("sync gate checks on async gates", () => {
+  it("does not leave the gate's rejected Promise unhandled", async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => void unhandled.push(reason);
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      const app = await boot((a) => {
+        a.defineGate("db-backed", async () => {
+          await new Promise((r) => setTimeout(r, 5));
+          throw new Error("db down");
+        });
+      });
+
+      expect(() => app.gate.forUser({ id: 1 }).allows("db-backed")).toThrow(
+        /returned a Promise/,
+      );
+      await new Promise((r) => setTimeout(r, 50));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+  });
+});

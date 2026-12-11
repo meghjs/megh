@@ -105,6 +105,8 @@ function runSync(
   if (user == null) return false;
   const result: unknown = check(user, ...args);
   if (result && typeof (result as Promise<unknown>).then === "function") {
+    // Nobody awaits this Promise: keep a later rejection from going unhandled.
+    (result as Promise<unknown>).then(undefined, () => undefined);
     throw new SystemUseError(
       `[Megh] Gate "${name}" returned a Promise. Gates used with allows()/authorize()/@can must answer synchronously; use allowsAsync()/authorizeAsync() or pre-load data before rendering views.`,
     );
