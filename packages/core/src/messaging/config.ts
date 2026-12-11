@@ -7,8 +7,10 @@ import {
   RabbitMqTransport,
   type RabbitMqTransportOptions,
 } from "./transports/rabbitmq";
+import { KafkaTransport, type KafkaTransportOptions } from "./transports/kafka";
 import type {
   DedupeOptions,
+  KafkaConnectionOptions,
   OutboxOptions,
   RetryPolicy,
   Transport,
@@ -28,6 +30,8 @@ export interface MessagingConfig {
   redis?: Omit<RedisTransportOptions, "maxPayloadBytes">;
   /** Extra options for the rabbitmq transport. */
   rabbitmq?: Partial<Omit<RabbitMqTransportOptions, "maxPayloadBytes">>;
+  /** Extra options for the kafka transport. */
+  kafka?: Partial<Omit<KafkaTransportOptions, "maxPayloadBytes">>;
   /** Extra options for the memory transport. */
   memory?: MemoryTransportOptions;
   /**
@@ -64,7 +68,7 @@ export interface ResolvedMessagingConfig {
   maxPayloadBytes: number;
 }
 
-const TRANSPORTS: TransportName[] = ["memory", "redis", "rabbitmq"];
+const TRANSPORTS: TransportName[] = ["memory", "redis", "rabbitmq", "kafka"];
 
 export const DEFAULT_RETRY: Required<RetryPolicy> = {
   retries: 3,
@@ -138,6 +142,33 @@ export function resolveMessagingConfig(
         });
         break;
       }
+      case "kafka": {
+        const fromUrl = config.kafka?.brokers?.length
+          ? undefined
+          : url
+            ? parseKafkaUrl(url)
+            : undefined;
+        const options = {
+          ...fromUrl,
+          ...config.kafka,
+          brokers: config.kafka?.brokers?.length
+            ? config.kafka.brokers
+            : (fromUrl?.brokers ?? []),
+          ssl: config.kafka?.ssl ?? fromUrl?.ssl,
+          sasl: config.kafka?.sasl ?? fromUrl?.sasl,
+        };
+        if (!options.brokers.length) {
+          throw new Error(
+            "[Megh Messaging] The kafka transport needs brokers. Set MEGH_MESSAGING_URL=kafka-1:9092,kafka-2:9092 or messaging.kafka.brokers.",
+          );
+        }
+        const tls = kafkaUsesTls(options);
+        for (const broker of options.brokers) {
+          assertSecureHost(brokerHost(broker), tls, config.allowInsecure);
+        }
+        transport = new KafkaTransport({ ...options, maxPayloadBytes });
+        break;
+      }
     }
   }
 
@@ -207,7 +238,67 @@ export function assertSecureUrl(url: string, allowInsecure?: boolean) {
   if (!secure && !LOCAL_HOSTS.has(parsed.hostname)) {
     throw new Error(
       `[Megh Messaging] Refusing a non-TLS broker connection (${parsed.protocol}//${parsed.hostname}) in production. ` +
-        "Use rediss:// or amqps://, or set messaging.allowInsecure = true for a trusted private network.",
+        "Use rediss://, amqps:// or kafkas://, or set messaging.allowInsecure = true for a trusted private network.",
     );
   }
+}
+
+/**
+ * Read Kafka brokers from `MEGH_MESSAGING_URL`. Accepts a plain list
+ * (`kafka-1:9092,kafka-2:9092`), or `kafka://` / `kafkas://` (TLS) with the
+ * same list, optionally with `user:pass@` for SASL PLAIN.
+ */
+export function parseKafkaUrl(
+  url: string,
+): Pick<KafkaConnectionOptions, "brokers" | "ssl" | "sasl"> {
+  let rest = url.trim();
+  let ssl: boolean | undefined;
+  const scheme = /^([a-z]+):\/\//i.exec(rest);
+  if (scheme) {
+    const protocol = scheme[1].toLowerCase();
+    if (protocol !== "kafka" && protocol !== "kafkas") {
+      throw new Error(
+        `[Megh Messaging] The kafka transport needs kafka:// or kafkas:// brokers, or a plain host:port list, not ${protocol}://.`,
+      );
+    }
+    ssl = protocol === "kafkas" ? true : undefined;
+    rest = rest.slice(scheme[0].length);
+  }
+  let sasl: KafkaConnectionOptions["sasl"];
+  const at = rest.lastIndexOf("@");
+  if (at !== -1) {
+    const credentials = rest.slice(0, at);
+    rest = rest.slice(at + 1);
+    const colon = credentials.indexOf(":");
+    sasl = {
+      mechanism: "plain",
+      username: decodeURIComponent(
+        colon === -1 ? credentials : credentials.slice(0, colon),
+      ),
+      password:
+        colon === -1 ? "" : decodeURIComponent(credentials.slice(colon + 1)),
+    };
+  }
+  const brokers = rest
+    .replace(/\/+$/, "")
+    .split(",")
+    .map((b) => b.trim())
+    .filter(Boolean);
+  return { brokers, ...(ssl ? { ssl } : {}), ...(sasl ? { sasl } : {}) };
+}
+
+/** True when the Kafka connection is encrypted. */
+function kafkaUsesTls(options: Partial<KafkaConnectionOptions>): boolean {
+  if (options.ssl) return true;
+  const protocol = String(
+    options.rdkafka?.["security.protocol"] ?? "",
+  ).toLowerCase();
+  return protocol === "ssl" || protocol === "sasl_ssl";
+}
+
+/** `host` from `host:port` (and `[::1]:9092`). */
+function brokerHost(broker: string): string {
+  const ipv6 = /^\[([^\]]+)\]/.exec(broker);
+  if (ipv6) return `[${ipv6[1]}]`;
+  return broker.split(":")[0];
 }
