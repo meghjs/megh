@@ -105,21 +105,48 @@ npx @meghjs/cli new myapi
 npx @meghjs/cli new .          # scaffold into the current directory
 ```
 
-Interactively, you are prompted for a package manager (`npm`, `yarn`, `pnpm`),
-a module system (`commonjs` or `esm`), and optional features (`openapi`, `cors`,
-`orm`). With `orm` you also pick a database (`postgres`, `mysql`, `sqlite`,
-`mssql`).
+Interactively, you are first asked for the app type: **Web API**, **MVC +
+views**, **MVC + Inertia + Vue**, **MVC + Inertia + React**, **MVC + Inertia +
+Svelte**, or **Minimal** (the same as `--mvc`, `--inertia <framework>` and
+`--minimal`; no flag means Web API). Then you are prompted for a package manager (`npm`, `yarn`, `pnpm`),
+a module system (`commonjs` or `esm`), and optional features. With `orm` you
+also pick a database (`postgres`, `mysql`, `sqlite`, `mssql`), and with `ai` an
+LLM provider for agents (`anthropic`, `openai`, or `none`).
+
+| Feature | What it sets up |
+| --- | --- |
+| `openapi` | OpenAPI spec and Swagger UI at `/docs` in development (on by default) |
+| `cors` | `app.useCors()` |
+| `orm` | MeghORM: `app.useMeghORM()`, the database driver, `DATABASE_URL` in `.env`, migrations and seeders folders |
+| `ai` | [`@meghjs/ai`](/ai/tools): the API home route becomes an example `@Tool()`, plus the provider's SDK and its API key line in `.env` |
+| `mcp` | `app.useMcp()`: an [MCP server](/ai/tools#serve-the-tools-over-mcp) at `/mcp` serving `@Tool({ tags: ['public'] })` routes, and `@modelcontextprotocol/sdk`. Turns on `ai` |
+| `assistant` | The [Megh MCP server](/ai/mcp) for coding assistants: `@meghjs/mcp` as a dev dependency, `.mcp.json` (Claude Code, Cursor) and `.vscode/mcp.json` |
+
+Before it writes anything, `megh new` shows a summary of your choices: the app
+type (for example "MVC + Inertia + React"), module system, package manager, which
+features are on (OpenAPI, CORS, MeghORM and its database, AI and its provider,
+the MCP server, the coding assistant setup), and whether it runs
+`git init` and the install. Then choose:
+
+- **Yes, create it**: write the files, then run `git init` and the install.
+- **Go back and change my choices**: ask every question again, with your
+  earlier answers (or the flags you passed) as the defaults.
+- **Cancel**: stop. Nothing is created.
+
+`--yes`, or running outside a terminal (CI, a script), skips the questions and
+the summary.
 
 | Option | Description |
 | --- | --- |
 | `-m, --minimal` | Minimal app: a single inline route, no controllers, services or tests |
 | `--mvc` | Server-rendered Vista views in `views/`, with HTML form method override |
 | `--inertia [framework]` | Inertia.js app (`vue` default, `react`, or `svelte`) in `frontend/pages/`, built by Vite |
-| `-y, --yes` | Skip prompts and use defaults (`npm`, `commonjs`, `openapi`; `sqlite` when `orm` is selected) |
+| `-y, --yes` | Skip prompts and the confirmation, and use defaults (`npm`, `commonjs`, `openapi`; `sqlite` when `orm` is selected) |
 | `--pm <manager>` | Package manager: `npm`, `yarn`, `pnpm` |
 | `--module <format>` | Module system: `commonjs` (default, alias `cjs`) or `esm` |
-| `--features <list>` | Comma-separated features: `openapi`, `cors`, `orm` |
+| `--features <list>` | Comma-separated features: `openapi`, `cors`, `orm`, `ai`, `mcp`, `assistant` |
 | `--database <name>` | Enable MeghORM (`orm`) with `postgres`, `mysql`, `sqlite`, or `mssql` |
+| `--ai-provider <name>` | Enable `ai` with `anthropic` (default), `openai`, or `none` (no LLM SDK) |
 | `-f, --force` | Scaffold into a non-empty directory, overwriting generated files |
 | `--skip-install` | Skip dependency installation (or set `MEGH_SKIP_INSTALL=1`) |
 | `--skip-git` | Skip `git init` (or set `MEGH_SKIP_GIT=1`) |
@@ -135,6 +162,10 @@ npx @meghjs/cli new myapi --yes --module esm
 
 # Server-rendered Vista MVC app
 npx @meghjs/cli new myapp --mvc
+
+# API whose @Tool routes are served to AI clients over MCP, with the
+# Megh MCP server set up for your coding assistant
+npx @meghjs/cli new myapi --yes --features openapi,mcp,assistant --ai-provider anthropic
 
 # Full-stack Inertia.js app (Vue default, or react / svelte)
 npx @meghjs/cli new myapp --inertia
