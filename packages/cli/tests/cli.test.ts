@@ -389,8 +389,8 @@ describe("new", () => {
     expect(read("my_api", "megh-env.d.ts")).not.toContain("reference");
   });
 
-  it("offers only openapi, cors and orm, and says how to add the others", async () => {
-    expect(FEATURES).toEqual(["openapi", "cors", "orm"]);
+  it("offers openapi, cors, orm, ai, mcp and assistant, and says how to add the others", async () => {
+    expect(FEATURES).toEqual(["openapi", "cors", "orm", "ai", "mcp", "assistant"]);
     for (const [feature, hint] of [
       ["mail", /app\.useMail\(\)/],
       ["scalar", /provider: 'scalar'/],

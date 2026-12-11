@@ -3,7 +3,7 @@ import { build } from "./commands/build";
 import { doctor } from "./commands/doctor";
 import { makeHash } from "./commands/hash";
 import { monit } from "./commands/monit";
-import { createApplication, DATABASES, FEATURES, MODULE_FORMATS, PACKAGE_MANAGERS } from "./commands/new";
+import { AI_PROVIDERS, createApplication, DATABASES, FEATURES, MODULE_FORMATS, PACKAGE_MANAGERS } from "./commands/new";
 import { routeList } from "./commands/route-list";
 import { appList, type ListKind } from "./commands/app-list";
 import { workerRun } from "./commands/worker-run";
@@ -148,13 +148,17 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
       `Inertia.js app: ${INERTIA_FRAMEWORKS.join(", ")} pages in views/pages, built by Vite (default: vue)`,
     )
     .option("-f, --force", "Scaffold into a non-empty directory, overwriting generated files")
-    .option("-y, --yes", "Skip prompts and use defaults (npm, commonjs, openapi)")
+    .option("-y, --yes", "Skip prompts and the confirmation; use defaults (npm, commonjs, openapi)")
     .option("--pm <manager>", `Package manager: ${PACKAGE_MANAGERS.join(", ")}`)
     .option("--module <format>", `Module system: ${MODULE_FORMATS.join(", ")} (or cjs; default: commonjs)`)
     .option("--features <list>", `Comma-separated features: ${FEATURES.join(", ")}`, parseList)
     .option(
       "--database <name>",
       `Set up MeghORM (the orm feature) for ${DATABASES.join(", ")}. Defaults to sqlite with orm`,
+    )
+    .option(
+      "--ai-provider <name>",
+      `LLM SDK for the ai feature: ${AI_PROVIDERS.join(", ")}. Implies ai. Defaults to anthropic with ai`,
     )
     .option("--skip-install", "Do not install dependencies (or set MEGH_SKIP_INSTALL=1)")
     .option("--skip-git", "Do not run git init (or set MEGH_SKIP_GIT=1)")

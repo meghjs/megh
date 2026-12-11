@@ -102,3 +102,11 @@ Call them before `run()`, or in an `onInit` hook.
   imports in ESM projects, and discovery, migrations and workers load ES modules
   (including top-level `await`). `megh doctor` checks that `package.json` and
   `tsconfig.json` agree. See [ESM or CommonJS?](/reference/faq#esm-or-commonjs).
+- **`megh new` confirms before it writes:** in a terminal it shows a summary of
+  your choices (app type, module system, package manager and each feature) and
+  asks to create, go back and change them, or cancel. `--yes` skips it.
+- **AI features in `megh new`:** `--features ai` installs `@meghjs/ai` and an
+  LLM SDK (`--ai-provider anthropic`, `openai` or `none`), `mcp` serves your
+  `@Tool()` routes at `/mcp` with `app.useMcp()`, and `assistant` sets up the
+  Megh MCP server for Claude Code, Cursor and VS Code. See
+  [Application (`megh new`)](/cli/basic#application-megh-new).
