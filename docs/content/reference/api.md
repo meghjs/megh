@@ -70,9 +70,10 @@ calls chain.
 | `useVersioning(options: VersioningOptions)` | Version controller routes by URI (`/v1/...`) or header. |
 | `useEnvSchema(schema: Constructor)` | Validate environment variables against a DTO class at boot. |
 | `useOpenApi(options?: OpenApiUiOptions \| Constructor<MeghConfig<OpenApiUiOptions>>)` | Generate the OpenAPI document and serve the docs page. |
-| `useMiddlewares(middlewares: Constructor<MeghMiddleware>[])` | Register global middleware, run before every route. |
-| `useAuthentication(authentication: Constructor<MeghAuthentication>)` | Register the authentication handler that sets `request.user`. |
-| `useAuthorization(authorization: AuthorizationHandlers, options?: UseAuthorizationOptions)` | Register one authorization handler, or several by name. `{ default }` protects every route without `@Authorized` or `@Public`. See [Deny by default](/core-concept/authentication#deny-by-default). |
+| `useMiddlewares(middlewares: Constructor<MeghMiddleware>[], options?: GlobalMiddlewareOptions)` | Register global middleware (`{ afterAuth: true }` to run after authentication). |
+| `useAuthentication(authentication: AuthenticationHandlers)` | Register one or more authentication handlers (single class, chain array, or named map) that populate `request.user`. |
+| `useAuthorization(authorization: AuthorizationHandlers, options?: UseAuthorizationOptions)` | Register one authorization handler, or several by name. `{ default }` protects every route without `@Authorized` or `@Public`. See [Deny by default](/core-concept/authorization#deny-by-default). |
+| `defineGate(name: string, check: GateCheck)` | Register an app-scoped sync or async permission check on `app.gate`. See [Gates](/core-concept/gates). |
 | `useExceptionFilters(filters: ExceptionFilterLike \| ExceptionFilterLike[])` | Register global exception filters, run in order before the default error response. |
 | `useErrorHandler(handler: ErrorHandlerFunction)` | Register a function filter that sees every error. |
 | `useErrorLogger(logger: ErrorLogger \| false)` | Replace how default error responses are logged, or turn logging off. |
@@ -505,17 +506,23 @@ Global middleware is registered with `app.useMiddlewares([...])`.
 
 ## Authentication and authorization
 
-Guide: [Authentication](/core-concept/authentication).
+Guides: [Authentication](/core-concept/authentication) · [Authorization](/core-concept/authorization) · [Gates](/core-concept/gates).
 
 | Export | Kind | Signature / description |
 | --- | --- | --- |
 | `MeghAuthentication` | abstract class | `authenticate(request: IRequest): TUser \| null \| undefined \| Promise<...>`. The return value becomes `request.user`. Register with `app.useAuthentication()`. |
+| `AuthenticationHandlers` | type | `Constructor<MeghAuthentication> \| Constructor<MeghAuthentication>[] \| Record<string, Constructor<MeghAuthentication>>`. |
+| `Authenticate` | decorator | `@Authenticate(schemes: string \| string[])`. Select named authentication handler(s) for a controller or route. |
 | `CanAuthorize` | decorator | `@CanAuthorize`. Mark a class with an `authorize(req, options?)` method as an authorization handler and register it for DI. |
-| `Public` | decorator | `@Public()`. Leave a controller or route out of the `useAuthorization` default. Inline routes use `.public()`. |
+| `Public` | decorator | `@Public(options?: PublicOptions)`. Opt a controller or route out of feature/controller/default authorization. `{ skipAuth: true }` skips `useAuthentication()` too. Inline routes use `.public()`. |
 | `UseAuthorizationOptions`, `AuthorizationDefault` | types | `{ default?: 'authenticated' \| true \| AuthorizedOptions }` for `useAuthorization()`. |
 | `Authorized` | decorator | `@Authorized()`, `@Authorized(name: string)` or `@Authorized({ name?, ...options })`. Require authorization on a controller or route. Extra options are passed to `authorize()`. |
-| `AuthorizeClass` | interface | `{ authorize(req: IRequest, options?: any): unknown }`. Return `false` or throw to deny with 403. |
-| `AuthorizedOptions` | type | `string \| { name?: string; [key: string]: any }`. |
+| `createAuthorizedDecorator` | function | `createAuthorizedDecorator<TOptions>(name?)`. Create a strongly-typed `@Authorized` decorator, optionally bound to a named strategy. |
+| `MeghAuthorizationOptions` | interface | Empty module-augmentation interface to type `@Authorized({...})` options globally. |
+| `AuthorizeClass` | interface | `{ authorize(req: IRequest, options?: any): boolean \| Promise<boolean> }`. Fail-closed: return `true` to allow, or throw / return anything else to deny with 403. |
+| `AuthorizedOptions` | type | `string \| AuthorizedObjectOptions`. |
+| `Gate`, `gate` | class / const | App-scoped permission checker: `allows()`, `denies()`, `authorize()`, `allowsAsync()`, `deniesAsync()`, `authorizeAsync()`, `forUser()`, `has()`. |
+| `GateCheck` | type | `(user: TUser, ...args: TArgs) => boolean \| Promise<boolean>`. |
 
 ## Security headers and rate limiting
 

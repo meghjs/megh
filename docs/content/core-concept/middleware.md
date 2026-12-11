@@ -1,84 +1,114 @@
 ---
 title: Middleware
-description: Creating and applying Megh middleware.
+description: Creating and applying Megh middleware before or after authentication, across global, feature, controller, route and inline scopes.
 ---
 
 # Middleware
 
-Middleware runs before your route handler and can inspect or modify the request,
-or reject it outright.
+Middleware runs before your route handler to inspect or enrich the request,
+attach [request context](/core-concept/request-context), or reject a request
+early.
 
 ```sh
-npx megh make:middleware logger
+npx megh make:middleware tenant
 ```
 
-The command generates:
+## Writing middleware
 
-```ts [src/middlewares/logger.middleware.ts]
-import { AppMiddleware, MeghMiddleware, IRequest, IResponse } from '@meghjs/core';
+Extend `MeghMiddleware`, mark the class `@AppMiddleware`, and implement
+`invoke(req, res?)`. Classes are resolved through
+[dependency injection](/core-concept/dependency-injection), so constructor
+injection works as usual.
+
+Return `req` (or nothing) to continue; throw an `HttpExceptions` error — or
+send a response directly via `res` — to stop the pipeline:
+
+::: code-group
+```ts [Post-auth (reads request.user)]
+import {
+  AppMiddleware,
+  HttpExceptions,
+  IRequest,
+  MeghMiddleware,
+  createContextKey,
+  requestContext,
+} from '@meghjs/core';
+
+export const TENANT_ID = createContextKey<string>('tenantId');
 
 @AppMiddleware
-export class LoggerMiddleware extends MeghMiddleware {
-  /**
-   * Return the request to continue, or throw to stop the pipeline.
-   */
-  async invoke(req: IRequest, res?: IResponse) {
-    console.log('url:', req.url);
+export class TenantMiddleware extends MeghMiddleware {
+  async invoke(req: IRequest) {
+    const tenantId = (req.user as { tenantId?: string } | undefined)?.tenantId;
+    if (!tenantId) throw HttpExceptions.forbidden('Tenant context required');
+    requestContext.set(TENANT_ID, tenantId);
     return req;
   }
 }
 ```
 
-A middleware extends `MeghMiddleware` and implements `invoke`. Returning the
-request continues the pipeline; throwing an `HttpExceptions` error stops it:
+```ts [Pre-auth (early guard)]
+import { AppMiddleware, HttpExceptions, IRequest, MeghMiddleware } from '@meghjs/core';
 
-```ts
-import { AppMiddleware, MeghMiddleware, IRequest, HttpExceptions } from '@meghjs/core';
+const ALLOWED_IPS = new Set(['127.0.0.1', '::1']);
 
 @AppMiddleware
-export class ApiKeyMiddleware extends MeghMiddleware {
+export class IpAllowlistMiddleware extends MeghMiddleware {
   async invoke(req: IRequest) {
-    if (req.headers['x-api-key'] !== process.env.API_KEY) {
-      throw HttpExceptions.unauthorized('Invalid API key');
+    if (!ALLOWED_IPS.has(req.ip)) {
+      throw HttpExceptions.forbidden('IP address not allowed');
     }
     return req;
   }
 }
 ```
+:::
 
 ## Applying middleware
 
-Middleware can be applied at three levels.
+Middleware can be attached at four scopes — plus inline routes.
 
 ### Global
 
-Runs for every request. Note the plural — `useMiddlewares`:
+Runs on every route (health probes registered with `useHealth()` are skipped so
+readiness checks keep working):
 
-```ts [app.ts]
-import { Megh } from '@meghjs/core';
-import { LoggerMiddleware } from './middlewares/logger.middleware';
+```ts [src/app.ts]
+// Runs BEFORE authentication by default (IP allowlists, maintenance mode, request prep)
+app.useMiddlewares([IpAllowlistMiddleware]);
 
-const app = Megh.createApplication();
+// Runs AFTER authentication (has request.user and requestContext.user)
+app.useMiddlewares([TenantMiddleware], { afterAuth: true });
+```
 
-app.useMiddlewares([LoggerMiddleware]);
+### Feature scoped
 
-export default app;
+Runs only on routes owned by a [feature](/core-concept/features). Runs
+**after** authentication by default; pass `{ beforeAuth: true }` to run before
+authentication:
+
+```ts [src/features/billing/billing.feature.ts]
+const billing = Megh.createFeature('billing')
+  .usePrefix('/billing')
+  .useMiddlewares([TenantMiddleware])
+  .useMiddlewares([IpAllowlistMiddleware], { beforeAuth: true })
+  .useControllers([InvoicesController]);
 ```
 
 ### Controller scoped
 
-Runs for every route on that controller:
+Runs for every route on that controller (after authentication by default):
 
 ```ts
 import { Controller, Get, UseMiddleware } from '@meghjs/core';
-import { LoggerMiddleware } from '../middlewares/logger.middleware';
+import { TenantMiddleware } from '../middlewares/tenant.middleware';
 
-@UseMiddleware(LoggerMiddleware)
-@Controller('/home')
-export class HomeController {
+@UseMiddleware(TenantMiddleware)
+@Controller('/projects')
+export class ProjectsController {
   @Get()
-  sayHello() {
-    return 'Hello';
+  list() {
+    return [];
   }
 }
 ```
@@ -89,55 +119,67 @@ Runs for a single route:
 
 ```ts
 import { Controller, Get, UseMiddleware } from '@meghjs/core';
-import { LoggerMiddleware } from '../middlewares/logger.middleware';
+import { IpAllowlistMiddleware } from '../middlewares/ip-allowlist.middleware';
+import { AuditMiddleware } from '../middlewares/audit.middleware';
 
-@Controller('/home')
-export class HomeController {
-  @UseMiddleware(LoggerMiddleware)
-  @Get()
-  sayHello() {
-    return 'Hello';
-  }
+@Controller('/admin')
+export class AdminController {
+  @UseMiddleware(IpAllowlistMiddleware, { beforeAuth: true })
+  @UseMiddleware(AuditMiddleware)
+  @Get('/export')
+  exportData() {}
 }
 ```
 
-A class is resolved through the DI container when the route is registered, so
-it can use constructor injection. You can also pass an instance, for example to
-give it settings. `UseMiddleware` also accepts an array, and both forms can be
-mixed:
+You can pass a class (resolved via DI), an instance (for per-route settings),
+or an array mixing both:
 
 ```ts
-@UseMiddleware([LoggerMiddleware, new RateLimitMiddleware(100)])
+@UseMiddleware([AuditMiddleware, new RateLimitMiddleware(100)])
 ```
 
-::: tip
-Passing a class to `@UseMiddleware` crashed `app.run()` before 0.5.2.
+::: info Decorator placement
+`@UseMiddleware` must sit above `@Controller` on a class, and above the route
+decorator (`@Get`, `@Post`, …) on a method.
 :::
 
-::: info
-`@UseMiddleware` must sit above `@Controller` on a class, and above the route
-decorator on a method — decorators apply bottom-up.
-:::
+### Inline routes
+
+Inline routes support `.useMiddleware()` with the same `{ beforeAuth: true }`
+option:
+
+```ts
+app
+  .mapGet('/internal/stats', () => ({ ok: true }))
+  .useMiddleware(IpAllowlistMiddleware, { beforeAuth: true })
+  .useMiddleware(AuditMiddleware);
+```
 
 ## Pipeline order
 
-Each request passes through these stages:
+Each request flows through these stages in a fixed order:
 
-1. Global middlewares (`useMiddlewares`)
-2. Class `@UseMiddleware`, then method `@UseMiddleware`
-3. Authentication (sets `request.user`)
-4. Class `@Authorized`, then method `@Authorized`
-5. Parameter and DTO validation
-6. The route handler
+```
+1. Global pre-auth middleware     app.useMiddlewares([...])
+2. Scoped pre-auth middleware     feature / class / route { beforeAuth: true }
+3. Authentication                 app.useAuthentication(...) → sets request.user
+                                  (skipped on @Public({ skipAuth: true }))
+4. Post-auth middleware           global { afterAuth: true } → feature → class → route
+5. Authorization                  feature → class → method @Authorized()
+6. Validation                     @Param / @Query / @Header / @Body DTOs & schemas
+7. Route handler                  controller method or inline callback
+```
 
-Middleware runs before authentication, so it can reject a request early (an
-API key check, an IP allowlist) but cannot read `request.user`. Put checks
-that need the user in an authorization handler. Inline routes follow the
-same order.
+- **Need to reject before hitting sessions or the database?** Use default
+  global middleware (`app.useMiddlewares([...])`) or `{ beforeAuth: true }` on
+  a feature, controller, or route.
+- **Need `request.user` or `requestContext.user`?** Feature, controller, and
+  route middleware run after authentication automatically; for global
+  middleware, pass `{ afterAuth: true }`.
+- **Deciding access control?** Prefer an [authorization handler](/core-concept/authorization)
+  (`@CanAuthorize` + `@Authorized`) or [Gates](/core-concept/gates) over
+  ad-hoc middleware so OpenAPI, `megh route:list`, and deny-by-default rules
+  all stay aware of protected routes.
 
-::: warning Changed in 0.5.5
-`@UseMiddleware` used to run after `@Authorized`. See
-[Upgrading to 0.5.5](/getting-started/upgrading-0.5#breaking-in-0-5-5).
-:::
-
-See [Authentication](/core-concept/authentication) for steps 3 and 4.
+See [Authentication](/core-concept/authentication) for step 3 and
+[Authorization](/core-concept/authorization) for step 5.

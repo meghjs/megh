@@ -162,6 +162,10 @@ import { Controller, Authorized, Get, Public } from '@meghjs/core';
 export class AdminController {
   @Get('/')
   list() {}
+
+  @Public()
+  @Get('/login')
+  login() {}
 }
 
 @Controller('/posts')
@@ -187,6 +191,7 @@ export class HealthController {
 }`;
     expect(scanRoutes(src, "a.ts").map((r) => `${r.path} ${r.auth}`)).toEqual([
       "/admin authorized:jwt",
+      "/admin/login public",
       "/posts public",
       "/posts/drafts authorized:editor",
       "/posts/:id default",

@@ -7,7 +7,7 @@
  *   const users = Megh.createFeature("users");
  *   users
  *     .usePrefix("/users")
- *     .useMiddlewares([RequireAuth])
+ *     .useAuthorization()
  *     .useControllers([UsersController, ProfileController]);
  *   export default users;
  *
@@ -20,7 +20,11 @@
  */
 import { Constructor } from "../common/helpers";
 import { SystemUseError } from "../common/exceptions/system-exception";
-import type { MeghMiddleware } from "../http/middleware";
+import type {
+  AuthorizedOptions,
+  MeghMiddleware,
+  UseMiddlewareOptions,
+} from "../http/middleware";
 import type { ExceptionFilterLike } from "../errors";
 import type { HealthCheck } from "../observability/health";
 import type { LifecycleHook } from "./interfaces";
@@ -34,7 +38,10 @@ export type FeatureControllerScan = { auto: true; path?: string };
 export interface FeatureRouteOptions {
   name: string;
   prefix: string;
+  beforeAuthMiddlewares: FeatureMiddleware[];
   middlewares: FeatureMiddleware[];
+  authentication?: string[];
+  authorization?: { name?: string; [key: string]: any };
   version?: string | string[];
   filters: ExceptionFilterLike[];
 }
@@ -45,7 +52,10 @@ export class MeghFeature {
   readonly [FEATURE_BRAND] = true;
 
   /** @internal */ prefix = "";
+  /** @internal */ beforeAuthMiddlewares: FeatureMiddleware[] = [];
   /** @internal */ middlewares: FeatureMiddleware[] = [];
+  /** @internal */ authentication?: string[];
+  /** @internal */ authorization?: { name?: string; [key: string]: any };
   /** @internal */ version: string | string[] | undefined;
   /** @internal */ filters: ExceptionFilterLike[] = [];
   /** @internal */ controllers: Constructor[] = [];
@@ -80,12 +90,42 @@ export class MeghFeature {
   }
 
   /**
-   * Middleware for the feature's routes only. It runs after global
-   * middleware and before `@UseMiddleware` on the controller and route.
+   * Middleware for the feature's routes only. Runs after authentication (so
+   * `request.user` is populated) and before `@UseMiddleware` on the controller
+   * and route. Pass `{ beforeAuth: true }` to run before authentication.
    */
-  useMiddlewares(middlewares: FeatureMiddleware[]) {
+  useMiddlewares(
+    middlewares: FeatureMiddleware[],
+    options?: UseMiddlewareOptions,
+  ) {
     this.assertNotInstalled("useMiddlewares");
-    this.middlewares.push(...middlewares);
+    if (options?.beforeAuth) {
+      this.beforeAuthMiddlewares.push(...middlewares);
+    } else {
+      this.middlewares.push(...middlewares);
+    }
+    return this;
+  }
+
+  /**
+   * Choose which named authentication handler(s) run on this feature's routes.
+   * Controllers or routes inside the feature can override with `@Authenticate()`.
+   */
+  useAuthentication(schemes: string | string[]) {
+    this.assertNotInstalled("useAuthentication");
+    this.authentication = Array.isArray(schemes) ? [...schemes] : [schemes];
+    return this;
+  }
+
+  /**
+   * Require authorization on every route in this feature (like `@Authorized()`
+   * on each controller). Individual controllers or routes can opt out with
+   * `@Public()`.
+   */
+  useAuthorization(options: AuthorizedOptions = {}) {
+    this.assertNotInstalled("useAuthorization");
+    this.authorization =
+      typeof options === "string" ? { name: options } : { ...options };
     return this;
   }
 
@@ -175,7 +215,10 @@ export class MeghFeature {
     return {
       name: this.name,
       prefix: this.prefix,
+      beforeAuthMiddlewares: this.beforeAuthMiddlewares,
       middlewares: this.middlewares,
+      authentication: this.authentication,
+      authorization: this.authorization,
       version: this.version,
       filters: this.filters,
     };

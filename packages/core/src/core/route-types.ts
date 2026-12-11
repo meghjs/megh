@@ -51,13 +51,17 @@ export interface MethodParamMeta {
 
 export type FuncRoute = {
   handler: Function;
-  /** Middleware classes or instances, resolved when routes are mapped. */
+  /** Middleware classes or instances running before authentication. */
+  beforeAuthMiddlewares?: any[];
+  /** Middleware classes or instances running after authentication. */
   middlewares: any[];
   schema: any;
+  /** Set by `.authenticate()`: named authentication scheme(s) to try. */
+  authenticate?: string[];
   /** Set by `.authorized()`: the `@Authorized` options for this route. */
   authorize?: { name?: string; [key: string]: unknown };
-  /** Set by `.public()`: skip the `useAuthorization` default. */
-  public?: boolean;
+  /** Set by `.public()`: opt out of default authorization (and optionally authn). */
+  public?: boolean | { skipAuth?: boolean };
   /** Set by `.rateLimit()`: this route's own limit, or `false` for none. */
   rateLimit?: RouteRateLimitOptions | false;
 };

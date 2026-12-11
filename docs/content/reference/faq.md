@@ -180,9 +180,10 @@ every request will be denied (403). Call app.useAuthorization(YourAuthorization)
 ```
 
 Register one with `app.useAuthorization(AppAuthorization)`. If you have one,
-check that it doesn't return `false` (that is a 403 too) and that
+check that it explicitly returns `true` (anything else is a 403) and that
 `useAuthentication` is set, so `request.user` is filled in. See
-[Authentication](/core-concept/authentication).
+[Authentication](/core-concept/authentication) and
+[Authorization](/core-concept/authorization).
 
 ### Auto-discovered controllers aren't found
 

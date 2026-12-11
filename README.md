@@ -386,7 +386,7 @@ Serve a folder with
 
 #### Views
 
-Blade-style HTML templates with layouts, includes, stacks and `<x-component>`
+Vista HTML templates with layouts, includes, stacks and `<x-component>`
 tags. `@react` embeds React components that mount in the browser.
 
 ```typescript

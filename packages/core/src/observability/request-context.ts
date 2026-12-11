@@ -13,6 +13,8 @@ interface RequestStore {
   /** Unset when request IDs are off (`requestId: false`). */
   requestId?: string;
   user?: unknown;
+  /** App-scoped gate registry for this request, set by `installRequestContext`. */
+  gates?: Map<string, (...args: any[]) => any>;
   /** Created on the first `set()`: most requests never set a value. */
   values?: Map<unknown, unknown>;
 }
@@ -157,6 +159,12 @@ export function setRequestUser(request: object, user: unknown): void {
   if (store) store.user = user;
 }
 
+/** @internal The app-scoped gate registry attached to the current request, if any. */
+export function getRequestGates():
+  Map<string, (...args: any[]) => any> | undefined {
+  return storage.getStore()?.gates;
+}
+
 /** The default header that carries the request ID in and out. */
 export const DEFAULT_REQUEST_ID_HEADER = "x-request-id";
 
@@ -208,15 +216,16 @@ export function createRequestIdGenerator(
 export function installRequestContext(
   app: FastifyInstance,
   header: string | null = DEFAULT_REQUEST_ID_HEADER,
+  gates?: Map<string, (...args: any[]) => any>,
 ) {
   // A callback hook with `run(…, done)`: everything Fastify does after
   // `done()` (the remaining hooks, the handler) runs inside the store.
   app.addHook("onRequest", (request, reply, done) => {
     if (header === null) {
-      storage.run({}, done);
+      storage.run({ gates }, done);
       return;
     }
     reply.header(header, request.id);
-    storage.run({ requestId: String(request.id) }, done);
+    storage.run({ requestId: String(request.id), gates }, done);
   });
 }

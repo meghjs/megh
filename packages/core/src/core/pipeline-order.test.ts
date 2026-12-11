@@ -77,11 +77,27 @@ class HeaderAuthentication extends MeghAuthentication {
   }
 }
 
+@AppMiddleware
+class GlobalAfterAuthMw extends MeghMiddleware {
+  async invoke(req: IRequest) {
+    mark(req, `globalAfter(user=${!!(req as any).user})`);
+    return req;
+  }
+}
+
+@AppMiddleware
+class BeforeAuthRouteMw extends MeghMiddleware {
+  async invoke(req: IRequest) {
+    mark(req, `beforeAuth(user=${!!(req as any).user})`);
+    return req;
+  }
+}
+
 @AppService
 class RequireUser {
   authorize(req: IRequest) {
     mark(req, "authz");
-    return (req as any).user ? req : false;
+    return Boolean((req as any).user);
   }
 }
 
@@ -120,9 +136,12 @@ afterEach(async () => {
 });
 
 describe("controller pipeline order", () => {
-  it("runs middleware, then authentication, then @Authorized", async () => {
+  it("runs global pre-auth middleware, authentication, post-auth middleware, then @Authorized", async () => {
     const app = await boot((a) =>
-      a.useMiddlewares([GlobalMw]).useControllers([OrderedController]),
+      a
+        .useMiddlewares([GlobalMw])
+        .useMiddlewares([GlobalAfterAuthMw], { afterAuth: true })
+        .useControllers([OrderedController]),
     );
     const res = await app.inject({
       url: "/ordered",
@@ -131,10 +150,39 @@ describe("controller pipeline order", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().trail).toEqual([
       "global",
-      "class(user=false)",
-      "route",
       "authn",
+      "globalAfter(user=true)",
+      "class(user=true)",
+      "route",
       "authz",
+      "handler",
+    ]);
+  });
+
+  it("supports @UseMiddleware(..., { beforeAuth: true }) before authentication", async () => {
+    @Controller("/pre")
+    class PreAuthController {
+      @UseMiddleware(BeforeAuthRouteMw, { beforeAuth: true })
+      @UseMiddleware(RouteMw)
+      @Get("/")
+      get(@MeghRequest() req: IRequest) {
+        mark(req, "handler");
+        return { trail: (req as any).trail };
+      }
+    }
+    const app = await boot((a) =>
+      a.useMiddlewares([GlobalMw]).useControllers([PreAuthController]),
+    );
+    const res = await app.inject({
+      url: "/pre",
+      headers: { "x-user": "ada" },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().trail).toEqual([
+      "global",
+      "beforeAuth(user=false)",
+      "authn",
+      "route",
       "handler",
     ]);
   });
@@ -156,7 +204,7 @@ describe("functional routes", () => {
     expect(res.json()).toEqual({ patched: true });
   });
 
-  it("runs middleware classes and instances bound, then authentication", async () => {
+  it("runs authentication, then middleware classes and instances bound", async () => {
     const app = await boot((a) => {
       a.mapGet("/fn/trail", (req: any) => ({
         trail: req.trail,
@@ -169,7 +217,7 @@ describe("functional routes", () => {
     });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
-      trail: ["injected:svc", "silent", "authn"],
+      trail: ["authn", "injected:svc", "silent"],
       user: { name: "ada" },
     });
   });

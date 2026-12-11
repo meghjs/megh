@@ -146,7 +146,7 @@ logged-in session.
 
 ## Protecting pages
 
-Route protection is the usual [authorization](/core-concept/authentication):
+Route protection is the usual [authorization](/core-concept/authorization):
 `useAuthorization()` with `default: "authenticated"` protects every route,
 `@Public()` opens the login page, and `@Authorized({ roles: ["admin"] })`
 runs your handler. For a browser, a 401 JSON body is no use, so set
@@ -174,36 +174,9 @@ Your own exception filters run first, so one that handles 401 itself wins.
 
 ## Gates
 
-A gate is a named permission check, defined once and used in views and code:
-
-```ts [app.ts]
-app.defineGate("edit-post", (user: User, post: Post) =>
-  user.role === "admin" || user.id === post.authorId,
-);
-```
-
-```ts [controllers/posts.controller.ts]
-import { gate } from "@meghjs/core";
-
-@Post("/:id")
-async update(@Param("id") id: number, @Body() form: PostForm) {
-  const post = await this.posts.find(id);
-  gate.authorize("edit-post", post); // 401 for a guest, 403 when denied
-  // ...
-}
-```
-
-| Method                                 | Does                                                         |
-| -------------------------------------- | ------------------------------------------------------------ |
-| `gate.allows(name, ...args)`           | `true` when the current user passes. Guests never do         |
-| `gate.denies(name, ...args)`           | The opposite                                                 |
-| `gate.authorize(name, ...args)`        | Throws `UnauthorizedException` / `ForbiddenException`        |
-| `gate.forUser(user).allows(name, ...)` | Check another user, e.g. in a job                            |
-
-The check gets the user from `useAuthentication()`, then your arguments.
-Guests are denied without calling it. It must return `true` or `false`
-synchronously, because views render synchronously: load the post before
-checking, and pass it in. `Gate` can also be injected.
+For resource-level permission checks (`gate.authorize()`, `gate.authorizeAsync()`)
+and `@can` / `@cannot` directives in Vista views, see the dedicated
+[Gates](/core-concept/gates) guide.
 
 ## In views
 
@@ -240,7 +213,7 @@ precedence.
 - `@session('key')` … `@endsession` renders only when the session has the key,
   flashed values included, with the value as `value`.
 - `@can('gate', ...args)` … `@endcan` renders when the user passes the
-  [gate](#gates); `@cannot` … `@endcannot` when they don't. Both take `@else`.
+  [gate](/core-concept/gates); `@cannot` … `@endcannot` when they don't. Both take `@else`.
 
 ## Stores
 

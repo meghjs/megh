@@ -5,7 +5,7 @@
  * feature flag on every request. A generated handler holds only the steps its
  * route needs, in the generic handler's order:
  *
- *   1. middleware → authentication → @Authorized  (async; only when used)
+ *   1. before-auth middleware → authentication → post-auth middleware → @Authorized  (async; only when used)
  *   2. map every argument, as `_mapArgs` does
  *   3. required param checks, query checks and validators, body validators
  *      (synchronous until a validator returns a promise)
@@ -46,12 +46,16 @@ export type FastHandlerInput = {
   meta: MethodParamMeta;
   /** Multipart routes stay on the generic handler. */
   isMultipart: boolean;
-  /** Controller then route middleware, resolved. */
+  /** Feature, controller, and route middleware running before authentication. */
+  beforeAuthMiddlewares?: { invoke(req: any, res: any): any }[];
+  /** Post-auth global, feature, controller, and route middleware, resolved. */
   middlewares: { invoke(req: any, res: any): any }[];
-  authentication: { authenticate(req: any): any } | null;
+  /** Authentication handlers tried in order (empty when none or skipAuth). */
+  authentications: { authenticate(req: any): any }[];
   requireUser: boolean;
   /** @Authorized with no authorizer registered: every request is 403. */
   authMissing: boolean;
+  featureAuth?: { inst: Authorizer; options: any } | null;
   classAuth: { inst: Authorizer; options: any } | null;
   methodAuth: { inst: Authorizer; options: any } | null;
   httpCode?: number;
@@ -139,33 +143,56 @@ export function buildFastHandler(
     return `env.${name}`;
   };
 
-  // ── 1. Middleware, authentication, authorization ──────────────────────────
+  // ── 1. Before-auth middleware, authentication, post-auth middleware, authorization ──
   const prefix: string[] = [];
+  (input.beforeAuthMiddlewares ?? []).forEach((mw) => {
+    prefix.push(
+      `request = (await ${ref(mw)}.invoke(request, res)) ?? request;`,
+      "if (res.sent) return;",
+    );
+  });
+  if (input.authentications.length === 1) {
+    prefix.push(
+      `{ const user = await ${ref(input.authentications[0])}.authenticate(request);`,
+      "  if (res.sent) return;",
+      "  if (user !== null && user !== undefined) env.setRequestUser(request, user); }",
+    );
+  } else if (input.authentications.length > 1) {
+    prefix.push("{ let user;");
+    input.authentications.forEach((authn, idx) => {
+      if (idx === 0) {
+        prefix.push(
+          `  user = await ${ref(authn)}.authenticate(request);`,
+          "  if (res.sent) return;",
+        );
+      } else {
+        prefix.push(
+          `  if (user === null || user === undefined) { user = await ${ref(authn)}.authenticate(request); if (res.sent) return; }`,
+        );
+      }
+    });
+    prefix.push(
+      "  if (user !== null && user !== undefined) env.setRequestUser(request, user); }",
+    );
+  }
   input.middlewares.forEach((mw) => {
     prefix.push(
       `request = (await ${ref(mw)}.invoke(request, res)) ?? request;`,
       "if (res.sent) return;",
     );
   });
-  if (input.authentication) {
-    prefix.push(
-      `{ const user = await ${ref(input.authentication)}.authenticate(request);`,
-      "  if (res.sent) return;",
-      "  if (user !== null && user !== undefined) env.setRequestUser(request, user); }",
-    );
-  }
   if (input.requireUser) {
     prefix.push(
       "if (request.user == null) throw new env.Unauthorized(\"Unauthorized\");",
     );
   }
   if (input.authMissing) prefix.push("throw new env.Forbidden(\"Forbidden\");");
-  for (const auth of [input.classAuth, input.methodAuth]) {
+  for (const auth of [input.featureAuth, input.classAuth, input.methodAuth]) {
     if (!auth) continue;
     prefix.push(
       `{ const allowed = await ${ref(auth.inst)}.authorize(request, ${ref(auth.options)});`,
       "  if (res.sent) return;",
-      "  if (allowed === false) throw new env.Forbidden(\"Forbidden\"); }",
+      "  if (allowed !== true) throw new env.Forbidden(\"Forbidden\"); }",
     );
   }
   const isAsync = prefix.length > 0;

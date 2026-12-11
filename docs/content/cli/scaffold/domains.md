@@ -222,3 +222,59 @@ Warehouses, vehicles, drivers and deliveries.
 | `driver` | `drivers` | user_id, vehicle_id, first_name, last_name, phone, email, license_number, license_expires_at, status |
 | `delivery` | `deliveries` | warehouse_id, vehicle_id, driver_id, tracking_number, recipient_name, recipient_phone, address_line1, address_line2, city, state, postal_code, country, latitude, longitude, weight, status, scheduled_at, delivered_at, proof_url, notes |
 | `tracking_event` | `tracking_events` | delivery_id, status, location, latitude, longitude, occurred_at, notes |
+
+### SaaS & Billing `saas`
+
+Multi-tenant workspaces, plans, subscriptions, invoices and usage.
+
+| Template | Table | Columns |
+|---|---|---|
+| `organization` | `organizations` (soft deletes) | owner_id, name, slug, logo, website, billing_email, tax_id, status, settings |
+| `membership` | `memberships` | organization_id, user_id, role, invited_by_id, joined_at |
+| `invitation` | `invitations` | organization_id, invited_by_id, email, role, token, status, expires_at, accepted_at |
+| `plan` | `plans` | name, slug, code, description, price, currency, billing_interval, trial_days, seat_limit, features, is_active |
+| `subscription` | `subscriptions` | organization_id, plan_id, provider, provider_id, status, quantity, trial_ends_at, current_period_start, current_period_end, cancelled_at |
+| `invoice` | `invoices` | organization_id, subscription_id, number, subtotal, tax, discount, total, currency, status, due_date, paid_at, provider_id, pdf_url |
+| `usage_record` | `usage_records` | organization_id, subscription_id, metric, quantity, recorded_at, metadata |
+| `webhook_endpoint` | `webhook_endpoints` | organization_id, url, secret, events, is_active, last_triggered_at |
+
+### Hospitality & Hotels `hospitality`
+
+Hotels, room types, rooms, guests, reservations and housekeeping.
+
+| Template | Table | Columns |
+|---|---|---|
+| `hotel` | `hotels` | name, code, description, phone, email, address_line1, address_line2, city, state, postal_code, country, latitude, longitude, star_rating, check_in_time, check_out_time, currency, is_active |
+| `room_type` | `room_types` | hotel_id, name, code, description, base_price, max_occupancy, bed_type, amenities, is_active |
+| `room` | `rooms` | hotel_id, room_type_id, room_number, floor, status, notes |
+| `guest` | `guests` (soft deletes) | user_id, first_name, last_name, email, phone, nationality, id_type, id_number, vip, notes |
+| `reservation` | `reservations` | hotel_id, guest_id, room_type_id, room_id, confirmation_code, check_in_date, check_out_date, adults, children, total, currency, status, special_requests |
+| `folio_charge` | `folio_charges` | reservation_id, description, category, quantity, unit_price, total, charged_at |
+| `housekeeping_task` | `housekeeping_tasks` | room_id, assigned_to_id, type, priority, status, scheduled_date, completed_at, notes |
+
+### Restaurant & Café `restaurant`
+
+Branches, menus, dining tables, table reservations and kitchen orders.
+
+| Template | Table | Columns |
+|---|---|---|
+| `branch` | `branches` | name, code, phone, email, address_line1, address_line2, city, state, postal_code, country, latitude, longitude, opening_hours, currency, is_active |
+| `menu_category` | `menu_categories` | branch_id, name, slug, description, image, sort_order, is_active |
+| `menu_item` | `menu_items` (soft deletes) | menu_category_id, name, slug, description, price, cost, image, prep_time_minutes, calories, is_vegetarian, is_available, modifiers |
+| `dining_table` | `dining_tables` | branch_id, table_number, zone, capacity, status, is_active |
+| `table_reservation` | `table_reservations` | branch_id, dining_table_id, guest_name, guest_phone, guest_email, party_size, reserved_at, status, notes |
+| `kitchen_order` | `kitchen_orders` | branch_id, dining_table_id, server_id, order_number, order_type, status, subtotal, discount, tax, tip, total, notes |
+| `kitchen_order_item` | `kitchen_order_items` | kitchen_order_id, menu_item_id, name, quantity, unit_price, total, modifiers, status, notes |
+
+### Support & Helpdesk `support`
+
+Tickets, SLA policies, replies, canned responses and knowledge base.
+
+| Template | Table | Columns |
+|---|---|---|
+| `sla_policy` | `sla_policies` | name, priority, first_response_minutes, resolution_minutes, is_active |
+| `ticket` | `tickets` (soft deletes) | number, requester_id, assignee_id, category_id, sla_policy_id, subject, body, channel, priority, status, first_response_at, resolved_at, closed_at |
+| `ticket_comment` | `ticket_comments` | ticket_id, author_id, body, is_internal |
+| `ticket_tag` | `ticket_tags` (join table) | ticket_id, tag_id |
+| `canned_response` | `canned_responses` | title, shortcut, body, category_id, is_active |
+| `kb_article` | `kb_articles` (soft deletes) | category_id, author_id, title, slug, summary, body, status, helpful_count, published_at |

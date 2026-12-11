@@ -69,8 +69,8 @@ Each `use*` method returns the app, so they chain. Call them before `run()`.
 |--------|--------------|-------|
 | `useControllers([...])` or `useControllers({ auto: true, path? })` | Register controllers, or scan a folder (default: every `controllers/` folder under `src/`). Calling it again adds to the list | [Controllers](/core-concept/controller) |
 | `useMiddlewares([...])` | Global middleware for every route | [Middleware](/core-concept/middleware) |
-| `useAuthentication(Handler)` | Sets `request.user` on every request | [Authentication](/core-concept/authentication) |
-| `useAuthorization(Handler)` | Decides access for `@Authorized` routes | [Authentication](/core-concept/authentication) |
+| `useAuthentication(Handler)` | Sets `request.user` on requests (single, chain, or named map) | [Authentication](/core-concept/authentication) |
+| `useAuthorization(Handler, options?)` | Decides access for `@Authorized` and default-protected routes | [Authorization](/core-concept/authorization) |
 | `useExceptionFilters(...)`, `useErrorHandler(fn)`, `useErrorLogger(...)` | Customise error responses and logging | [Error Handling](/core-concept/error-handling) |
 | `useOpenApi(options)` | OpenAPI document and Swagger UI or Scalar | [OpenAPI](/microservices/openapi) |
 | `useCors(options)` | CORS, through `@fastify/cors` | [Security](/production/security#restrict-cors) |

@@ -20,6 +20,7 @@ export const REQUEST_HEADER_META_KEY = Symbol("iheader:options");
 export const REQUEST_SESSION_META_KEY = Symbol("isession:options");
 export const AUTHORIZATION_META_KEY = Symbol("iauthorization:options");
 export const PUBLIC_META_KEY = Symbol("megh:public");
+export const AUTHENTICATION_META_KEY = Symbol("megh:authentication");
 
 const controllerRegistry = new Set<Function>();
 

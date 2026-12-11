@@ -61,7 +61,7 @@ validated against `CreateUserDto` before the handler runs, and with
 - [Validation](/core-concept/validation) with class-validator-compatible
   decorators, compiled once per DTO
 - [Authentication](/core-concept/authentication) and deny-by-default
-  authorization
+  [authorization](/core-concept/authorization)
 - [Error handling](/core-concept/error-handling) with exception filters
 - [OpenAPI](/microservices/openapi) documents with Swagger UI or Scalar
 

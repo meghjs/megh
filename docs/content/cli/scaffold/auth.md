@@ -167,5 +167,6 @@ twice. A file that already has exactly the content it would get, such as
 `rbac.ts` from an earlier [`scaffold:rbac`](/cli/scaffold/rbac) with the same
 roles, is kept.
 
-See [Authentication](/core-concept/authentication) for how
-`MeghAuthentication` and `@Authorized` work.
+See [Authentication](/core-concept/authentication) and
+[Authorization](/core-concept/authorization) for how `MeghAuthentication` and
+`@Authorized` work.

@@ -8,12 +8,13 @@ import { Constructor } from "../common/helpers";
 import {
   MeghMiddleware,
   type AuthorizeClass,
+  type GlobalMiddlewareOptions,
   type UseAuthorizationOptions,
 } from "../http/middleware";
 import type { StaticFileOptions } from "./types";
 import type { MeghRouter } from "./router";
 import { MeghConfig } from "../config/config";
-import type { MeghAuthentication } from "../security/authentication";
+import type { AuthenticationHandlers } from "../security/authentication";
 import type { MeghApplication } from "./application";
 import type { AutoFeatureOptions, MeghFeature } from "./feature";
 import { OpenApiUiOptions } from "../openapi/openapi";
@@ -209,9 +210,12 @@ export interface IMeghApplication {
   useOpenApi: (
     options?: OpenApiUiOptions | Constructor<MeghConfig<OpenApiUiOptions>>,
   ) => this;
-  useMiddlewares: (middlewares: Constructor<MeghMiddleware>[]) => this;
-  /** Register the global authentication handler that populates `request.user`. */
-  useAuthentication: (authentication: Constructor<MeghAuthentication>) => this;
+  useMiddlewares: (
+    middlewares: Constructor<MeghMiddleware>[],
+    options?: GlobalMiddlewareOptions,
+  ) => this;
+  /** Register one or more authentication handlers that populate `request.user`. */
+  useAuthentication: (authentication: AuthenticationHandlers) => this;
   useAuthorization: (
     authorization: AuthorizationHandlers,
     options?: UseAuthorizationOptions,

@@ -1,14 +1,16 @@
 ---
 title: Plugins
-description: Add features to a Megh app with plugins, write your own, and publish them as packages. With worked examples for maintenance mode, a Redis client and an audit log.
+description: Add features to a Megh app with plugins, write your own, inspect routes with RouteDescriptor, load optional peer dependencies, and publish them as packages.
 ---
 
 # Plugins
 
 A plugin adds a feature to a Megh app: a new `app.use*` method, a service in
 the container, lifecycle hooks, health checks, or Fastify hooks that run on
-every request. `@meghjs/ai` (`app.useMcp()`, `app.useAgents()`) is a plugin,
-and so is the ORM.
+every request. First-party packages such as [`@meghjs/ai`](/ai/tools)
+(`app.tools()`, `app.useTools()`, `app.useMcp()`, `app.useAgents()`) and
+[`@meghjs/data`](/advanced/database) (`app.useKnex()`, `app.useTypeORM()`) are
+plugins, and so is the built-in `@meghjs/orm` (`app.useMeghORM()`).
 
 Write a plugin when the feature has to hook into the app itself. For code your
 routes call, a [service](/core-concept/dependency-injection) is enough, and for
@@ -17,13 +19,13 @@ code that runs before some routes, [middleware](/core-concept/middleware) is.
 | You want to... | Use |
 |---|---|
 | Share logic between routes | A service |
-| Run code before the routes of one controller | Middleware |
-| Add `app.useX()`, run on every request, react to every route, or ship it as a package | A plugin |
+| Run code before routes of a feature, controller or route | Middleware |
+| Add `app.useX()`, run on every request, react to every route, or ship as a package | A plugin |
 
 ## Using a plugin
 
-Install it. Megh finds plugins among the app's dependencies when the app is
-created, so there's nothing to register:
+Install it. Megh discovers plugins among the app's dependencies when
+`Megh.createApplication()` runs, so there is nothing to register by hand:
 
 ```sh
 npm install @acme/megh-redis
@@ -35,13 +37,18 @@ const app = Megh.createApplication();
 app.useRedis({ url: process.env.REDIS_URL });
 ```
 
-`app.getPlugins()` lists the registered plugins, in the order they registered.
-To pass plugins yourself, see [Registering plugins explicitly](#registering-plugins-explicitly).
+`app.getPlugins()` returns the names of the installed and explicitly passed
+plugins in registration order. Core's built-in plugins (`@meghjs/orm`) are
+registered automatically unless replaced by a plugin of the same name, and are
+omitted from `app.getPlugins()`.
+
+To pass plugins yourself or turn off discovery, see
+[Registering plugins explicitly](#registering-plugins-explicitly).
 
 ## How a plugin works
 
-A plugin is an object with a `name` and a `register(ctx)` function, made with
-`definePlugin`:
+A plugin is an object with a `name`, optional `dependsOn`, and a synchronous
+`register(ctx)` function, created with `definePlugin`:
 
 ```ts
 import { definePlugin } from '@meghjs/core';
@@ -57,32 +64,47 @@ export default definePlugin({
 });
 ```
 
-`register(ctx)` runs once, when the app is created. It has to be synchronous,
-so the methods it adds exist as soon as `createApplication()` returns. Do async
-work, such as connecting to a server, in `ctx.onInit`.
+`register(ctx)` runs once when `Megh.createApplication()` is called. It **must
+be synchronous** — returning a Promise throws a `SystemUseError` — so the
+methods it adds exist immediately when `createApplication()` returns. Put async
+setup (such as opening network or database connections) in `ctx.onInit()`.
 
-The context gives you:
+### `PluginContext`
 
-| Member | Use |
-|--------|-----|
-| `ctx.extend(name, fn)` | Add `app[name]`. Throws if core or another plugin already defines it. |
-| `ctx.container` | The app's container: `get`, `set`, `has` |
-| `ctx.onInit` | Run during `app.run()`, before the server listens. Connect here. |
-| `ctx.onReady` | Run once the server is listening |
-| `ctx.onClose` | Run on shutdown, in reverse order. Disconnect here. |
-| `ctx.addHealthCheck(name, check)` | A readiness check, reported by [`GET /ready`](/advanced/health) |
-| `ctx.http` | The Fastify instance, for Fastify hooks such as `onRequest`, `onRoute` and `onResponse` |
-| `ctx.logger` | A logger tagged with the plugin's name |
-| `ctx.app` | The application |
+| Member | Type / Behaviour |
+| --- | --- |
+| `ctx.app` | The `MeghApplication` instance being configured |
+| `ctx.container` | Core's DI container (`get`, `set`, `has`, …) |
+| `ctx.http` | The underlying Fastify instance, for hooks (`onRequest`, `onRoute`, `onResponse`, …) |
+| `ctx.logger` | A Pino child logger tagged with `{ plugin: plugin.name }` |
+| `ctx.extend(name, fn)` | Adds `app[name]` (non-writable, non-enumerable). Throws if `fn` is not a function, or if `app` or another plugin already defines `name` |
+| `ctx.onInit(hook)` | Same as `app.onInit`: runs during `app.run()`, before listening |
+| `ctx.onReady(hook)` | Same as `app.onReady`: runs once the server is listening |
+| `ctx.onClose(hook)` | Same as `app.onClose`: runs on shutdown, in reverse registration order |
+| `ctx.addHealthCheck(name, check)` | Same as `app.addHealthCheck`: readiness check reported by [`GET /ready`](/advanced/health) |
 
-The rest of this page builds three plugins, from a file in your app to a
-published package.
+## How discovery works
 
-## Example: maintenance mode
+Unless `autoloadPlugins: false` is passed to `Megh.createApplication()`, Megh
+reads `<cwd>/package.json` and scans both `dependencies` and `devDependencies`
+in alphabetical order:
 
-A plugin doesn't have to be a package. This one lives in the app and turns
-every request into a 503 while you migrate the database, except for the paths
-you allow.
+1. For each package name, it locates `node_modules/<name>/package.json` walking
+   up parent directories (so hoisted monorepo dependencies work). Uninstalled
+   entries — such as `devDependencies` in a production container — are skipped.
+2. If that package's `package.json` contains `"megh": { "plugin": "./dist/plugin.js" }`,
+   Megh requires that entry file.
+3. The plugin object is read from `mod.default ?? mod.plugin ?? mod` and
+   validated (`name` must be a non-empty string and `register` a function).
+
+An explicit plugin in `createApplication({ plugins: [...] })` replaces a
+discovered or built-in plugin with the same `name`.
+
+## Example: maintenance mode (in-app plugin)
+
+A plugin doesn't have to be an npm package. This one lives inside your app and
+turns every request into a `503` while you run maintenance, except for allowed
+paths:
 
 ```ts [src/plugins/maintenance.plugin.ts]
 import { definePlugin } from '@meghjs/core';
@@ -134,7 +156,7 @@ export const maintenancePlugin = definePlugin({
 });
 ```
 
-The app isn't a package that Megh discovers, so pass the plugin to
+Because the app itself is not a discovered package, pass the plugin to
 `createApplication`:
 
 ```ts [src/app.ts]
@@ -148,35 +170,33 @@ app.useMaintenance({ allow: ['/health', '/ready', '/admin'] });
 
 ```sh
 MAINTENANCE=true npm start
-curl -i localhost:3000/orders   # 503, Retry-After: 300
+curl -i localhost:4000/orders   # 503, Retry-After: 300
 ```
 
 Things to notice:
 
-- The hook is added in `register`, but it does nothing until `useMaintenance()`
-  turns it on. Plugins should do nothing until the app asks for them.
-- The 503 uses the same body as Megh's errors (`{ code, status, message }`),
-  so clients handle it like any other error.
-- `declare module '@meghjs/core'` gives `app.useMaintenance()` its types.
+- The hook is added in `register()`, but stays inert until `useMaintenance()`
+  turns it on. Plugins should do nothing until the app opts in.
+- The 503 uses Megh's standard error body (`{ code, status, message }`), so
+  clients handle it like any other error.
+- `declare module '@meghjs/core'` gives `app.useMaintenance()` TypeScript types.
   Return `this` from the declared method so calls chain.
 
-## Example: a Redis client package
+## Example: a publishable package (Redis client)
 
-This plugin connects to Redis when the app starts, makes the client
-injectable, reports it in `/ready`, and closes it on shutdown. It's a package,
-`@acme/megh-redis`, so any app can install it.
+This plugin connects to Redis on startup, makes the client injectable via a
+[`Token`](/core-concept/dependency-injection#tokens), accepts either a plain
+options object or an `@AppConfig` class, reports readiness in `/ready`, and
+closes the connection on shutdown.
 
 ```
 megh-redis/
 ├── src/
-│   ├── index.ts     # what apps import: the token and the types
+│   ├── index.ts     # what apps import: token, types
 │   ├── token.ts
-│   └── plugin.ts    # what Megh loads
+│   └── plugin.ts    # entry listed in package.json → megh.plugin
 └── package.json
 ```
-
-The client is a value, not a class, so services inject it with a
-[`Token`](/core-concept/dependency-injection#tokens):
 
 ```ts [src/token.ts]
 import { Token } from '@meghjs/core';
@@ -189,8 +209,15 @@ export const REDIS = new Token<RedisClient>('REDIS');
 ```
 
 ```ts [src/plugin.ts]
-import { definePlugin } from '@meghjs/core';
-import { createClient } from 'redis';
+import {
+  Environment,
+  MeghConfig,
+  definePlugin,
+  loadPackageFromClient,
+  type MeghConfigClass,
+  type PluginContext,
+} from '@meghjs/core';
+import type * as RedisPkg from 'redis';
 import { REDIS } from './token';
 
 export type RedisOptions = {
@@ -201,20 +228,32 @@ export type RedisOptions = {
 declare module '@meghjs/core' {
   interface MeghApplication {
     /** Connect to Redis on start, and make the client injectable as REDIS. */
-    useRedis(options?: RedisOptions): this;
+    useRedis(options?: RedisOptions | MeghConfigClass<RedisOptions>): this;
   }
+}
+
+function resolveOptions<T>(ctx: PluginContext, options: T | MeghConfigClass<T>): T {
+  if (typeof options === 'function' && options.prototype instanceof MeghConfig) {
+    const cfg = ctx.container.get<MeghConfig<T>>(options as MeghConfigClass<T>);
+    return cfg.config(ctx.container.get(Environment));
+  }
+  return options as T;
 }
 
 export default definePlugin({
   name: '@acme/megh-redis',
   register(ctx) {
-    ctx.extend('useRedis', function (options: RedisOptions = {}) {
+    ctx.extend('useRedis', function (options: RedisOptions | MeghConfigClass<RedisOptions> = {}) {
+      // Load optional peer dependency from the app's node_modules (throws a clear install hint if missing)
+      const { createClient } = loadPackageFromClient<typeof RedisPkg>('redis');
+      const resolved = resolveOptions(ctx, options);
+
       const client = createClient({
-        url: options.url ?? process.env.REDIS_URL ?? 'redis://localhost:6379',
+        url: resolved.url ?? process.env.REDIS_URL ?? 'redis://localhost:6379',
       });
       client.on('error', (err) => ctx.logger.error({ err }, 'Redis error'));
 
-      // Set now, so services can be built before the app starts.
+      // Register in DI now so services can resolve it before app.run()
       ctx.container.set(REDIS, client);
 
       ctx.onInit(async () => {
@@ -234,7 +273,7 @@ export { REDIS, type RedisClient } from './token';
 export type { RedisOptions } from './plugin';
 ```
 
-`megh.plugin` in `package.json` tells Megh where the plugin is:
+`megh.plugin` in `package.json` tells Megh which compiled file to load:
 
 ```json [package.json]
 {
@@ -247,16 +286,23 @@ export type { RedisOptions } from './plugin';
     "./plugin": "./dist/plugin.js"
   },
   "megh": { "plugin": "./dist/plugin.js" },
-  "dependencies": { "redis": "^6.0.0" },
-  "peerDependencies": { "@meghjs/core": "^0.9.0" }
+  "peerDependencies": {
+    "@meghjs/core": "^0.9.0",
+    "redis": "^6.0.0"
+  }
 }
 ```
 
-List `@meghjs/core` as a **peer dependency**, not a dependency. The plugin then
-uses the app's copy of core, and so the app's container. With its own copy,
-the token it sets would be in a container the app never reads.
+List `@meghjs/core` as a **peer dependency**, not a regular dependency. That
+way the plugin shares the app's copy of core and its DI container. With its own
+copy of core, tokens registered by the plugin would live in a different
+container from the one the app reads.
 
-In an app, install it, call `useRedis()`, and inject the client:
+Using `loadPackageFromClient('redis')` (the same helper `@meghjs/data` uses for
+`knex`, `typeorm`, and database drivers) loads optional packages from the host
+app's `node_modules` and prints an install hint if the package is missing.
+
+In an app, install the package, call `useRedis()`, and inject the client:
 
 ```ts [src/app.ts]
 app.useRedis();
@@ -276,15 +322,48 @@ export class VisitCounter {
 }
 ```
 
-`GET /ready` now includes `redis`, and the app answers 503 there while Redis
-is down, so a load balancer stops sending it traffic.
+`GET /ready` now includes `redis` and returns `503` while Redis is unreachable.
 
-## Example: an audit log for chosen routes
+## Inspecting routes with `RouteDescriptor`
 
-A plugin can see every route as it's registered. This one adds an `@Audited`
-decorator and records who called those routes, with what result. It shows how
-a plugin reads route metadata with `getRouteDescriptor`, and how it lets the
-app choose where entries go.
+Plugins that inspect routes (such as `@meghjs/ai` reading `@Tool()` routes, or
+an audit log reading a custom `@Audited()` decorator) attach a Fastify `onRoute`
+hook and call `getRouteDescriptor(route)` (stored under
+`ROUTE_DESCRIPTOR_CONFIG_KEY`, `'meghRoute'`):
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `controller` | `Function` | The controller class |
+| `handler` | `string` | Name of the handler method on the controller |
+| `params` | `{ name: string; type: string }[]` | Path parameters from `:name` segments, in order |
+| `query` | `ParameterObject[]` | `@Query()` (and schema-validated `@Param`/`@Header`) OpenAPI parameter objects |
+| `body()` | `() => Record<string, any> \| undefined` | Lazy JSON Schema of the `@Body()` DTO, Standard Schema, or `@OpenApi` raw body |
+| `authorized` | `boolean` | `true` when the route requires authorization (`@Authorized`, feature auth, or global `default`) |
+
+`getRouteDescriptor(route)` returns `undefined` for inline routes (`mapGet()`
+etc.) and non-Megh Fastify routes.
+
+::: tip Deduplicating routes in `onRoute`
+Fastify automatically registers a `HEAD` route for every `GET` route, and
+versioned routes can register multiple URLs for the same controller method.
+If your plugin should process each controller handler once (like `@meghjs/ai`
+does), skip `HEAD` and track seen descriptors in a `WeakSet<RouteDescriptor>`:
+
+```ts
+const seen = new WeakSet<RouteDescriptor>();
+
+ctx.http.addHook('onRoute', (route) => {
+  const descriptor = getRouteDescriptor(route);
+  if (!descriptor || seen.has(descriptor)) return;
+  const method = (Array.isArray(route.method) ? route.method[0] : route.method).toUpperCase();
+  if (method === 'HEAD') return;
+  seen.add(descriptor);
+  // Inspect descriptor.controller, descriptor.handler, descriptor.body(), ...
+});
+```
+:::
+
+### Example: an audit log for chosen routes
 
 ```ts [src/audit.ts]
 import 'reflect-metadata';
@@ -330,9 +409,8 @@ export default definePlugin({
     // "POST /orders/:id/refund" → "order.refund"
     const actions = new Map<string, string>();
 
-    // Called for every route, as the app registers it.
     ctx.http.addHook('onRoute', (route) => {
-      const descriptor = getRouteDescriptor(route); // undefined for mapGet() routes
+      const descriptor = getRouteDescriptor(route);
       if (!descriptor) return;
       const action = Reflect.getMetadata(
         AUDITED,
@@ -341,11 +419,12 @@ export default definePlugin({
       );
       if (!action) return;
       for (const method of [route.method].flat()) {
+        if (method === 'HEAD') continue;
         actions.set(`${method} ${route.url}`, action);
       }
     });
 
-    // Called after each response is sent, so it never slows the response down.
+    // Runs after the response is sent, so it never delays the client.
     ctx.http.addHook('onResponse', async (request, reply) => {
       const action = actions.get(`${request.method} ${request.routeOptions.url}`);
       if (!action || !ctx.container.has(AUDIT_SINK)) return;
@@ -361,7 +440,6 @@ export default definePlugin({
       try {
         await ctx.container.get(AUDIT_SINK).write(entry);
       } catch (err) {
-        // A failed audit write mustn't break the app; log it instead.
         ctx.logger.error({ err, action }, 'Could not write the audit entry');
       }
     });
@@ -380,9 +458,6 @@ export default definePlugin({
   },
 });
 ```
-
-The app marks the routes and decides where entries go. Here they go to a
-Megh ORM model:
 
 ```ts [src/controllers/orders.controller.ts]
 import { Controller, Post, Param, Authorized } from '@meghjs/core';
@@ -408,36 +483,39 @@ app.useAudit({
 ```
 
 `request.user` is the user from [`useAuthentication()`](/core-concept/authentication),
-so the entry says who refunded the order, even when the refund was refused
+so the entry records who attempted the refund even when authorization denied it
 (`status: 403`).
 
-## Plugins that need other plugins
+## Plugin dependencies (`dependsOn`)
 
-If a plugin needs another one to register first, name it in `dependsOn`. Megh
-registers plugins in dependency order, and `createApplication()` throws when
-one isn't installed:
+If a plugin requires another plugin to register first, list its name in
+`dependsOn`. Megh topologically sorts plugins before running `register()`, and
+`createApplication()` throws if a dependency is missing or if there is a
+dependency cycle (`A -> B -> A`):
 
 ```ts
 definePlugin({
   name: '@acme/megh-rate-counter',
   dependsOn: ['@acme/megh-redis'],
   register(ctx) {
-    // @acme/megh-redis has registered, so app.useRedis exists.
+    // @acme/megh-redis has already registered, so app.useRedis exists.
   },
 });
 ```
 
 ## Testing a plugin
 
-Pass the plugin explicitly, turn off discovery so other installed plugins stay
-out, and send requests with [`MeghTest.from`](/advanced/testing):
+Pass the plugin explicitly, turn off discovery so unrelated installed plugins
+stay out, send requests with [`MeghTest.from`](/advanced/testing), and close
+the app after tests:
 
 ```ts [tests/maintenance.test.ts]
+import { afterAll, describe, expect, it } from 'vitest';
 import { Megh, MeghTest } from '@meghjs/core';
 import { maintenancePlugin } from '../src/plugins/maintenance.plugin';
 import { OrdersController } from '../src/controllers/orders.controller';
 
-it('answers 503 during maintenance, except /health', async () => {
+describe('maintenancePlugin', () => {
   const app = Megh.createApplication({
     plugins: [maintenancePlugin],
     autoloadPlugins: false,
@@ -446,35 +524,20 @@ it('answers 503 during maintenance, except /health', async () => {
   app.useControllers([OrdersController]);
 
   const http = MeghTest.from(app);
-  expect((await http.get('/orders')).statusCode).toBe(503);
-  expect((await http.get('/health')).statusCode).not.toBe(503);
+  afterAll(() => http.close());
+
+  it('answers 503 during maintenance, except /health', async () => {
+    expect((await http.get('/orders')).statusCode).toBe(503);
+    expect((await http.get('/health')).statusCode).not.toBe(503);
+  });
 });
 ```
 
-For a plugin that connects to something, test it against the real service in
-a container, or pass a fake through its options (like the audit `sink`).
-
-## Guidelines
-
-- **Name it after its npm package**, such as `@acme/megh-redis`. Names have to
-  be unique among an app's plugins.
-- **Keep `register` synchronous and quiet.** Add methods and hooks there, and
-  wait for `app.use*()` before doing anything. Connect in `onInit`, never at
-  import time.
-- **Close what you open** in `onClose`, so tests and graceful shutdown don't
-  hang.
-- **Don't throw while handling a request** for something that isn't the
-  request's fault, such as a failed audit write. Log it with `ctx.logger`.
-- **Answer errors with Megh's body**, `{ code, status: "Error", message }`.
-- **Type your methods** with `declare module '@meghjs/core'`, and return `this`.
-- **Use `@meghjs/core` as a peer dependency** that matches the Megh versions
-  you support, such as `^0.9.0`.
-
 ## Registering plugins explicitly
 
-Discovery reads the app's `package.json`, which a bundled app doesn't have at
-runtime. Pass plugins yourself in that case, for plugins that live in the app,
-and in tests:
+Discovery reads `<cwd>/package.json`, which a single-file bundle doesn't have
+at runtime. Pass plugins directly in that case, for in-app plugins, and in
+tests:
 
 ```ts
 import redis from '@acme/megh-redis/plugin';
@@ -482,8 +545,26 @@ import { maintenancePlugin } from './plugins/maintenance.plugin';
 
 const app = Megh.createApplication({
   plugins: [redis, maintenancePlugin],
-  autoloadPlugins: false, // optional: skip discovery
+  autoloadPlugins: false, // optional: skip package.json discovery
 });
 ```
 
-An explicit plugin replaces a discovered one with the same name.
+- Listing two plugins with the same `name` in `plugins: [...]` throws.
+- An explicit plugin overrides a discovered or built-in plugin with the same
+  `name`.
+
+## Guidelines
+
+- **Name it after its npm package**, such as `@acme/megh-redis`. Names must be
+  unique across an app's plugins.
+- **Keep `register` synchronous and quiet.** Add methods and hooks there, and
+  wait for `app.use*()` before doing work. Connect in `onInit`, never at import
+  time.
+- **Close what you open** in `onClose`, so tests and graceful shutdown exit
+  cleanly.
+- **Don't fail requests for background plugin errors** (such as a failed audit
+  write); log them with `ctx.logger`.
+- **Use Megh's error shape**, `{ code, status: 'Error', message }`.
+- **Type your methods** with `declare module '@meghjs/core'`, and return `this`.
+- **Declare `@meghjs/core` as a peer dependency** matching the Megh versions
+  you support, such as `^0.9.0`.

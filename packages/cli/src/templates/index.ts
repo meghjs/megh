@@ -7,11 +7,15 @@ import { crm } from "./catalog/crm";
 import { ecommerce } from "./catalog/ecommerce";
 import { education } from "./catalog/education";
 import { hr } from "./catalog/hr";
+import { hospitality } from "./catalog/hospitality";
 import { logistics } from "./catalog/logistics";
 import { marketing } from "./catalog/marketing";
 import { medical } from "./catalog/medical";
 import { pos } from "./catalog/pos";
 import { realEstate } from "./catalog/real-estate";
+import { restaurant } from "./catalog/restaurant";
+import { saas } from "./catalog/saas";
+import { support } from "./catalog/support";
 import { dependencies, template, type Domain, type ModelTemplate, type TemplateOptions } from "./template";
 
 export type { Domain, ModelTemplate } from "./template";
@@ -30,6 +34,10 @@ export const BUILTIN_DOMAINS: readonly Domain[] = [
   crm,
   education,
   logistics,
+  saas,
+  hospitality,
+  restaurant,
+  support,
 ];
 
 /** Where a project keeps its own templates, one JSON file per domain. */
