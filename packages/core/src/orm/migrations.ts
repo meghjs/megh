@@ -14,8 +14,8 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import type { Kysely } from "kysely";
+import { loadUserModule } from "./core";
 import { Schema } from "./schema";
 
 /** A migration as the runner calls it. */
@@ -92,27 +92,12 @@ export class MigrationError extends Error {
 const EXTENSIONS = /\.(c?js|mjs|c?ts|mts)$/;
 const DECLARATION = /\.d\.[cm]?ts$/;
 
-// A real dynamic import: TypeScript compiles `import()` to `require()` in
-// CommonJS output, which cannot load ES modules.
-const nativeImport = new Function("url", "return import(url)") as (
-  url: string,
-) => Promise<any>;
-
 /**
- * `require()` first: it loads CommonJS everywhere and ES modules on Node
- * 20.19+ / 22.12+. A native `import()` covers what it can't, such as `.ts`
- * files under a loader hook.
+ * Load a migration or seeder file whether it is CommonJS or ESM (including
+ * top-level `await`), or a `.ts` file under a loader hook.
  */
-export async function loadMigrationFile(file: string): Promise<any> {
-  try {
-    return require(file);
-  } catch (err) {
-    try {
-      return await nativeImport(pathToFileURL(file).href);
-    } catch {
-      throw err;
-    }
-  }
+export function loadMigrationFile(file: string): Promise<any> {
+  return loadUserModule(file);
 }
 
 /** Migrations in `folder`, keyed by file name without extension. */

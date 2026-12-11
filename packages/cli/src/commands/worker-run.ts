@@ -10,6 +10,7 @@ import path from "path";
 import { SwcCompiler } from "../compiler";
 import { CliError } from "../errors";
 import { meghDir, projectLayout } from "../utils/entry";
+import { loadModuleWorkerSnippet, projectModuleFormat } from "../utils/module-format";
 import { log } from "../utils/log";
 import { requireProjectRoot } from "../utils/project";
 
@@ -38,13 +39,15 @@ function filesIn(dir: string, suffixes: string[]): string[] {
  * name can find a class the app doesn't register, then the app, and starts
  * the workers. The process stays up until SIGTERM or SIGINT.
  */
-const RUNNER = `
+const buildRunner = (isEsm: boolean) => `
+${loadModuleWorkerSnippet(isEsm)}
+(async () => {
 const [appFile, filesJson, namesJson] = process.argv.slice(-3);
 const fail = (message) => { console.error("[megh worker:run] " + message); process.exit(1); };
 const classes = [];
 for (const file of JSON.parse(filesJson)) {
   let mod;
-  try { mod = require(file); } catch (e) { fail("Could not load " + file + ": " + (e && e.message || e)); }
+  try { mod = await __meghLoadModule(file); } catch (e) { fail("Could not load " + file + ": " + (e && e.message || e)); }
   for (const [name, value] of Object.entries(mod)) {
     if (typeof value !== "function") continue;
     const worker = value[Symbol.for("megh:worker:config")];
@@ -53,7 +56,7 @@ for (const file of JSON.parse(filesJson)) {
   }
 }
 let mod;
-try { mod = require(appFile); } catch (e) { fail("Could not load the app: " + (e && e.stack || e)); }
+try { mod = await __meghLoadModule(appFile); } catch (e) { fail("Could not load the app: " + (e && e.stack || e)); }
 const app = mod && (mod.default || mod.app);
 if (!app || typeof app.runWorkers !== "function") {
   fail("The app module must export the app (export default app), from Megh.createApplication(). " +
@@ -69,11 +72,13 @@ app.runWorkers(selection.length ? [...new Set(selection)] : undefined).catch((e)
   clearInterval(keepAlive);
   fail(e && e.message || String(e));
 });
+})().catch((e) => { console.error("[megh worker:run] " + (e && e.stack || e)); process.exit(1); });
 `;
 
 export async function workerRun(workers: string[], opts: WorkerRunOptions = {}): Promise<number> {
   const root = requireProjectRoot(opts.cwd ?? process.cwd());
   const layout = projectLayout(root, !!opts.build);
+  const format = projectModuleFormat(root);
   const appName = (opts.app ?? "app").replace(/\.[cm]?[jt]s$/, "");
   const env: NodeJS.ProcessEnv = { ...process.env };
 
@@ -93,7 +98,7 @@ export async function workerRun(workers: string[], opts: WorkerRunOptions = {}):
     }
     const outDir = path.join(meghDir(root), "worker");
     fs.rmSync(outDir, { recursive: true, force: true });
-    const compiler = new SwcCompiler(layout.srcDir, outDir, layout.compilerOptions);
+    const compiler = new SwcCompiler(layout.srcDir, outDir, layout.compilerOptions, format);
     const failures = compiler.compileAll();
     if (failures.size) {
       const list = [...failures].map(([f, e]) => `${path.relative(root, f)}: ${e.split("\n")[0]}`).join("\n  ");
@@ -113,7 +118,7 @@ export async function workerRun(workers: string[], opts: WorkerRunOptions = {}):
   return new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
-      ["--enable-source-maps", "-e", RUNNER, appFile, JSON.stringify(workerFiles), JSON.stringify(workers)],
+      ["--enable-source-maps", "-e", buildRunner(format === "esm"), appFile, JSON.stringify(workerFiles), JSON.stringify(workers)],
       { cwd: root, env, stdio: "inherit" },
     );
     const forward = (signal: NodeJS.Signals) => () => child.kill(signal);

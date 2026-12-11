@@ -9,11 +9,7 @@ import {
   isProduction,
 } from "../messaging/config";
 import { createRedisClient } from "../messaging/redis-client";
-import type {
-  RedisConnectionOptions,
-  Subscription,
-  TransportName,
-} from "../messaging/types";
+import type { RedisConnectionOptions, Subscription } from "../messaging/types";
 import { MemoryQueue, MemoryWorker } from "./memory-driver";
 import type {
   Job,
@@ -21,14 +17,16 @@ import type {
   JobProcessor,
   JobState,
   QueueBackend,
+  QueueTransportName,
   QueueTransportOptions,
 } from "./types";
 
 const logger = internalLogger("queue");
 
-const TRANSPORTS: TransportName[] = ["memory", "redis", "rabbitmq"];
+const TRANSPORTS: QueueTransportName[] = ["memory", "redis", "rabbitmq"];
 
-let globalTransport: { transport: TransportName; sync?: boolean } | undefined;
+let globalTransport:
+  { transport: QueueTransportName; sync?: boolean } | undefined;
 
 /**
  * Set the transport for queues and workers created afterwards, over the
@@ -36,9 +34,14 @@ let globalTransport: { transport: TransportName; sync?: boolean } | undefined;
  * `setQueueTransport("memory", { sync: true })`.
  */
 export function setQueueTransport(
-  transport: TransportName | undefined,
+  transport: QueueTransportName | undefined,
   options: { sync?: boolean } = {},
 ): void {
+  if ((transport as string) === "kafka") {
+    throw new Error(
+      "[Megh] Queues don't run on Kafka. Set MEGH_QUEUE_TRANSPORT=redis or rabbitmq.",
+    );
+  }
   if (transport !== undefined && !TRANSPORTS.includes(transport)) {
     throw new Error(
       `[Megh] Unknown queue transport "${transport}". Use one of: ${TRANSPORTS.join(", ")}.`,
@@ -48,19 +51,26 @@ export function setQueueTransport(
 }
 
 /** Resolve: explicit option, `setQueueTransport`, `MEGH_QUEUE_TRANSPORT`, `MEGH_MESSAGING_TRANSPORT`, `"memory"`. */
-export function resolveQueueTransport(explicit?: TransportName): TransportName {
+export function resolveQueueTransport(
+  explicit?: QueueTransportName,
+): QueueTransportName {
   const env = process.env;
-  const transport = (explicit ??
+  const raw = (explicit ??
     globalTransport?.transport ??
     (env.MEGH_QUEUE_TRANSPORT || undefined) ??
     (env.MEGH_MESSAGING_TRANSPORT || undefined) ??
-    "memory") as TransportName;
-  if (!TRANSPORTS.includes(transport)) {
+    "memory") as string;
+  if (raw === "kafka") {
     throw new Error(
-      `[Megh] Unknown queue transport "${transport}". Use one of: ${TRANSPORTS.join(", ")}.`,
+      "[Megh] Queues don't run on Kafka. Set MEGH_QUEUE_TRANSPORT=redis or rabbitmq.",
     );
   }
-  return transport;
+  if (!TRANSPORTS.includes(raw as QueueTransportName)) {
+    throw new Error(
+      `[Megh] Unknown queue transport "${raw}". Use one of: ${TRANSPORTS.join(", ")}.`,
+    );
+  }
+  return raw as QueueTransportName;
 }
 
 function resolveRedis(

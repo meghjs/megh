@@ -5,8 +5,9 @@
 export { runCli, createProgram, normalizeArgv } from "./program";
 export type { RunOptions } from "./program";
 export { CliError } from "./errors";
-export { createApplication } from "./commands/new";
-export type { NewOptions } from "./commands/new";
+export { createApplication, MODULE_FORMATS } from "./commands/new";
+export type { NewOptions, ModuleFormat } from "./commands/new";
+export { isEsmProject, projectModuleFormat } from "./utils/module-format";
 export { build } from "./commands/build";
 export { serve } from "./commands/serve";
 export { start } from "./commands/start";

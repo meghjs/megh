@@ -163,6 +163,27 @@ describe("Migrations", () => {
       ).rejects.toThrow(/1_broken.js must export defineMigration/);
     });
 
+    it("loads ESM .js migrations in a type: module project, including top-level await", async () => {
+      const esmDir = path.join(dir, "esm-pkg");
+      fs.mkdirSync(path.join(esmDir, "migrations"), { recursive: true });
+      fs.writeFileSync(
+        path.join(esmDir, "package.json"),
+        JSON.stringify({ name: "esm-mig", type: "module" }),
+      );
+      fs.writeFileSync(
+        path.join(esmDir, "migrations", "20260104000000_create_notes.js"),
+        `await Promise.resolve();
+         export default {
+           async up(db) {
+             await db.schema.createTable("notes").addColumn("id", "integer").execute();
+           },
+         };`,
+      );
+      const m = new Migrations(db, { folder: path.join(esmDir, "migrations") });
+      expect(await m.latest()).toEqual(["20260104000000_create_notes"]);
+      expect(await tables()).toEqual(["notes"]);
+    });
+
     it("a missing folder means no migrations", async () => {
       expect(
         await new Migrations(db, { folder: path.join(dir, "nope") }).latest(),

@@ -158,8 +158,10 @@ megh_new() { node "$WORK/cli/node_modules/@meghjs/cli/dist/bin.js" new "$@"; }
 megh() { node node_modules/@meghjs/cli/dist/bin.js "$@"; }
 
 # ── 2. megh new ──────────────────────────────────────────────────────────────
-for variant in default minimal; do
-  if [ "$variant" = default ]; then app=smoke-app; flags=(); else app=smoke-min; flags=(--minimal); fi
+for variant in default esm minimal; do
+  if [ "$variant" = default ]; then app=smoke-app; flags=();
+  elif [ "$variant" = esm ]; then app=smoke-esm; flags=(--module esm);
+  else app=smoke-min; flags=(--minimal); fi
   dir="$WORK/$app"
   step "megh new $app ${flags[*]:-}"
   (cd "$WORK" && megh_new "$app" -y --skip-install --skip-git "${flags[@]}") || fail "megh new $app failed"
@@ -168,7 +170,7 @@ for variant in default minimal; do
 
   step "$app: build"
   (cd "$dir" && npm run build) || fail "$app: npm run build failed"
-  if [ "$variant" = default ]; then
+  if [ "$variant" != minimal ]; then
     step "$app: test"
     (cd "$dir" && npm test) || fail "$app: npm test failed"
     # test:e2e is skipped: the scaffold ships vitest.e2e.config.mts but no e2e test files.

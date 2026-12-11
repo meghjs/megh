@@ -12,6 +12,7 @@ import { CliError } from "../errors";
 import { log } from "../utils/log";
 import { resolveName, type ResolvedName } from "../utils/names";
 import { requireProjectRoot, writeFileSafe } from "../utils/project";
+import { isEsmProject } from "../utils/module-format";
 import { trackWrite } from "../utils/changes";
 import { renderStub } from "../utils/stubs";
 import { renderSpec, specFileFor, writeSpec } from "./specs";
@@ -144,7 +145,7 @@ export function registerInFeature(
     if (!variable || at === -1) return hint();
     source = `${source.slice(0, at)}${variable}.${method}([${className}]);\n\n${source.slice(at)}`;
   }
-  source = addImport(source, `import { ${className} } from ${quoted(source, importPath(ref.file, file))};`);
+  source = addImport(source, `import { ${className} } from ${quoted(source, importPath(ref.file, file, isEsmProject(projectRoot)))};`);
   update(projectRoot, ref.file, source);
 }
 
@@ -182,7 +183,7 @@ export function registerFeatureInApp(projectRoot: string, ref: FeatureRef) {
     }
     source = `${source.slice(0, anchor.index)}${call};\n\n${source.slice(anchor.index)}`;
   }
-  source = addImport(source, `import ${ref.varName} from ${quoted(source, importPath(appFile, ref.file))};`);
+  source = addImport(source, `import ${ref.varName} from ${quoted(source, importPath(appFile, ref.file, isEsmProject(projectRoot)))};`);
   update(projectRoot, appFile, source);
 }
 
@@ -207,10 +208,10 @@ function quoted(source: string, spec: string): string {
   return `${q}${spec}${q}`;
 }
 
-function importPath(fromFile: string, toFile: string): string {
+function importPath(fromFile: string, toFile: string, esm = false): string {
   let p = path.relative(path.dirname(fromFile), toFile).replace(/\.ts$/, "").split(path.sep).join("/");
   if (!p.startsWith(".")) p = "./" + p;
-  return p;
+  return esm ? `${p}.js` : p;
 }
 
 function rel(projectRoot: string, file: string) {

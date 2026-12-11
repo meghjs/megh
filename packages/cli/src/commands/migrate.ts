@@ -4,6 +4,7 @@ import path from "path";
 import { SwcCompiler } from "../compiler";
 import { CliError } from "../errors";
 import { meghDir, projectLayout } from "../utils/entry";
+import { loadModuleWorkerSnippet, projectModuleFormat } from "../utils/module-format";
 import { c, log } from "../utils/log";
 import { readPackageJson, requireProjectRoot } from "../utils/project";
 
@@ -68,9 +69,10 @@ const MARKER = "__MEGH_MIGRATE__";
  * the action, prints the result as JSON after MARKER and closes the
  * connection.
  */
-const WORKER = `
+const buildWorker = (isEsm: boolean) => `
 const fs = require("fs");
 const path = require("path");
+${loadModuleWorkerSnippet(isEsm)}
 const [root, connection, settings, folder, seedersFolder, action, args] = JSON.parse(process.argv[process.argv.length - 1]);
 const send = (value) => console.log(${JSON.stringify(MARKER)} + JSON.stringify(value));
 (async () => {
@@ -83,7 +85,7 @@ const send = (value) => console.log(${JSON.stringify(MARKER)} + JSON.stringify(v
     catch { throw new Error("@meghjs/core is not installed in this project."); }
     if (typeof core.Migrations !== "function") throw new Error("This @meghjs/core version has no migrations; upgrade it.");
     if (connection) {
-      const mod = require(connection);
+      const mod = await __meghLoadModule(connection);
       db = mod && (mod.default || mod.db);
       if (!db || typeof db.schema !== "object" || typeof db.destroy !== "function") {
         throw new Error("The connection module must export a Kysely instance as its default export or as \`db\`.");
@@ -183,19 +185,20 @@ function compiled(root: string) {
   fs.rmSync(cacheDir, { recursive: true, force: true });
   const inside = isInside;
 
-  const app = new SwcCompiler(layout.srcDir, path.join(cacheDir, "app"), layout.compilerOptions);
+  const format = projectModuleFormat(root);
+  const app = new SwcCompiler(layout.srcDir, path.join(cacheDir, "app"), layout.compilerOptions, format);
   const failures = app.compileAll();
   // Migrations outside the source folder are compiled on their own.
   const migrationsCompiler = inside(layout.srcDir, paths.migrations)
     ? app
-    : new SwcCompiler(paths.migrations, path.join(cacheDir, "migrations"), layout.compilerOptions);
+    : new SwcCompiler(paths.migrations, path.join(cacheDir, "migrations"), layout.compilerOptions, format);
   if (migrationsCompiler !== app) {
     for (const [file, error] of migrationsCompiler.compileAll()) failures.set(file, error);
   }
   // Seeders likewise; a missing folder just has no seeders.
   const seedersCompiler = inside(layout.srcDir, paths.seeders)
     ? app
-    : new SwcCompiler(paths.seeders, path.join(cacheDir, "seeders"), layout.compilerOptions);
+    : new SwcCompiler(paths.seeders, path.join(cacheDir, "seeders"), layout.compilerOptions, format);
   if (seedersCompiler !== app && fs.existsSync(paths.seeders)) {
     for (const [file, error] of seedersCompiler.compileAll()) failures.set(file, error);
   }
@@ -222,9 +225,10 @@ export function runMigrations(action: MigrateAction, opts: MigrateOptions & Seed
   const files = useBuilt(root, opts) ? builtPaths(root) : compiled(root);
   const args =
     action === "rollback" ? [opts.step ?? 1] : action === "seed" ? [opts.seeder ?? null, opts.force === true] : [];
+  const format = projectModuleFormat(root);
   const result = spawnSync(
     process.execPath,
-    ["-e", WORKER, JSON.stringify([root, files.connection, files.settings, files.migrations, files.seeders, action, args])],
+    ["-e", buildWorker(format === "esm"), JSON.stringify([root, files.connection, files.settings, files.migrations, files.seeders, action, args])],
     {
       cwd: root,
       encoding: "utf8",

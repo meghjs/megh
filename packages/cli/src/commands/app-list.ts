@@ -15,6 +15,7 @@ import path from "path";
 import { SwcCompiler } from "../compiler";
 import { CliError } from "../errors";
 import { meghDir, projectLayout } from "../utils/entry";
+import { loadModuleWorkerSnippet, projectModuleFormat } from "../utils/module-format";
 import { c } from "../utils/log";
 import { requireProjectRoot } from "../utils/project";
 
@@ -112,7 +113,9 @@ const MARKER = "__MEGH_LIST__";
  * project, so `instanceof` and the `@Listener` registry are the ones the
  * compiled files use.
  */
-const WORKER = `
+const buildWorker = (isEsm: boolean) => `
+${loadModuleWorkerSnippet(isEsm)}
+(async () => {
 const files = JSON.parse(process.argv[process.argv.length - 1]);
 const errors = [];
 let core;
@@ -129,7 +132,7 @@ const out = { events: [], listenerClasses: [], queues: [], workers: [], tasks: [
 
 for (const [src, compiled] of files) {
   let mod;
-  try { mod = require(compiled); } catch (e) { errors.push(src + ": " + (e && e.message || e)); continue; }
+  try { mod = await __meghLoadModule(compiled); } catch (e) { errors.push(src + ": " + (e && e.message || e)); continue; }
   for (const [exportName, value] of Object.entries(mod)) {
     if (!value || seen.has(value)) continue;
     if (core.isFeature && core.isFeature(value)) {
@@ -217,6 +220,7 @@ console.log(${JSON.stringify(MARKER)} + JSON.stringify({
   errors,
 }));
 process.exit(0);
+})().catch((e) => { console.error(e && e.stack || e); process.exit(1); });
 `;
 
 /** The event a `class X extends MeghEventListener<Event>` handles, from its source. */
@@ -231,16 +235,17 @@ export function inspectApp(root: string): AppInventory {
   const empty: AppInventory = { events: [], listeners: [], queues: [], workers: [], tasks: [], features: [], agents: [] };
   if (!files.length) return empty;
 
+  const format = projectModuleFormat(root);
   const cacheDir = path.join(meghDir(root), "list");
   fs.rmSync(cacheDir, { recursive: true, force: true });
-  const compiler = new SwcCompiler(layout.srcDir, cacheDir, layout.compilerOptions);
+  const compiler = new SwcCompiler(layout.srcDir, cacheDir, layout.compilerOptions, format);
   const failures = compiler.compileAll();
   if (failures.size) {
     const list = [...failures].map(([f, e]) => `${path.relative(root, f)}: ${e.split("\n")[0]}`).join("\n  ");
     throw new CliError(`Compilation failed:\n  ${list}`);
   }
   const pairs = files.map((f) => [path.relative(root, f).split(path.sep).join("/"), compiler.outFileFor(f)]);
-  const result = spawnSync(process.execPath, ["-e", WORKER, JSON.stringify(pairs)], {
+  const result = spawnSync(process.execPath, ["-e", buildWorker(format === "esm"), JSON.stringify(pairs)], {
     cwd: root,
     encoding: "utf8",
     env: { ...process.env, NODE_ENV: process.env.NODE_ENV ?? "development" },

@@ -10,6 +10,15 @@ import { ENV_TYPES_FILE, envTypesFile } from "../utils/env-types";
 import { CLAUDE_MD, renderAgentsMd } from "../generators/agents";
 import { FRAMEWORKS, parseFramework } from "../generators/inertia";
 import { addInertia, addViews } from "../generators/add";
+import {
+  DEFAULT_MODULE_FORMAT,
+  MODULE_FORMATS,
+  formatGeneratedTs,
+  normalizeModuleFormat,
+  type ModuleFormat,
+} from "../utils/module-format";
+
+export { MODULE_FORMATS, type ModuleFormat };
 
 export const PACKAGE_MANAGERS = ["npm", "yarn", "pnpm"] as const;
 export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
@@ -49,6 +58,8 @@ export type NewOptions = {
   /** Skip prompts and use defaults for anything not given. */
   yes?: boolean;
   pm?: string;
+  /** Module system for the generated app: `commonjs` (default, alias `cjs`) or `esm`. */
+  module?: string;
   features?: string[];
   /** Database for the `orm` feature: postgres, mysql, sqlite or mssql. Implies `orm`. */
   database?: string;
@@ -108,12 +119,21 @@ function validateFeatures(features: string[]): Feature[] {
   return features as Feature[];
 }
 
-type Answers = { pm: PackageManager; features: Feature[]; database?: DatabaseKind };
+type Answers = { pm: PackageManager; module: ModuleFormat; features: Feature[]; database?: DatabaseKind };
+
+function parseModuleFormat(value: string): ModuleFormat {
+  const parsed = normalizeModuleFormat(value);
+  if (!parsed) {
+    throw new CliError(`Unknown module system "${value}". Choose from: ${MODULE_FORMATS.join(", ")} (or cjs).`);
+  }
+  return parsed;
+}
 
 async function prompt(opts: NewOptions): Promise<Answers> {
   if (opts.pm && !(PACKAGE_MANAGERS as readonly string[]).includes(opts.pm)) {
     throw new CliError(`Unknown package manager "${opts.pm}". Choose from: ${PACKAGE_MANAGERS.join(", ")}.`);
   }
+  if (opts.module !== undefined) parseModuleFormat(opts.module);
   if (opts.database && !(DATABASES as readonly string[]).includes(opts.database)) {
     throw new CliError(`Unknown database "${opts.database}". Choose from: ${DATABASES.join(", ")}.`);
   }
@@ -132,13 +152,14 @@ async function prompt(opts: NewOptions): Promise<Answers> {
   }
   const interactive = !opts.yes && process.stdin.isTTY === true && process.stdout.isTTY === true;
   let pm = opts.pm as PackageManager | undefined;
+  let module = opts.module !== undefined ? parseModuleFormat(opts.module) : undefined;
   let features = opts.features ? validateFeatures(opts.features) : undefined;
   if (opts.minimal) features = [];
   let database = opts.database as DatabaseKind | undefined;
   // --database implies the ORM.
   if (database && features && !features.includes("orm")) features = [...features, "orm"];
 
-  if (interactive && (!pm || !features)) {
+  if (interactive && (!pm || !module || !features)) {
     const { default: inquirer } = await import("inquirer");
     if (!pm) {
       ({ pm } = await inquirer.prompt([
@@ -148,6 +169,20 @@ async function prompt(opts: NewOptions): Promise<Answers> {
           message: "Package manager:",
           choices: [...PACKAGE_MANAGERS],
           default: "npm",
+        },
+      ]));
+    }
+    if (!module) {
+      ({ module } = await inquirer.prompt([
+        {
+          type: "list",
+          name: "module",
+          message: "Module system:",
+          choices: [
+            { name: "CommonJS", value: "commonjs" },
+            { name: 'ESM ("type": "module")', value: "esm" },
+          ],
+          default: DEFAULT_MODULE_FORMAT,
         },
       ]));
     }
@@ -185,6 +220,7 @@ async function prompt(opts: NewOptions): Promise<Answers> {
   const chosen = features ?? (database ? [...DEFAULT_FEATURES, "orm" as const] : DEFAULT_FEATURES);
   return {
     pm: pm ?? "npm",
+    module: module ?? DEFAULT_MODULE_FORMAT,
     features: chosen,
     database: chosen.includes("orm") ? (database ?? DEFAULT_DATABASE) : undefined,
   };
@@ -195,6 +231,7 @@ export function packageJson(
   features: Feature[],
   minimal: boolean,
   database: DatabaseKind = DEFAULT_DATABASE,
+  module: ModuleFormat = DEFAULT_MODULE_FORMAT,
 ): string {
   const v = cliVersion();
   const deps: Record<string, string> = {
@@ -234,6 +271,7 @@ export function packageJson(
     name: kebabCase(name) || "megh-app",
     version: "0.0.1",
     private: true,
+    ...(module === "esm" ? { type: "module" } : {}),
     description: `${titleCase(name)} API built with Megh`,
     main: "dist/serve.js",
     scripts,
@@ -338,11 +376,16 @@ export async function createApplication(name: string, opts: NewOptions = {}): Pr
     }
   }
 
-  const { pm, features, database } = await prompt(opts);
+  const { pm, module, features, database } = await prompt(opts);
   const orm = features.includes("orm") && database ? DATABASE_SETUP[database] : undefined;
+  const esm = module === "esm";
 
   console.log();
-  console.log(`  ${c.dim("Creating project:")} ${c.bold(appName)}${minimal ? c.dim(" (minimal)") : mvc ? c.dim(" (mvc)") : inertia ? c.dim(` (inertia, ${inertia})`) : ""}`);
+  const tags = [
+    minimal ? "minimal" : mvc ? "mvc" : inertia ? `inertia, ${inertia}` : "",
+    esm ? "esm" : "commonjs",
+  ].filter(Boolean);
+  console.log(`  ${c.dim("Creating project:")} ${c.bold(appName)} ${c.dim(`(${tags.join(", ")})`)}`);
 
   const rel = (f: string) => path.relative(cwd, f) || ".";
   const files: Array<[string, string]> = [];
@@ -381,7 +424,7 @@ export async function createApplication(name: string, opts: NewOptions = {}): Pr
     add("vitest.e2e.config.mts", renderStub("project/vitest-e2e.config.stub"));
   }
   add("src/serve.ts", renderStub("project/serve.stub"));
-  add("package.json", packageJson(appName, features, minimal, database));
+  add("package.json", packageJson(appName, features, minimal, database, module));
   if (pm === "pnpm") add("pnpm-workspace.yaml", pnpmWorkspace(features, database));
   add("tsconfig.json", renderStub("project/tsconfig.stub"));
   add(ENV_TYPES_FILE, envTypesFile([]));
@@ -419,14 +462,14 @@ export async function createApplication(name: string, opts: NewOptions = {}): Pr
   // Instructions for coding agents; CLAUDE.md imports AGENTS.md for Claude Code.
   add(
     "AGENTS.md",
-    renderAgentsMd({ name: kebabCase(appName) || "megh-app", pm, minimal, mvc, inertia, orm: !!orm, ai: false }),
+    renderAgentsMd({ name: kebabCase(appName) || "megh-app", pm, esm, minimal, mvc, inertia, orm: !!orm, ai: false }),
   );
   add("CLAUDE.md", CLAUDE_MD);
 
   log.section("Generating files");
   for (const [file, content] of files) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, content, "utf8");
+    fs.writeFileSync(file, formatGeneratedTs(file, content, root, esm), "utf8");
     log.step(path.relative(root, file).split(path.sep).join("/"), "");
   }
   if (!minimal) fs.mkdirSync(path.join(root, "public"), { recursive: true });

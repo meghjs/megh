@@ -105,17 +105,19 @@ npx @meghjs/cli new myapi
 npx @meghjs/cli new .          # scaffold into the current directory
 ```
 
-Interactively, you are prompted for a package manager (`npm`, `yarn`, `pnpm`)
-and optional features (`openapi`, `cors`, `orm`). With `orm` you also pick a
-database (`postgres`, `mysql`, `sqlite`, `mssql`).
+Interactively, you are prompted for a package manager (`npm`, `yarn`, `pnpm`),
+a module system (`commonjs` or `esm`), and optional features (`openapi`, `cors`,
+`orm`). With `orm` you also pick a database (`postgres`, `mysql`, `sqlite`,
+`mssql`).
 
 | Option | Description |
 | --- | --- |
 | `-m, --minimal` | Minimal app: a single inline route, no controllers, services or tests |
 | `--mvc` | Server-rendered Vista views in `views/`, with HTML form method override |
 | `--inertia [framework]` | Inertia.js app (`vue` default, `react`, or `svelte`) in `frontend/pages/`, built by Vite |
-| `-y, --yes` | Skip prompts and use defaults (`npm`, `openapi`; `sqlite` when `orm` is selected) |
+| `-y, --yes` | Skip prompts and use defaults (`npm`, `commonjs`, `openapi`; `sqlite` when `orm` is selected) |
 | `--pm <manager>` | Package manager: `npm`, `yarn`, `pnpm` |
+| `--module <format>` | Module system: `commonjs` (default, alias `cjs`) or `esm` |
 | `--features <list>` | Comma-separated features: `openapi`, `cors`, `orm` |
 | `--database <name>` | Enable MeghORM (`orm`) with `postgres`, `mysql`, `sqlite`, or `mssql` |
 | `-f, --force` | Scaffold into a non-empty directory, overwriting generated files |
@@ -125,8 +127,11 @@ database (`postgres`, `mysql`, `sqlite`, `mssql`).
 Examples:
 
 ```sh
-# Non-interactive API with PostgreSQL + MeghORM
+# Non-interactive API with PostgreSQL + MeghORM (CommonJS default)
 npx @meghjs/cli new myapi --yes --database postgres
+
+# ESM project ("type": "module")
+npx @meghjs/cli new myapi --yes --module esm
 
 # Server-rendered Vista MVC app
 npx @meghjs/cli new myapp --mvc

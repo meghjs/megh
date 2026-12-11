@@ -266,6 +266,48 @@ describe("discovering plugins", () => {
     );
   });
 
+  it("loads an ESM plugin entry", () => {
+    installPackage(
+      "esm-plugin",
+      { type: "module", megh: { plugin: "./plugin.js" } },
+      {
+        "plugin.js":
+          "export default { name: 'esm-plugin', register(ctx) { ctx.extend('useEsm', () => 'esm-plugin'); } };\n",
+      },
+    );
+    fs.writeFileSync(
+      path.join(root, "package.json"),
+      JSON.stringify({ dependencies: { "esm-plugin": "*" } }),
+    );
+
+    expect(discoverPlugins(root).map((p) => p.name)).toEqual(["esm-plugin"]);
+  });
+
+  it("explains a plugin entry that uses top-level await", () => {
+    installPackage(
+      "tla-plugin",
+      { megh: { plugin: "./plugin.mjs" } },
+      {
+        "plugin.mjs":
+          "await Promise.resolve();\nexport default { name: 'tla-plugin', register() {} };\n",
+      },
+    );
+    fs.writeFileSync(
+      path.join(root, "package.json"),
+      JSON.stringify({ dependencies: { "tla-plugin": "*" } }),
+    );
+
+    let error: Error | undefined;
+    try {
+      discoverPlugins(root);
+    } catch (err) {
+      error = err as Error;
+    }
+    expect(error?.message).toContain("tla-plugin (./plugin.mjs)");
+    expect(error?.message).toContain("top-level await");
+    expect(error?.message).toContain("plugins: [");
+  });
+
   it("autoloads discovered plugins when the app is created", () => {
     vi.spyOn(process, "cwd").mockReturnValue(root);
 

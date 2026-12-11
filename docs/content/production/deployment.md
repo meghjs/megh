@@ -23,12 +23,12 @@ npx megh build      # or: npm run build in a scaffolded app
   into the output folder. Dotfiles are skipped.
 - It fails if `typescript` is not installed in the project.
 
-The output is **CommonJS**, one `.js` file per source file:
-`src/serve.ts` becomes `dist/serve.js`, and `src/controllers/` becomes
-`dist/controllers/`. Megh itself ships only a CommonJS build. The scaffold's
-`tsconfig.json` sets `"module": "nodenext"`, which compiles to CommonJS as long
-as `package.json` has no `"type": "module"`. Older projects with
-`"module": "CommonJS"` also build CommonJS, but fail on TypeScript 6; see
+The output is one `.js` file per source file: `src/serve.ts` becomes
+`dist/serve.js`, and `src/controllers/` becomes `dist/controllers/`. The
+scaffold's `tsconfig.json` sets `"module": "nodenext"`, so TypeScript emits
+**ESM** when `package.json` has `"type": "module"` and **CommonJS** otherwise.
+Older projects with `"module": "CommonJS"` still build CommonJS, but fail on
+TypeScript 6; see
 [the FAQ](../reference/faq.md#megh-build-fails-after-upgrading-to-typescript-6).
 
 You can also run `tsc -p tsconfig.build.json` directly. You then have to copy

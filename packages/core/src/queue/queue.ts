@@ -6,7 +6,6 @@
  */
 import { Injectable } from "../di";
 import { internalLogger } from "../observability/internal-logger";
-import type { TransportName } from "../messaging/types";
 import { createQueueBackend } from "./backends";
 import { Messaging } from "../messaging/bus";
 import type {
@@ -14,6 +13,7 @@ import type {
   JobOptions,
   JobState,
   QueueBackend,
+  QueueTransportName,
   QueueTransportOptions,
 } from "./types";
 
@@ -149,7 +149,7 @@ export abstract class MeghQueue<T = any> {
   }
 
   /** The transport this queue runs on. */
-  get transport(): TransportName {
+  get transport(): QueueTransportName {
     return this._backend.transport;
   }
 

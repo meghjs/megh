@@ -80,8 +80,8 @@ validated against `CreateUserDto` before the handler runs, and with
   seeders and factories
 - Optional [TypeORM and Knex](/advanced/database) integrations through
   `@meghjs/data`
-- [Events](/advanced/events), [messaging](/advanced/messaging) over Redis or
-  RabbitMQ, [queues](/advanced/queue), [scheduled tasks](/advanced/scheduler)
+- [Events](/advanced/events), [messaging](/advanced/messaging) over Redis,
+  RabbitMQ or Kafka, [queues](/advanced/queue), [scheduled tasks](/advanced/scheduler)
   and [caching](/advanced/caching)
 - [File uploads](/advanced/file-uploads) with safe defaults
 - [WebSockets](/microservices/websocket) with Socket.IO
@@ -102,8 +102,9 @@ validated against `CreateUserDto` before the handler runs, and with
   handler allows them, fields a DTO doesn't declare are rejected with a 400,
   5xx details are hidden in production, and uploads get random names inside
   a fixed folder.
-- **CommonJS.** `@meghjs/core` ships one CommonJS build, which ESM projects
-  can still import. See [Installation](/getting-started/installation).
+- **ESM and CommonJS.** Choose ESM (`"type": "module"`) or CommonJS when
+  creating an app with `megh new`; `@meghjs/core` and the CLI work with both.
+  See [Installation](/getting-started/installation).
 
 ## How it compares
 

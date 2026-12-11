@@ -53,6 +53,23 @@ makes that route public instead of warning and keeping it protected. Putting
 method without warning. A conflict warning is logged only when both `@Public()`
 and `@Authorized()` are placed on the same method or same class.
 
+### `@Public()` is not inherited
+
+`@Public()` now opens only the class or method it is written on. A controller
+that extends a `@Public()` base class, or a method that overrides a `@Public()`
+method, gets its usual authorization (method, class, feature or the global
+`default`) unless it adds `@Public()` itself. Before, both silently inherited
+the parent's `@Public()`, so a subclass in a feature with
+`feature.useAuthorization()` was left open.
+
+### Auth settings after startup throw
+
+`useAuthentication()`, `useAuthorization()` and `useMiddlewares()` now throw
+when called after routes are built: in an `onReady` hook or after `run()`.
+Before, they were silently ignored, so a late
+`useAuthorization(..., { default: 'authenticated' })` left every route public.
+Call them before `run()`, or in an `onInit` hook.
+
 ## Added
 
 - **Multi-handler `useAuthentication()` and `@Authenticate()`:** pass an

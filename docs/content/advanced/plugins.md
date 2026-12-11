@@ -93,7 +93,11 @@ in alphabetical order:
    up parent directories (so hoisted monorepo dependencies work). Uninstalled
    entries — such as `devDependencies` in a production container — are skipped.
 2. If that package's `package.json` contains `"megh": { "plugin": "./dist/plugin.js" }`,
-   Megh requires that entry file.
+   Megh loads that entry file with `require()`. CommonJS entries and, on Node
+   22.12 or later, ESM entries work. An entry with top-level `await` can't load
+   while the app is being created: Megh throws a `SystemUseError` naming the
+   plugin. Import such a plugin yourself and pass it in
+   `createApplication({ plugins: [...] })`.
 3. The plugin object is read from `mod.default ?? mod.plugin ?? mod` and
    validated (`name` must be a non-empty string and `register` a function).
 
