@@ -467,7 +467,7 @@ const broadcast: Codemod = {
       if (!init || !Node.isObjectLiteralExpression(init)) continue;
       const type = stringValue(prop(init, "type")?.getInitializer());
       if (type === "kafka" || type === "rabbitmq") {
-        ctx.manual(p, `broadcast type '${type}' isn't supported: use @DistributedEvent with the rabbitmq or redis messaging transport.`);
+        ctx.manual(p, `broadcast type '${type}' isn't supported: use @DistributedEvent with the kafka, rabbitmq or redis messaging transport.`);
       }
     }
   },

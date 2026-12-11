@@ -35,10 +35,13 @@ export { RedisTransport } from "./transports/redis";
 export type { RedisTransportOptions } from "./transports/redis";
 export { RabbitMqTransport } from "./transports/rabbitmq";
 export type { RabbitMqTransportOptions } from "./transports/rabbitmq";
+export { KafkaTransport } from "./transports/kafka";
+export type { KafkaTransportOptions } from "./transports/kafka";
 export type {
   DeadLetter,
   DedupeOptions,
   DeliveryHandler,
+  KafkaConnectionOptions,
   MessageEnvelope,
   OutboxOptions,
   PublishOptions,

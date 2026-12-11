@@ -53,7 +53,9 @@ Redis, then `127.0.0.1:6379`.
 
 The `rabbitmq` transport sends jobs through the messaging bus, so configure
 messaging for RabbitMQ too (`MEGH_MESSAGING_TRANSPORT=rabbitmq` and
-`MEGH_MESSAGING_URL`, or `app.useMessaging()`).
+`MEGH_MESSAGING_URL`, or `app.useMessaging()`). Queues do not run on `kafka`;
+when `MEGH_MESSAGING_TRANSPORT=kafka`, set `MEGH_QUEUE_TRANSPORT` to `redis`
+or `rabbitmq`.
 
 ::: warning Production
 With `NODE_ENV=production`, a queue refuses to start on `memory` unless you
