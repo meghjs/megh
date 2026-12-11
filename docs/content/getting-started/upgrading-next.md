@@ -90,3 +90,15 @@ Call them before `run()`, or in an `onInit` hook.
 - **Skip authentication on public routes:** `@Public({ skipAuth: true })` and
   inline `.public({ skipAuth: true })` skip `useAuthentication()` in addition
   to authorization.
+- **Kafka messaging transport:** set `MEGH_MESSAGING_TRANSPORT=kafka` and
+  `MEGH_MESSAGING_URL=kafka-1:9092,kafka-2:9092` (or `kafkas://user:pass@...`
+  for TLS and SASL), then install `@confluentinc/kafka-javascript`. Events use
+  one topic per message type and one consumer group per listener group, with
+  dead letters in a compacted `megh.dlq` topic. Kafka carries events only:
+  queues refuse it, and it has no delayed delivery. See
+  [Kafka](/advanced/messaging#kafka).
+- **ESM and CommonJS apps:** `megh new --module esm` (or `commonjs`, the
+  default) scaffolds either kind, generators write `.js` extensions on relative
+  imports in ESM projects, and discovery, migrations and workers load ES modules
+  (including top-level `await`). `megh doctor` checks that `package.json` and
+  `tsconfig.json` agree. See [ESM or CommonJS?](/reference/faq#esm-or-commonjs).
