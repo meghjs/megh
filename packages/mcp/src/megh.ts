@@ -130,6 +130,7 @@ export function projectInfo(root: string) {
     root,
     name: pkg.name ?? null,
     version: pkg.version ?? null,
+    module: pkg.type === "module" ? "esm" : "commonjs",
     isMeghProject: "@meghjs/core" in deps,
     meghDependencies: megh,
     installedVersions: installed,

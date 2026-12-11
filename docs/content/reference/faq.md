@@ -69,16 +69,24 @@ import app from './app';
 
 ### ESM or CommonJS?
 
-`@meghjs/core` ships a single CommonJS build. ESM projects can import it, but
-the CLI (`serve`, `build`, `start`) and the scaffold assume a CommonJS app:
-no `"type": "module"` in `package.json`. With the scaffold's
-`"module": "nodenext"`, TypeScript then compiles to CommonJS. If you add
-`"type": "module"`, TypeScript switches to ES modules and stops at the
-compile step: relative imports without a `.js` extension fail with
-`TS2307: Cannot find module`. In older projects with `"module": "CommonJS"`,
-Node instead loads the compiled CommonJS files as ES modules and stops with
-`ReferenceError: exports is not defined in ES module scope`. Remove it, or
-compile and run the app yourself as real ESM.
+Megh supports both **CommonJS** and **ESM** (`"type": "module"`) apps. `megh new`
+asks which module system you want (CommonJS is the default; pass `--module esm`
+or `--module commonjs` / `--module cjs` to choose non-interactively).
+
+The scaffold's `tsconfig.json` sets `"module": "nodenext"` and
+`"moduleResolution": "nodenext"`, so TypeScript follows `package.json`:
+
+- **ESM (`"type": "module"`):** TypeScript and `megh serve` compile to ES
+  modules, and CLI generators include `.js` extensions on relative imports
+  (e.g. `import { HomeService } from '../services/home.service.js'`).
+- **CommonJS (no `"type"` field):** TypeScript and `megh serve` compile to
+  CommonJS, and generators write extensionless relative imports.
+
+`@meghjs/core` ships a single runtime build that exposes all named exports to
+both ESM and CommonJS without a dual-package hazard. If you switch an existing
+project to ESM, add `"type": "module"` to `package.json`, ensure `tsconfig.json`
+uses `"module": "nodenext"` (not `"CommonJS"`), and add `.js` extensions to
+relative imports. Run `npx megh doctor` to verify the setup.
 
 ### `megh build` fails after upgrading to TypeScript 6
 

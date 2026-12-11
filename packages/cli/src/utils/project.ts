@@ -1,5 +1,6 @@
 import fs from "fs";
 import { trackWrite } from "./changes";
+import { formatGeneratedTs } from "./module-format";
 import path from "path";
 import { CliError } from "../errors";
 
@@ -58,9 +59,11 @@ export function writeFileSafe(file: string, content: string, force = false): voi
   if (fs.existsSync(file) && !force) {
     throw new CliError(`${file} already exists. Use -f or --force to overwrite it.`);
   }
+  const root = findProjectRoot(path.dirname(path.resolve(file))) ?? undefined;
+  const output = formatGeneratedTs(file, content, root);
   trackWrite(file);
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, content, "utf8");
+  fs.writeFileSync(file, output, "utf8");
 }
 
 /** Copy every non-TypeScript file under `srcDir` to the same relative path under `outDir`. */

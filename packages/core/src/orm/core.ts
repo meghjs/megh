@@ -21,6 +21,7 @@ export {
   type Paginated,
 } from "../collection/pagination";
 export { loadPackageFromClient } from "../common/utils/common-utils";
+export { loadUserModule } from "../common/utils/module-loader";
 export { MeghConfig, type MeghConfigClass } from "../config/config";
 export { Environment } from "../config/environment-variables";
 export { definePlugin, type PluginContext } from "../plugins/plugin";

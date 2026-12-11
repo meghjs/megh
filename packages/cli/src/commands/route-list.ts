@@ -4,6 +4,7 @@ import path from "path";
 import { SwcCompiler } from "../compiler";
 import { CliError } from "../errors";
 import { meghDir, projectLayout } from "../utils/entry";
+import { loadModuleWorkerSnippet, projectModuleFormat } from "../utils/module-format";
 import { c } from "../utils/log";
 import { requireProjectRoot } from "../utils/project";
 
@@ -59,17 +60,19 @@ const MARKER = "__MEGH_ROUTES__";
 
 /**
  * Runs in a child process (so the app's import side effects cannot affect the
- * CLI). Requires each compiled controller and reads the metadata written by
- * `@Controller` (symbol "icontroller:options") and `@Get`/`@Post`/...
+ * CLI). Loads each compiled controller (CommonJS or ESM) and reads the metadata
+ * written by `@Controller` (symbol "icontroller:options") and `@Get`/`@Post`/...
  * ("route:method", "route:path").
  */
-const WORKER = `
+const buildWorker = (isEsm: boolean) => `
+${loadModuleWorkerSnippet(isEsm)}
+(async () => {
 const files = JSON.parse(process.argv[process.argv.length - 1]);
 const out = [];
 const errors = [];
 for (const [src, compiled] of files) {
   let mod;
-  try { mod = require(compiled); } catch (e) { errors.push(src + ": " + (e && e.message || e)); continue; }
+  try { mod = await __meghLoadModule(compiled); } catch (e) { errors.push(src + ": " + (e && e.message || e)); continue; }
   if (typeof Reflect.getOwnMetadataKeys !== "function") {
     errors.push("reflect-metadata is not loaded; is @meghjs/core installed?");
     break;
@@ -81,8 +84,6 @@ for (const [src, compiled] of files) {
     if (!key) continue;
     const meta = Reflect.getOwnMetadata(key, value) || {};
     const proto = value.prototype;
-    const byName = (target, desc) => (Reflect.getMetadataKeys(target) || []).find(
-      (k) => typeof k === "symbol" && k.description === desc);
     const authOf = (target, name) => {
       const keys = name === undefined ? Reflect.getMetadataKeys(target) : Reflect.getMetadataKeys(target, name);
       const find = (desc) => (keys || []).find((k) => typeof k === "symbol" && k.description === desc);
@@ -118,13 +119,15 @@ for (const [src, compiled] of files) {
 }
 console.log(${JSON.stringify(MARKER)} + JSON.stringify({ routes: out, errors }));
 process.exit(0);
+})().catch((e) => { console.error(e && e.stack || e); process.exit(1); });
 `;
 
 export function runtimeRoutes(root: string): Route[] {
   const layout = projectLayout(root);
+  const format = projectModuleFormat(root);
   const cacheDir = path.join(meghDir(root), "route-list");
   fs.rmSync(cacheDir, { recursive: true, force: true });
-  const compiler = new SwcCompiler(layout.srcDir, cacheDir, layout.compilerOptions);
+  const compiler = new SwcCompiler(layout.srcDir, cacheDir, layout.compilerOptions, format);
   const failures = compiler.compileAll();
   if (failures.size) {
     const list = [...failures].map(([f, e]) => `${path.relative(root, f)}: ${e.split("\n")[0]}`).join("\n  ");
@@ -133,7 +136,7 @@ export function runtimeRoutes(root: string): Route[] {
   const files = controllerFiles(layout.srcDir).map((f) => [path.relative(root, f), compiler.outFileFor(f)]);
   if (!files.length) return [];
 
-  const result = spawnSync(process.execPath, ["-e", WORKER, JSON.stringify(files)], {
+  const result = spawnSync(process.execPath, ["-e", buildWorker(format === "esm"), JSON.stringify(files)], {
     cwd: root,
     encoding: "utf8",
     env: { ...process.env, NODE_ENV: process.env.NODE_ENV ?? "development" },

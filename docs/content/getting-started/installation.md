@@ -29,9 +29,9 @@ yarn dlx @meghjs/cli new myapi
 ```
 :::
 
-The CLI asks which package manager to use and which features to include —
-OpenAPI docs, CORS and MeghORM — then scaffolds the project and
-installs its dependencies.
+The CLI asks which package manager and module system (ESM or CommonJS) to use
+and which features to include — OpenAPI docs, CORS and MeghORM — then scaffolds
+the project and installs its dependencies.
 
 ```sh
 cd myapi
@@ -182,6 +182,9 @@ latest release until you choose `@next`.
 
 ## Module format
 
-`@meghjs/core` ships a single CommonJS build. ESM projects can still
-`import { ... } from '@meghjs/core'`. Only the package root is exported:
-deep imports such as `@meghjs/core/dist/...` are not supported.
+Megh apps support both **ESM** (`"type": "module"`) and **CommonJS**. Pick your
+preferred format when running `megh new` (or pass `--module esm` / `--module commonjs`).
+`@meghjs/core` ships a single runtime build whose named exports work in both
+ESM (`import { ... } from '@meghjs/core'`) and CommonJS projects. Only the
+documented entry points are exported: deep imports such as
+`@meghjs/core/dist/...` are not supported.

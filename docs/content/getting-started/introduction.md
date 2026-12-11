@@ -102,8 +102,9 @@ validated against `CreateUserDto` before the handler runs, and with
   handler allows them, fields a DTO doesn't declare are rejected with a 400,
   5xx details are hidden in production, and uploads get random names inside
   a fixed folder.
-- **CommonJS.** `@meghjs/core` ships one CommonJS build, which ESM projects
-  can still import. See [Installation](/getting-started/installation).
+- **ESM and CommonJS.** Choose ESM (`"type": "module"`) or CommonJS when
+  creating an app with `megh new`; `@meghjs/core` and the CLI work with both.
+  See [Installation](/getting-started/installation).
 
 ## How it compares
 
