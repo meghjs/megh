@@ -76,7 +76,17 @@ const { queueInstances, workerInstances, FakeQueue, FakeWorker } = vi.hoisted(
   },
 );
 
-vi.mock("bullmq", () => ({ Queue: FakeQueue, Worker: FakeWorker }));
+vi.mock("../common/utils/optional-peer", async (importActual) => {
+  const actual =
+    await importActual<typeof import("../common/utils/optional-peer")>();
+  return {
+    ...actual,
+    requireOptional: (pkg: string, options?: any) =>
+      pkg === "bullmq"
+        ? { Queue: FakeQueue, Worker: FakeWorker }
+        : actual.requireOptional(pkg, options),
+  };
+});
 
 import { MeghQueue, JobHandler, Queue } from "./queue";
 import { setQueueTransport } from "./backends";

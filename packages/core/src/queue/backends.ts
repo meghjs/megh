@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { randomUUID } from "node:crypto";
-import { Queue as BullQueue, Worker as BullWorker } from "bullmq";
+import type { Queue as BullQueue, Worker as BullWorker } from "bullmq";
+import { requireOptional } from "../common/utils/optional-peer";
 import { internalLogger } from "../observability/internal-logger";
 import { Messaging } from "../messaging/bus";
 import {
@@ -183,6 +184,8 @@ class MemoryBackend<T> implements QueueBackend<T> {
 
 // ─── Redis (BullMQ) ─────────────────────────────────────────────────────────
 
+const loadBullMq = () => requireOptional<typeof import("bullmq")>("bullmq");
+
 /**
  * Redis jobs run on BullMQ, through node-redis clients. BullMQ is an
  * implementation detail: none of its types reach Megh's public API.
@@ -200,7 +203,8 @@ class BullMqBackend<T> implements QueueBackend<T> {
     // BullMQ's own default ("bull"), so jobs queued before upgrading are
     // still found; a custom prefix namespaces them under it.
     this.prefix = redis.prefix ? `${redis.prefix}:bull` : "bull";
-    this.queue = new BullQueue(name, {
+    // Loaded on first use: bullmq is an optional peer.
+    this.queue = new (loadBullMq().Queue)(name, {
       connection: this.client(),
       prefix: this.prefix,
     } as any);
@@ -240,7 +244,7 @@ class BullMqBackend<T> implements QueueBackend<T> {
               : Reflect.get(target, key, receiver),
         }),
       );
-    this.worker = new BullWorker(
+    this.worker = new (loadBullMq().Worker)(
       this.name,
       wrapped as any,
       {

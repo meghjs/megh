@@ -1,4 +1,4 @@
-import { createClient } from "@redis/client";
+import { requireOptional } from "../common/utils/optional-peer";
 import type { RedisConnectionOptions } from "./types";
 
 /**
@@ -11,6 +11,9 @@ export type NodeRedisClient = any;
 export function createRedisClient(
   options: RedisConnectionOptions = {},
 ): NodeRedisClient {
+  // Loaded on first use: @redis/client is an optional peer.
+  const { createClient } =
+    requireOptional<typeof import("@redis/client")>("@redis/client");
   const tls = options.tls ?? options.url?.startsWith("rediss://") ?? false;
   return createClient({
     url: options.url,

@@ -811,6 +811,7 @@ function queueHints(projectRoot: string, className: string, file: string, featur
     log.info(
       "  Queues run in memory until you pick a transport: set MEGH_QUEUE_TRANSPORT=redis (or rabbitmq) and MEGH_MESSAGING_URL in .env for production.",
     );
+    log.info("  Install its driver: npm install bullmq @redis/client (redis) or npm install amqplib (rabbitmq).");
   }
 }
 
