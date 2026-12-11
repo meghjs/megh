@@ -3,17 +3,22 @@
  *
  * The ORM is written as a plugin so it can move to its own package,
  * `@meghjs/orm`. Files in `orm/` import core only through this module (a lint
- * rule enforces it), so the move is: point these exports at "@meghjs/core"
- * and change the `declare module` path below.
+ * rule enforces it). The exports are grouped by the entry point each symbol
+ * is reachable from, so the move is: point the first group at
+ * "@meghjs/core" (`Container` is public there as `MeghContainer`), the
+ * second at "@meghjs/core/internal", and change the module augmentation
+ * below to augment "@meghjs/core". Imports stay relative while the ORM
+ * lives in core, because importing core's own index from here would be a
+ * load cycle.
  */
 import type { DatabaseOptions } from "./config";
 import type { MeghConfigClass } from "../config/config";
 import type { Kysely } from "kysely";
 
-export { Container, Token } from "../di";
+// ─── From "@meghjs/core" ────────────────────────────────────────────────────
+export { Container, Token } from "../di"; // Container = MeghContainer
 export type { ContainerApi } from "../di";
 export { BadRequestException, NotFoundException } from "../common/exceptions";
-export { SystemUseError } from "../common/exceptions/system-exception";
 export {
   normalizePageRequest,
   paginated,
@@ -21,11 +26,26 @@ export {
   type Paginated,
 } from "../collection/pagination";
 export { loadPackageFromClient } from "../common/utils/common-utils";
-export { loadUserModule } from "../common/utils/module-loader";
 export { MeghConfig, type MeghConfigClass } from "../config/config";
 export { Environment } from "../config/environment-variables";
 export { definePlugin, type PluginContext } from "../plugins/plugin";
 export { instrumentKysely } from "../observability/traces";
+export { registerSchemaProvider } from "../openapi/responses";
+export type { SchemaClass, SchemaObject } from "../openapi/openapi";
+export {
+  setMessagingStore,
+  OUTBOX_TABLE,
+  LOCKS_TABLE,
+  DEDUPE_TABLE,
+} from "../messaging/store";
+export type {
+  MessagingStore,
+  MessagingTable,
+  OutboxRecord,
+} from "../messaging/store";
+
+// ─── From "@meghjs/core/internal" (outside semver) ──────────────────────────
+export { SystemUseError, loadUserModule } from "../internal";
 
 declare module "../core/application" {
   interface MeghApplication {
@@ -52,16 +72,3 @@ declare module "../core/application" {
     useDatabase(db: Kysely<any>): this;
   }
 }
-export { registerSchemaProvider } from "../openapi/responses";
-export type { SchemaClass, SchemaObject } from "../openapi/openapi";
-export {
-  setMessagingStore,
-  OUTBOX_TABLE,
-  LOCKS_TABLE,
-  DEDUPE_TABLE,
-} from "../messaging/store";
-export type {
-  MessagingStore,
-  MessagingTable,
-  OutboxRecord,
-} from "../messaging/store";

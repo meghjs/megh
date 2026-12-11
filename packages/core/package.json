@@ -21,6 +21,11 @@
       "require": "./dist/vite/plugin.js",
       "default": "./dist/vite/plugin.js"
     },
+    "./internal": {
+      "types": "./dist/internal.d.ts",
+      "require": "./dist/internal.js",
+      "default": "./dist/internal.js"
+    },
     "./package.json": "./package.json"
   },
   "sideEffects": true,
