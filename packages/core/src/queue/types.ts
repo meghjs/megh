@@ -1,5 +1,11 @@
 import type { RedisConnectionOptions, TransportName } from "../messaging/types";
 
+/**
+ * Transports a queue can run on. Kafka carries events only: it has no
+ * per-message acknowledgement or delays, which jobs need.
+ */
+export type QueueTransportName = Exclude<TransportName, "kafka">;
+
 /** Options for one job. Megh's own type: the engine behind it can change. */
 export interface JobOptions {
   /** Run after this many ms. */
@@ -42,7 +48,7 @@ export interface QueueTransportOptions {
    * Defaults to `setQueueTransport()`, then `MEGH_QUEUE_TRANSPORT`, then
    * `MEGH_MESSAGING_TRANSPORT`, then `"memory"`.
    */
-  transport?: TransportName;
+  transport?: QueueTransportName;
   /**
    * Memory transport only: run each job inside `add()`, ignoring `delay`.
    * For tests.
@@ -62,7 +68,7 @@ export type JobProcessor<T = any> = (job: Job<T>) => Promise<any>;
  * talk to this, so swapping BullMQ (or adding a backend) changes no public API.
  */
 export interface QueueBackend<T = any> {
-  readonly transport: TransportName;
+  readonly transport: QueueTransportName;
   add(name: string, data: T, options?: JobOptions): Promise<Job<T>>;
   startWorker(processor: JobProcessor<T>, concurrency?: number): void;
   hasWorker(): boolean;

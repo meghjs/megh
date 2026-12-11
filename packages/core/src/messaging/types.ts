@@ -2,12 +2,12 @@
  * Megh Messaging: shared types.
  *
  * One transport layer carries both events (`dispatch` / `@Listener`) and, on
- * RabbitMQ, jobs (`MeghQueue`). Adapters only move envelopes; retries, dead
+ * RabbitMQ, jobs (`MeghQueue`). Kafka carries events only. Adapters only move envelopes; retries, dead
  * letters, dedupe and tracing live in the `MessageBus`.
  */
 
 /** Built-in transports. */
-export type TransportName = "memory" | "redis" | "rabbitmq";
+export type TransportName = "memory" | "redis" | "rabbitmq" | "kafka";
 
 /**
  * The CloudEvents 1.0 envelope every message travels in. Non-Megh services
@@ -165,6 +165,38 @@ export interface RabbitMqConnectionOptions {
   prefetch?: number;
   /** Heartbeat in seconds. Default 30. */
   heartbeat?: number;
+}
+
+/** Connection settings for Kafka, owned by Megh so the client can change. */
+export interface KafkaConnectionOptions {
+  /** Seed brokers, e.g. `["kafka-1:9092", "kafka-2:9092"]`. */
+  brokers: string[];
+  /** Client ID the brokers see. Default `"megh"`. */
+  clientId?: string;
+  /**
+   * Use TLS. Implied by a `kafkas://` URL. Certificates (a private CA, client
+   * certs) go in `rdkafka`, e.g. `{ "ssl.ca.pem": process.env.KAFKA_CA }`.
+   */
+  ssl?: boolean;
+  /** SASL credentials. A `kafka://user:pass@...` URL sets PLAIN. */
+  sasl?: {
+    mechanism: "plain" | "scram-sha-256" | "scram-sha-512";
+    username: string;
+    password: string;
+  };
+  /** Prefix for every topic and consumer group Megh uses. Default `"megh"`. */
+  topicPrefix?: string;
+  /** Partitions for topics Megh creates. Default: the broker's `num.partitions`. */
+  numPartitions?: number;
+  /** Replication factor for topics Megh creates. Default: the broker's. */
+  replicationFactor?: number;
+  /** How long to wait for a broker, in ms. Default 3000. */
+  connectionTimeout?: number;
+  /**
+   * Raw librdkafka properties, passed to the client as they are, e.g.
+   * `{ "ssl.ca.pem": "...", "socket.keepalive.enable": true }`.
+   */
+  rdkafka?: Record<string, string | number | boolean>;
 }
 
 export interface RetryPolicy {

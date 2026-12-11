@@ -461,9 +461,18 @@ describe("MeghQueue", () => {
       expect(new PlainQueue("emails").transport).toBe("redis");
     });
 
-    it("rejects an unknown transport", () => {
+    it("rejects an unknown transport and explains that queues do not run on Kafka", () => {
+      expect(() => setQueueTransport("nats" as any)).toThrow(
+        /Unknown queue transport "nats"/,
+      );
       expect(() => setQueueTransport("kafka" as any)).toThrow(
-        /Unknown queue transport "kafka"/,
+        /Queues don't run on Kafka/,
+      );
+      setQueueTransport(undefined);
+      vi.stubEnv("MEGH_QUEUE_TRANSPORT", "");
+      vi.stubEnv("MEGH_MESSAGING_TRANSPORT", "kafka");
+      expect(() => new PlainQueue("emails")).toThrow(
+        /Queues don't run on Kafka/,
       );
     });
   });
