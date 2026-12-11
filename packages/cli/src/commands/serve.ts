@@ -4,6 +4,7 @@ import path from "path";
 import { SwcCompiler, isTestFile, isTsSource } from "../compiler";
 import { CliError } from "../errors";
 import { devBuildDir, entryCandidates, projectLayout, resolveEntry } from "../utils/entry";
+import { projectModuleFormat } from "../utils/module-format";
 import { c, tagged } from "../utils/log";
 import { findTsc, findVite, findViteConfig, killTree, treeSpawnOptions } from "../utils/process";
 import { copyAssets, isAsset, readPackageJson, requireProjectRoot } from "../utils/project";
@@ -50,7 +51,7 @@ export async function serve(opts: ServeOptions = {}): Promise<void> {
   // untouched, and a build while the server runs doesn't delete what it runs.
   const buildDir = devBuildDir(root);
   fs.rmSync(buildDir, { recursive: true, force: true });
-  const compiler = new SwcCompiler(layout.srcDir, buildDir, layout.compilerOptions);
+  const compiler = new SwcCompiler(layout.srcDir, buildDir, layout.compilerOptions, projectModuleFormat(root));
   const candidates = entryCandidates(layout, pkg, opts.entry, buildDir);
   const debounceMs = opts.debounce ?? 200;
   const failures = new Map<string, string>();

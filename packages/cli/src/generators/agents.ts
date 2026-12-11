@@ -9,6 +9,8 @@ import { FRAMEWORKS, detectFramework, type InertiaFramework } from "./inertia";
 export type AgentsProfile = {
   name: string;
   pm: "npm" | "yarn" | "pnpm";
+  /** ESM project (`"type": "module"` in package.json). */
+  esm?: boolean;
   /** Minimal app: one functional route, no controllers or tests. */
   minimal: boolean;
   /** Server-rendered views in views/. */
@@ -128,6 +130,12 @@ export function renderAgentsMd(p: AgentsProfile): string {
     "- **Keep `experimentalDecorators` and `emitDecoratorMetadata` on** in `tsconfig.json`, and `reflect-metadata` installed. " +
       "`npx megh doctor` checks both.",
   );
+  if (p.esm) {
+    line(
+      "- **ESM project (`\"type\": \"module\"`):** include `.js` extensions on relative imports " +
+        "(e.g. `import { HomeService } from '../services/home.service.js'`).",
+    );
+  }
   line("- **Read settings through `@AppConfig` classes** and add new keys to `.env` (never commit secrets).");
   if (p.ai) {
     line(
@@ -160,6 +168,7 @@ export function detectProfile(root: string): AgentsProfile {
   return {
     name: pkg.name || path.basename(root),
     pm: exists("pnpm-lock.yaml") ? "pnpm" : exists("yarn.lock") ? "yarn" : "npm",
+    esm: pkg.type === "module",
     minimal: !pkg.scripts?.test,
     mvc: exists("views") && !detectFramework(root),
     inertia: detectFramework(root),

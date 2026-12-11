@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import type { Options } from "@swc/core";
+import type { ModuleFormat } from "./utils/module-format";
 
 export type CompileResult = { ok: true } | { ok: false; error: string };
 
@@ -13,9 +14,10 @@ export function isTsSource(file: string): boolean {
 }
 
 /**
- * Fast per-file TypeScript -> CommonJS transpiler (SWC). It does not type-check;
- * `serve` runs `tsc --noEmit` alongside it for that. tsconfig `paths` are
- * rewritten to relative imports at compile time, so no runtime hook is needed.
+ * Fast per-file TypeScript -> JavaScript transpiler (SWC) supporting both
+ * CommonJS and ES modules. It does not type-check; `serve` runs `tsc --noEmit`
+ * alongside it for that. tsconfig `paths` are rewritten to relative imports at
+ * compile time, so no runtime hook is needed.
  */
 export class SwcCompiler {
   private readonly options: Options;
@@ -24,6 +26,7 @@ export class SwcCompiler {
     readonly srcDir: string,
     readonly outDir: string,
     compilerOptions: Record<string, any> = {},
+    readonly moduleFormat: ModuleFormat = "commonjs",
   ) {
     const baseUrl: string | undefined = compilerOptions.baseUrl ?? compilerOptions.pathsBasePath;
     const paths = compilerOptions.paths as Record<string, string[]> | undefined;
@@ -31,7 +34,10 @@ export class SwcCompiler {
       swcrc: false,
       configFile: false,
       sourceMaps: "inline",
-      module: { type: "commonjs" },
+      module:
+        moduleFormat === "esm"
+          ? { type: "es6", ...(paths && baseUrl ? { resolveFully: true } : {}) }
+          : { type: "commonjs" },
       jsc: {
         parser: { syntax: "typescript", decorators: true },
         target: "es2022",

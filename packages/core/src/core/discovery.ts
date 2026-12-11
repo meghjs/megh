@@ -4,7 +4,7 @@
  */
 import fs from "fs";
 import path from "path";
-import { pathToFileURL } from "url";
+import { loadUserModule } from "../common/utils/module-loader";
 import { isTypeScriptRuntime } from "../common/utils/path-utils";
 import { internalLogger } from "../observability/internal-logger";
 
@@ -71,9 +71,5 @@ export async function scanModules(
 }
 
 async function importFile(file: string): Promise<Record<string, unknown>> {
-  // The CommonJS build compiles import() to require(), so require hooks
-  // (ts-node, tsx) apply. Native ESM needs a file:// URL for .mjs on Windows.
-  return /\.m[jt]s$/.test(file)
-    ? import(pathToFileURL(file).href)
-    : import(file);
+  return loadUserModule(file);
 }

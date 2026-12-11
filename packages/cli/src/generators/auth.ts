@@ -5,6 +5,7 @@ import { CliError } from "../errors";
 import { databasePaths } from "../commands/migrate";
 import { log } from "../utils/log";
 import { installedVersion, requireProjectRoot, writeFileSafe } from "../utils/project";
+import { formatGeneratedTs, isEsmProject, withJsExtensions } from "../utils/module-format";
 import { generatedFiles, makeModel, migrationTimestamp, syncModel } from "./make";
 import { readMigrationSchema } from "./migration-schema";
 import { firstFreeTimestamp, scaffold, type Target } from "./scaffold";
@@ -194,7 +195,9 @@ function patchModel(projectRoot: string, file: string, patch: ModelPatch): boole
       source = `import { ${patch.core.join(", ")} } from "@meghjs/core";\n` + source;
     }
   }
-  for (const line of patch.imports ?? []) {
+  const esm = isEsmProject(projectRoot);
+  for (const rawLine of patch.imports ?? []) {
+    const line = esm ? withJsExtensions(rawLine) : rawLine;
     if (source.includes(line)) continue;
     const at = source.match(coreImport);
     source = at ? source.replace(at[0], `${at[0]}\n${line}`) : `${line}\n${source}`;
@@ -257,25 +260,26 @@ function patchModels(projectRoot: string, plan: AuthPlan) {
 /** Register the handlers (and controller) in src/app.ts. */
 function patchApp(projectRoot: string, plan: AuthPlan) {
   const file = path.join(projectRoot, "src", "app.ts");
+  const ext = isEsmProject(projectRoot) ? ".js" : "";
   const register: { name: string; from: string; line: string; has: RegExp }[] = [];
   if (plan.strategy) {
     register.push({
       name: "AppAuthentication",
-      from: "./auth/authentication",
+      from: `./auth/authentication${ext}`,
       line: "app.useAuthentication(AppAuthentication);",
       has: /\.useAuthentication\s*\(/,
     });
   }
   register.push({
     name: "AppAuthorization",
-    from: "./auth/authorization",
+    from: `./auth/authorization${ext}`,
     line: "app.useAuthorization(AppAuthorization);",
     has: /\.useAuthorization\s*\(/,
   });
   const manual = () => {
     const steps = [
       ...register.map((r) => `import { ${r.name} } from "${r.from}";  ${r.line}`),
-      ...(plan.strategy ? [`import { AuthController } from "./controllers/auth.controller";  app.useControllers([..., AuthController])`] : []),
+      ...(plan.strategy ? [`import { AuthController } from "./controllers/auth.controller${ext}";  app.useControllers([..., AuthController])`] : []),
     ];
     log.info(`  Register them in your app:\n${steps.map((s) => `    ${s}`).join("\n")}`);
   };
@@ -292,7 +296,7 @@ function patchApp(projectRoot: string, plan: AuthPlan) {
   const imports = add.map((r) => `import { ${r.name} } from ${quote}${r.from}${quote};`);
   const controllers = /\.useControllers\s*\(\s*\[([^\]]*)\]/;
   const addController = !!plan.strategy && !/\bAuthController\b/.test(source);
-  if (addController) imports.push(`import { AuthController } from ${quote}./controllers/auth.controller${quote};`);
+  if (addController) imports.push(`import { AuthController } from ${quote}./controllers/auth.controller${ext}${quote};`);
   if (!imports.length) return;
 
   const last = [...source.matchAll(/^import .*;[ \t]*$/gm)].pop();
@@ -424,7 +428,8 @@ async function generate(projectRoot: string, choice: AuthChoice, opts: AuthOptio
     ...addColumns.map((f) => f.name),
   ]);
   const expected: AuthPlan = { ...choice, userColumns: expectedColumns };
-  const same = (rel: string) => fs.existsSync(at(rel)) && fs.readFileSync(at(rel), "utf8") === files[rel](expected);
+  const renderFor = (rel: string, p: AuthPlan) => formatGeneratedTs(at(rel), files[rel](p), projectRoot);
+  const same = (rel: string) => fs.existsSync(at(rel)) && fs.readFileSync(at(rel), "utf8") === renderFor(rel, expected);
   if (!opts.force) {
     const taken = Object.keys(files).filter((f) => fs.existsSync(at(f)) && !same(f));
     if (taken.length) {
@@ -466,8 +471,8 @@ async function generate(projectRoot: string, choice: AuthChoice, opts: AuthOptio
   const plan: AuthPlan = { ...choice, userColumns: new Set(usersTable?.columns.map((c) => c.name) ?? []) };
   patchModels(projectRoot, plan);
 
-  for (const [rel, render] of Object.entries(files)) {
-    const content = render(plan);
+  for (const [rel] of Object.entries(files)) {
+    const content = renderFor(rel, plan);
     if (fs.existsSync(at(rel)) && fs.readFileSync(at(rel), "utf8") === content) {
       log.info(`  Up to date: ${rel}`);
       continue;

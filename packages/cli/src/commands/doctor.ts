@@ -1,6 +1,7 @@
 import path from "path";
 import { c, icon } from "../utils/log";
 import { findProjectRoot, installedVersion } from "../utils/project";
+import { moduleConfigMismatch, projectModuleFormat } from "../utils/module-format";
 import { cachedDistTags, newerVersion, UpdateCheckOptions } from "../utils/registry";
 import { cliVersion } from "../utils/stubs";
 import { findTsConfig, readTsConfig } from "../utils/tsconfig";
@@ -77,6 +78,17 @@ export function runChecks(cwd: string, nodeVersion = process.versions.node): Che
           detail: opts[flag] === true ? "enabled" : `set "${flag}": true in compilerOptions`,
         });
       }
+    }
+    const mismatch = moduleConfigMismatch(root, opts ?? undefined);
+    if (mismatch) {
+      checks.push({ name: "Module system", status: mismatch.status, detail: mismatch.detail });
+    } else {
+      const format = projectModuleFormat(root);
+      checks.push({
+        name: "Module system",
+        status: "ok",
+        detail: format === "esm" ? 'ESM ("type": "module")' : "CommonJS",
+      });
     }
   }
   return checks;
