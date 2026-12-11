@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.10.0-next.1](https://github.com/meghjs/megh/compare/v0.10.0-next.0...v0.10.0-next.1) (2026-12-11)
+
+### Bug Fixes
+
+* load ESM user modules once and explain ESM setup problems ([bb24be6](https://github.com/meghjs/megh/commit/bb24be6f37c4278880ce4f57b9de8230f0654726))
+
+### Features
+
+* add ESM and CommonJS support with module choice in megh new ([99dc51a](https://github.com/meghjs/megh/commit/99dc51a70bd2c4a2b906deeab3325ad1de54f6f7))
+* add Kafka messaging transport ([2517d2b](https://github.com/meghjs/megh/commit/2517d2b57379944c752a2b79eb1ab53d477af34e))
+
+
+
 # [0.10.0-next.0](https://github.com/meghjs/megh/compare/v0.9.0...v0.10.0-next.0) (2026-12-11)
 
 ### Features

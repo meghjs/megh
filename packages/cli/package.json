@@ -1,6 +1,6 @@
 {
   "name": "@meghjs/cli",
-  "version": "0.10.0-next.0",
+  "version": "0.10.0-next.1",
   "description": "CLI for scaffolding and running Megh applications",
   "author": "Tareq Hossain",
   "license": "MIT",
@@ -58,7 +58,7 @@
     "vitest": "^4.1.12"
   },
   "peerDependencies": {
-    "@meghjs/core": "^0.10.0-next.0"
+    "@meghjs/core": "^0.10.0-next.1"
   },
   "peerDependenciesMeta": {
     "@meghjs/core": {
