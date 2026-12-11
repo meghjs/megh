@@ -69,7 +69,7 @@ Megh is a TypeScript-first web framework built on top of [Fastify](https://fasti
 - 🗄️ **Database** — TypeORM and Knex integrations with one pagination shape
 - ⚙️ **Config** — typed, environment-aware config classes
 - 📣 **Events** — typed events with queued delivery and Socket.IO broadcast
-- 📬 **Messaging, queues & workers** — events and background jobs on memory, Redis or RabbitMQ, built in: retries, dead letters, an outbox, and fakes for tests
+- 📬 **Messaging, queues & workers** — events on memory, Redis, RabbitMQ or Kafka, and background jobs on memory, Redis or RabbitMQ: retries, dead letters, an outbox, and fakes for tests
 - ✉️ **Mail** — mailable classes over SMTP, SendGrid, Mailgun, Postmark or Resend, sent now or queued, with a test fake
 - ⏰ **Task scheduling** — cron, interval and timeout jobs
 - 🗃️ **Caching** — in-memory or Redis, with TTL and tag-based invalidation
@@ -804,8 +804,8 @@ await dispatcher.dispatch(new UserCreated({ userId: 1 }), {
 - Queued jobs that keep failing are kept in
   `EventQueue.getInstance().getFailedJobs()`.
 - Mark an event `@DistributedEvent()` to publish it to every replica and
-  service over Redis or RabbitMQ, and handle it in `@Listener` classes. See
-  [Messaging](https://meghjs.github.io/advanced/messaging).
+  service over Redis, RabbitMQ or Kafka, and handle it in `@Listener` classes.
+  See [Messaging](https://meghjs.github.io/advanced/messaging).
 
 ---
 

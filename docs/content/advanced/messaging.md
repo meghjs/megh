@@ -1,6 +1,6 @@
 ---
 title: Messaging
-description: Events between processes and replicas over Redis Streams or RabbitMQ, with retries, dead letters, dedupe and a transactional outbox.
+description: Events between processes and replicas over Redis Streams, RabbitMQ or Kafka, with retries, dead letters, dedupe and a transactional outbox.
 ---
 
 # Messaging
@@ -19,12 +19,18 @@ letters, dedupe and the outbox work the same on every transport.
 | `memory` | This process | Development and tests. The default. |
 | `redis` | Redis Streams | Production, when you already run Redis |
 | `rabbitmq` | A RabbitMQ broker | Production, when you run RabbitMQ |
+| `kafka` | An Apache Kafka cluster | Production, when you stream events on Kafka |
 
 The Redis client (`@redis/client`) and the RabbitMQ client (`amqplib`) ship
-with `@meghjs/core`. There is nothing to install.
+with `@meghjs/core`. For `kafka`, install Confluent's client (a native
+`librdkafka` wrapper with prebuilt binaries for Linux, macOS and Windows):
+
+```sh
+npm install @confluentinc/kafka-javascript
+```
 
 The `memory` transport never leaves the process, and loses messages on
-restart. Use it to run the app without a broker. Kafka is not supported.
+restart. Use it to run the app without a broker.
 
 ## Configuration
 
@@ -57,18 +63,19 @@ Megh uses `memory`.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `MEGH_MESSAGING_TRANSPORT` | `memory` | `memory`, `redis` or `rabbitmq` |
-| `MEGH_MESSAGING_URL` | | Broker URL. Required for `rabbitmq` |
+| `MEGH_MESSAGING_TRANSPORT` | `memory` | `memory`, `redis`, `rabbitmq` or `kafka` |
+| `MEGH_MESSAGING_URL` | | Broker URL (or, for `kafka`, `host1:9092,host2:9092`, `kafka://` or `kafkas://`). Required for `rabbitmq` and `kafka` |
 | `MEGH_MESSAGING_SOURCE` | `megh://<package name>` | The CloudEvents `source` of messages this app publishes |
 
 All options:
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `transport` | env, then `'memory'` | `'memory'`, `'redis'`, `'rabbitmq'`, or your own `Transport` object |
-| `url` | `MEGH_MESSAGING_URL` | Broker URL |
+| `transport` | env, then `'memory'` | `'memory'`, `'redis'`, `'rabbitmq'`, `'kafka'`, or your own `Transport` object |
+| `url` | `MEGH_MESSAGING_URL` | Broker URL (or Kafka broker list) |
 | `redis` | | Redis connection and stream options, see [Redis](#redis) |
 | `rabbitmq` | | RabbitMQ options, see [RabbitMQ](#rabbitmq) |
+| `kafka` | | Kafka connection and topic options, see [Kafka](#kafka) |
 | `memory` | | `{ sync: true }` delivers inside `publish()`. For tests |
 | `source` | `MEGH_MESSAGING_SOURCE` | CloudEvents `source` |
 | `retry` | `{ retries: 3, backoff: 1000, maxBackoff: 60000 }` | Default retry policy for every listener |
@@ -189,7 +196,9 @@ A broadcast group lives as long as its replica:
 - It is removed when the replica stops: on Redis when the app closes, and
   groups left by a replica that crashed are removed by the next replica to
   start, once they have been idle for 10 minutes; on RabbitMQ the broker
-  deletes the queue with the connection.
+  deletes the queue with the connection; on Kafka Megh deletes the consumer
+  group on shutdown, and crashed groups expire after the broker's
+  `offsets.retention.minutes`.
 - `retry` and `dedupe` apply. An event that still fails is logged and
   dropped, not dead-lettered: its group is gone with the replica, so there is
   nothing to retry it into.
@@ -216,8 +225,8 @@ always run in the process that dispatches, distributed event or not.
 await dispatcher.dispatch(new OrderPlaced({ orderId: 7, total: 42 }), { delay: '10m' });
 ```
 
-All three transports support delays. See the [limitations](#limitations) for
-Redis Cluster.
+`memory`, `redis` and `rabbitmq` support delays. `kafka` does not. See the
+[limitations](#limitations) for Redis Cluster.
 
 ## Raw messages
 
@@ -266,7 +275,7 @@ envelope, so services not written with Megh can produce and consume it:
 - `traceparent` is set when the app uses OpenTelemetry, and `meghrequestid`
   when the event was dispatched during a request.
 - A distributed event's `data` is `{ name, timestamp, payload }`.
-- The redis and rabbitmq transports refuse a message larger than
+- The redis, rabbitmq and kafka transports refuse a message larger than
   `maxPayloadBytes` (256 KiB). Store large data elsewhere and send a
   reference.
 
@@ -416,12 +425,13 @@ export default defineMigration({
 
 ## Security
 
-- **TLS in production.** With `NODE_ENV=production`, a `redis://` or
-  `amqp://` URL to a host other than `localhost`, `127.0.0.1` or `::1` is
-  refused at startup, whether it comes from `url`, `redis.url`,
-  `rabbitmq.url`, a `redis.host` without `tls: true`, or the queue's
-  `MEGH_REDIS_URL`. Use `rediss://` or `amqps://`. On a private network you
-  trust, set `allowInsecure: true` or `MEGH_ALLOW_INSECURE_BROKER=true`.
+- **TLS in production.** With `NODE_ENV=production`, a `redis://`, `amqp://`
+  or plain-text Kafka broker to a host other than `localhost`, `127.0.0.1` or
+  `::1` is refused at startup, whether it comes from `url`, `redis.url`,
+  `rabbitmq.url`, `kafka.brokers`, a `redis.host` without `tls: true`, or the
+  queue's `MEGH_REDIS_URL`. Use `rediss://`, `amqps://` or `kafkas://` (or
+  `kafka.ssl: true`). On a private network you trust, set
+  `allowInsecure: true` or `MEGH_ALLOW_INSECURE_BROKER=true`.
 - **No memory transport for distributed listeners in production.** A
   `@Listener` for a distributed event fails at startup when the transport is
   `memory`, since other replicas would never see the events.
@@ -494,20 +504,68 @@ app.useMessaging({
 
 Megh reconnects after a dropped connection and restores its listeners.
 
+## Kafka
+
+Install `@confluentinc/kafka-javascript`. Each message type is a topic,
+`megh.<type>` (characters outside `A-Z`, `a-z`, `0-9`, `.`, `_` and `-` become
+`_`), and each group is a Kafka consumer group, `megh.<group>`. Dead letters
+live in the single-partition compacted topic `megh.dlq`, keyed by dead-letter
+ID; retrying or discarding writes a tombstone.
+
+`MEGH_MESSAGING_URL` accepts a comma-separated broker list
+(`kafka-1:9092,kafka-2:9092`), `kafka://user:pass@host1:9092,host2:9092` for
+SASL PLAIN, or `kafkas://...` for TLS (for example, Confluent Cloud:
+`kafkas://KEY:SECRET@pkc-xxxx.region.aws.confluent.cloud:9092`).
+
+```ts
+app.useMessaging({
+  transport: 'kafka',
+  kafka: {
+    brokers: ['kafka-1.internal:9093', 'kafka-2.internal:9093'],
+    clientId: 'shop-api',
+    ssl: true,
+    sasl: {
+      mechanism: 'scram-sha-256', // 'plain' | 'scram-sha-256' | 'scram-sha-512'
+      username: process.env.KAFKA_USER!,
+      password: process.env.KAFKA_PASSWORD!,
+    },
+    topicPrefix: 'shop',    // topics and groups start with shop. instead of megh.
+    numPartitions: 6,       // for topics Megh creates; default: broker default
+    replicationFactor: 3,   // for topics Megh creates; default: broker default
+    connectionTimeout: 3000,
+    rdkafka: {
+      'ssl.ca.pem': process.env.KAFKA_CA_PEM!, // raw librdkafka settings
+    },
+  },
+});
+```
+
+A listener's `concurrency` maps to `partitionsConsumedConcurrently`, so useful
+parallelism across replicas in one group is capped by the topic's partition
+count. Queue jobs (`MeghQueue`) do not run on Kafka; set
+`MEGH_QUEUE_TRANSPORT=redis` or `rabbitmq` alongside Kafka messaging.
+
 ## Limitations
 
-- **Kafka is not supported.**
+- **No delays or queues on Kafka.** Kafka has no native delayed delivery, so
+  `publish(..., { delay })` throws, and `MeghQueue` runs on `memory`, `redis`
+  or `rabbitmq`.
 - **Delays on Redis Cluster.** Delayed messages move from `megh:delayed` to
   their streams in one Lua script, which touches keys in different slots.
   That works on a single Redis server or a replicated one, but not on Redis
   Cluster.
-- **Dedupe on RabbitMQ is per process** unless you use the database store.
-  Without the outbox, `'auto'` picks `memory`, and Megh logs a warning in
-  production. Set `dedupe: { store: 'database' }` to share it.
+- **Dedupe on RabbitMQ and Kafka is per process** unless you use the database
+  store. Without the outbox, `'auto'` picks `memory`, and Megh logs a warning
+  in production. Set `dedupe: { store: 'database' }` to share it.
 - **Retries wait inside the consumer.** While a message waits for its next
-  attempt, it holds one of the listener's `concurrency` slots. A long
-  `backoff` with many retries slows that listener down. For long waits,
-  dead-letter early and retry with `megh messaging:failed retry`.
+  attempt, it holds one of the listener's `concurrency` slots — and on Kafka,
+  blocks its whole partition. A long `backoff` with many retries slows that
+  listener down. For long waits, dead-letter early and retry with
+  `megh messaging:failed retry`.
+- **Dead-letter listing on Kafka scans `megh.dlq`** from the beginning up to
+  its current high watermark with a short-lived consumer. That is fine for
+  `megh messaging:failed`, not for hot paths.
 - **Ordering.** Redis keeps the order of messages of one type, but retries
   and `concurrency` above 1 can still change the order handlers see. RabbitMQ
-  guarantees no order. Don't rely on it.
+  and Kafka (where messages are keyed by envelope ID across partitions)
+  guarantee no order. Don't rely on it.

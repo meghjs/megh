@@ -1,7 +1,13 @@
 export * from "./queue";
 export * from "./worker";
 export { setQueueTransport, resolveQueueTransport } from "./backends";
-export type { Job, JobOptions, JobState, QueueTransportOptions } from "./types";
+export type {
+  Job,
+  JobOptions,
+  JobState,
+  QueueTransportName,
+  QueueTransportOptions,
+} from "./types";
 export {
   waitForMemoryQueues,
   resetMemoryQueues,

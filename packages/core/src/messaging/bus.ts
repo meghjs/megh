@@ -154,7 +154,7 @@ export class MessageBus {
     if (isProduction() && !this.transport.capabilities.distributed) {
       throw new Error(
         `[Megh Messaging] ${what} needs a distributed transport, but "${this.transport.name}" only works inside one process. ` +
-          "Set MEGH_MESSAGING_TRANSPORT=redis or rabbitmq (and MEGH_MESSAGING_URL) for production.",
+          "Set MEGH_MESSAGING_TRANSPORT=redis, rabbitmq or kafka (and MEGH_MESSAGING_URL) for production.",
       );
     }
   }

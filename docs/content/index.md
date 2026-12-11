@@ -33,7 +33,7 @@ features:
     link: /advanced/orm
     linkText: Explore MeghORM
   - title: Queues, messaging & realtime
-    details: Background queues, dedicated workers, distributed events and a transactional outbox over Redis or RabbitMQ, alongside cron scheduling, mail, notifications and Socket.IO.
+    details: Background queues, dedicated workers, distributed events and a transactional outbox over Redis, RabbitMQ or Kafka, alongside cron scheduling, mail, notifications and Socket.IO.
     link: /advanced/messaging
     linkText: Background work
   - title: Secure & observable

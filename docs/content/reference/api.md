@@ -775,11 +775,12 @@ Guide: [Queue](/advanced/queue).
 | `MeghWorkerBase` | abstract class | `process(job: Job<T>): Promise<any>`. Base class for standalone workers; `start()`, `close()`, `isRunning()`. |
 | `QueueConfig` | interface | `{ name, transport?, sync?, redis?, worker?, handler?, defaultJobOptions? }`. |
 | `WorkerConfig` | interface | `{ queue, transport?, sync?, redis?, concurrency?, autoStart? }`. |
-| `QueueTransportOptions` | interface | `{ transport?: "memory" \| "redis" \| "rabbitmq"; sync?: boolean; redis?: RedisConnectionOptions }`. |
+| `QueueTransportName` | type | `"memory" \| "redis" \| "rabbitmq"`. |
+| `QueueTransportOptions` | interface | `{ transport?: QueueTransportName; sync?: boolean; redis?: RedisConnectionOptions }`. |
 | `Job` | interface | `{ id?, name, data, queueName, attemptsMade, timestamp, opts, updateProgress(), log() }`. `attemptsMade` is 1 on the first run. |
 | `JobOptions` | interface | `{ delay?, attempts?, backoff?, jobId?, priority?, removeOnComplete?, removeOnFail? }`. |
 | `JobState` | type | `"completed" \| "waiting" \| "active" \| "delayed" \| "failed" \| "paused"`. |
-| `setQueueTransport` | function | `setQueueTransport(transport: TransportName \| undefined, options?: { sync?: boolean })`. Set the transport for queues created afterwards. |
+| `setQueueTransport` | function | `setQueueTransport(transport: QueueTransportName \| undefined, options?: { sync?: boolean })`. Set the transport for queues created afterwards. |
 | `resolveQueueTransport` | function | `resolveQueueTransport(explicit?)`. The transport in effect: explicit, then `setQueueTransport()`, then `MEGH_QUEUE_TRANSPORT`, then `MEGH_MESSAGING_TRANSPORT`, then `"memory"`. |
 | `waitForMemoryQueues` | function | Resolve when every in-memory queue is idle. For tests. |
 | `resetMemoryQueues` | function | Clear every in-memory queue. For tests. |
@@ -805,7 +806,7 @@ Guide: [Messaging](/advanced/messaging).
 | --- | --- | --- |
 | `Messaging` | const | The app-wide `MessageBus`. |
 | `MessageBus` | class | `configure(config?)`, `publish(type, data, options?)`, `listen(type, handler, options)`, `deadLetters(limit?)`, `retryDeadLetter(id)`, `discardDeadLetter(id)`, `stats()`, `ping()`, `flushOutbox()`, `whenIdle()`, `fake()`, `restore()`, `close()`, `reset()`, and the `transport` and `isConfigured` getters. |
-| `MessagingConfig` | interface | `{ transport?, url?, redis?, rabbitmq?, memory?, source?, retry?, dedupe?, maxPayloadBytes?, allowInsecure?, outbox? }` for `useMessaging()`. |
+| `MessagingConfig` | interface | `{ transport?, url?, redis?, rabbitmq?, kafka?, memory?, source?, retry?, dedupe?, maxPayloadBytes?, allowInsecure?, outbox? }` for `useMessaging()`. |
 | `PublishMessageOptions` | interface | `{ delay?, id?, outbox? }`. |
 | `ListenOptions` | interface | `{ group, retry?, dedupe?, concurrency?, broadcast? }`. |
 | `MessageHandler` | type | `(data: T, envelope: MessageEnvelope<T>) => void \| Promise<void>`. |
@@ -818,13 +819,14 @@ Guide: [Messaging](/advanced/messaging).
 | `MessagingFake` | class | Returned by `Messaging.fake()`. `expectDispatched`, `expectNotDispatched`, `expectNothingDispatched`, `dispatched`, `expectPublished`, `published`, `expectQueued`, `queued`, `expectNothingQueued`, `all`, `clear`. |
 | `MessagingAssertionError` | class | Thrown by a failed `MessagingFake` expectation. |
 | `FakeRecord` | type | One recorded event, message or job. |
-| `TransportName` | type | `"memory" \| "redis" \| "rabbitmq"`. |
+| `TransportName` | type | `"memory" \| "redis" \| "rabbitmq" \| "kafka"`. |
 | `Transport` | interface | A messaging adapter: `connect`, `publish`, `subscribe`, `ensureGroup`, `deadLetter`, `listDeadLetters`, `retryDeadLetter`, `discardDeadLetter`, `ping`, `close`, `raw`, plus `name` and `capabilities`. Pass one as `transport` to use your own broker. |
 | `TransportCapabilities` | interface | `{ durable, distributed, delay, replay, ordering }`. |
-| `MemoryTransport`, `RedisTransport`, `RabbitMqTransport` | classes | The built-in transports. |
-| `MemoryTransportOptions`, `RedisTransportOptions`, `RabbitMqTransportOptions` | interfaces | Their options. |
+| `MemoryTransport`, `RedisTransport`, `RabbitMqTransport`, `KafkaTransport` | classes | The built-in transports. |
+| `MemoryTransportOptions`, `RedisTransportOptions`, `RabbitMqTransportOptions`, `KafkaTransportOptions` | interfaces | Their options. |
 | `RedisConnectionOptions` | interface | `{ url?, host?, port?, username?, password?, db?, tls?, prefix? }`. Used by messaging, queues, the cache and the rate limit store. |
 | `RabbitMqConnectionOptions` | interface | `{ url, exchange?, prefetch?, heartbeat? }`. |
+| `KafkaConnectionOptions` | interface | `{ brokers, clientId?, ssl?, sasl?, topicPrefix?, numPartitions?, replicationFactor?, connectionTimeout?, rdkafka? }`. |
 | `PublishOptions`, `SubscribeOptions`, `Subscription`, `DeliveryHandler` | types | The `Transport` contract. |
 | `createEnvelope`, `encodeEnvelope`, `decodeEnvelope` | functions | Build, encode (with the size limit) and decode CloudEvents envelopes. |
 | `OutboxRelay` | class | Publishes what `megh_outbox` holds. Started by the app when `outbox` is set. |
