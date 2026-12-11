@@ -109,10 +109,14 @@ const REQUIRE_ESM_ERRORS = new Set([
 /**
  * Node's own TypeScript support (or no `.ts` hook) couldn't load a `.ts`
  * file that the active runtime's `import()` can, e.g. decorators or path
- * imports Node's type stripping rejects. All happen before the module runs.
+ * imports Node's type stripping rejects. All happen before the module runs:
+ * the module-not-found and URL-scheme errors come from resolving its static
+ * imports (`ERR_UNSUPPORTED_ESM_URL_SCHEME` is how Windows reports what
+ * Linux reports as `ERR_MODULE_NOT_FOUND`).
  */
 const TS_LOADER_ERRORS = new Set([
   "ERR_UNKNOWN_FILE_EXTENSION",
+  "ERR_MODULE_NOT_FOUND",
   "ERR_UNSUPPORTED_ESM_URL_SCHEME",
   "ERR_INVALID_TYPESCRIPT_SYNTAX",
   "ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX",
