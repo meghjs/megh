@@ -1,4 +1,3 @@
-import { connect } from "amqplib";
 import type {
   Channel,
   ChannelModel,
@@ -7,6 +6,7 @@ import type {
   Message,
 } from "amqplib";
 import { randomUUID } from "node:crypto";
+import { requireOptional } from "../../common/utils/optional-peer";
 import { internalLogger } from "../../observability/internal-logger";
 import { decodeEnvelope, encodeEnvelope } from "../envelope";
 import { redactUrl } from "../redis-client";
@@ -81,6 +81,8 @@ export class RabbitMqTransport implements Transport {
 
   connect(): Promise<void> {
     this.connected ??= (async () => {
+      // Loaded on first use: amqplib is an optional peer.
+      const { connect } = requireOptional<typeof import("amqplib")>("amqplib");
       const model = await connect(this.options.url, {
         heartbeat: this.options.heartbeat ?? 30,
         recovery: {

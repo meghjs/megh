@@ -94,7 +94,17 @@ const fake = vi.hoisted(() => {
   return { state, createClient };
 });
 
-vi.mock("@redis/client", () => ({ createClient: fake.createClient }));
+vi.mock("../common/utils/optional-peer", async (importActual) => {
+  const actual =
+    await importActual<typeof import("../common/utils/optional-peer")>();
+  return {
+    ...actual,
+    requireOptional: (pkg: string, options?: any) =>
+      pkg === "@redis/client"
+        ? { createClient: fake.createClient }
+        : actual.requireOptional(pkg, options),
+  };
+});
 
 import { CacheManager } from "./cache";
 

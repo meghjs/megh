@@ -32,7 +32,17 @@ const fakeRedis = vi.hoisted(() => {
   state.createClient = vi.fn(() => state.next ?? state.make({}));
   return state;
 });
-vi.mock("@redis/client", () => ({ createClient: fakeRedis.createClient }));
+vi.mock("../common/utils/optional-peer", async (importActual) => {
+  const actual =
+    await importActual<typeof import("../common/utils/optional-peer")>();
+  return {
+    ...actual,
+    requireOptional: (pkg: string, options?: any) =>
+      pkg === "@redis/client"
+        ? { createClient: fakeRedis.createClient }
+        : actual.requireOptional(pkg, options),
+  };
+});
 
 @Controller("/rl")
 class LimitedController {
