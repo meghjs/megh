@@ -11,20 +11,23 @@ import {
 } from "vitest";
 import Database from "better-sqlite3";
 import { Kysely, SqliteDialect } from "kysely";
-import { Model } from "../orm/model";
-import { DB } from "../orm/db";
-import { Schema } from "../orm/schema";
-import { MessageBus } from "./bus";
-import { createMessagingTables, dropMessagingTables } from "../orm/messaging";
+import { Model } from "./model";
+import { DB } from "./db";
+import { Schema } from "./schema";
+import { MessageBus } from "@meghjs/core";
+import {
+  createMessagingTables,
+  dropMessagingTables,
+  ormMessagingStore,
+} from "./messaging";
 import {
   DatabaseDedupeStore,
   DatabaseLockStore,
   OUTBOX_TABLE,
   LOCKS_TABLE,
   DEDUPE_TABLE,
-  databaseHasTable,
-} from "./database";
-import { MemoryTransport } from "./transports/memory";
+} from "@meghjs/core";
+import { MemoryTransport } from "@meghjs/core";
 
 let db: Kysely<any>;
 
@@ -64,9 +67,9 @@ function outboxBus(outbox: boolean | object = true) {
 
 describe("messaging tables", () => {
   it("creates and drops the outbox, locks and dedupe tables", async () => {
-    expect(await databaseHasTable("outbox")).toBe(true);
-    expect(await databaseHasTable("locks")).toBe(true);
-    expect(await databaseHasTable("dedupe")).toBe(true);
+    expect(await ormMessagingStore.hasTable("outbox")).toBe(true);
+    expect(await ormMessagingStore.hasTable("locks")).toBe(true);
+    expect(await ormMessagingStore.hasTable("dedupe")).toBe(true);
 
     const other = new Kysely<any>({
       dialect: new SqliteDialect({ database: new Database(":memory:") }),
@@ -238,7 +241,7 @@ describe("DatabaseDedupeStore", () => {
 
 describe("ORM messaging store", () => {
   it("refuses to pass a missing table off as a taken lock", async () => {
-    const { ormMessagingStore } = await import("../orm/messaging");
+    const { ormMessagingStore } = await import("./messaging");
     await db.schema.dropTable(LOCKS_TABLE).execute();
     try {
       await expect(

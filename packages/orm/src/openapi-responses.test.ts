@@ -1,12 +1,12 @@
 import "reflect-metadata";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { IsEmail, IsInt, IsOptional, IsString, Min } from "class-validator";
-import { MeghApplication } from "../core/application";
-import { Controller } from "../http/controller";
-import { Get, Post, Put } from "../http/route-methods";
-import { Body, Param, Query } from "../http/params";
-import { Authorized, CanAuthorize } from "../http/middleware";
-import { Paginated } from "../collection/pagination";
+import { MeghApplication } from "@meghjs/core";
+import { Controller } from "@meghjs/core";
+import { Get, Post, Put } from "@meghjs/core";
+import { Body, Param, Query } from "@meghjs/core";
+import { Authorized, CanAuthorize } from "@meghjs/core";
+import { Paginated } from "@meghjs/core";
 import {
   AutoIncrement,
   Column,
@@ -15,9 +15,9 @@ import {
   Model,
   PrimaryKey,
   Table,
-} from "../orm";
-import { OpenApi } from "./openapi";
-import { ApiResponse } from "./responses";
+} from "./index";
+import { OpenApi } from "@meghjs/core";
+import { ApiResponse } from "@meghjs/core";
 
 class RsCreateUserDto {
   @IsString() name!: string;
@@ -298,7 +298,7 @@ describe("documented responses", () => {
 // ─── Compile-time checks (checked by `tsc -p tsconfig.test.json`) ───────────
 
 export function typeChecks() {
-  const ok: import("./openapi").OpenApiUiOptions = {
+  const ok: Parameters<MeghApplication["useOpenApi"]>[0] = {
     info: { title: "Shop", version: "1.0.0" },
     routePrefix: "/docs",
     auth: "bearer",

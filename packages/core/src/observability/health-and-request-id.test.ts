@@ -262,15 +262,6 @@ describe("health routes", () => {
     expect((await app.inject({ url: "/rid" })).statusCode).toBe(401);
   });
 
-  it("reports the Megh ORM database", async () => {
-    const app = await boot((a) =>
-      a.useMeghORM({ dialect: "sqlite", database: ":memory:" }).useHealth(),
-    );
-    const res = await app.inject({ url: "/ready" });
-    expect(res.statusCode).toBe(200);
-    expect(res.json().checks.database.status).toBe("up");
-  });
-
   it("rejects duplicate and non-function checks", () => {
     const registry = new HealthRegistry();
     registry.add("db", () => {});

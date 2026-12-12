@@ -5,9 +5,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { MeghApplication } from "../core/application";
 import { Controller } from "../http/controller";
 import { Get } from "../http/route-methods";
-import { Model } from "../orm/model";
 import { LoggerService } from "./logger";
-import { withSpan } from "./traces";
+import { instrumentKysely, withSpan } from "./traces";
 
 let db: Kysely<any>;
 
@@ -62,12 +61,13 @@ async function boot(
 const local = { remoteAddress: "127.0.0.1" };
 
 beforeAll(async () => {
-  // Like a sample app: its own Kysely, handed to the ORM. Queries on this
-  // very instance (and its transactions) are traced.
+  // Like a sample app: its own Kysely, instrumented the way @meghjs/orm
+  // does when it connects. Queries on this very instance (and its
+  // transactions) are traced.
   db = new Kysely<any>({
     dialect: new SqliteDialect({ database: new Database(":memory:") }),
   });
-  Model.useConnection(db);
+  instrumentKysely(db);
   await sql`create table notes (id integer primary key, body text)`.execute(db);
   await sql`create table labels (id integer primary key)`.execute(db);
 });

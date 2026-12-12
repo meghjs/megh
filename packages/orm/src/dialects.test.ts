@@ -16,7 +16,7 @@ import {
   type CreateInput,
   type UpdateInput,
 } from "./index";
-import type { PageRequest } from "../collection/pagination";
+import type { PageRequest } from "@meghjs/core";
 
 /**
  * The REST operations `make:resource` generates (list, paginate, show,

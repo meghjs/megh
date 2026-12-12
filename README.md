@@ -518,6 +518,7 @@ claude mcp add megh -- npx -y @meghjs/mcp
 | Package                                                      | Purpose                              |
 | ------------------------------------------------------------ | ------------------------------------ |
 | [`@meghjs/core`](https://www.npmjs.com/package/@meghjs/core) | The framework                        |
+| [`@meghjs/orm`](https://www.npmjs.com/package/@meghjs/orm)   | MeghORM: models, migrations, seeders |
 | [`@meghjs/cli`](https://www.npmjs.com/package/@meghjs/cli)   | The `megh` command                   |
 | [`@meghjs/ai`](https://www.npmjs.com/package/@meghjs/ai)     | Routes as LLM tools                  |
 | [`@meghjs/mcp`](https://www.npmjs.com/package/@meghjs/mcp)   | MCP server for building Megh apps    |

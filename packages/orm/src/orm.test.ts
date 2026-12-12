@@ -2,9 +2,10 @@ import "reflect-metadata";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import Database from "better-sqlite3";
 import { Kysely, SqliteDialect, sql } from "kysely";
-import { Container } from "../di";
-import { NotFoundException } from "../common/exceptions";
-import { MeghApplication } from "../core/application";
+import { MeghContainer as Container } from "@meghjs/core";
+import { NotFoundException } from "@meghjs/core";
+import { MeghApplication } from "@meghjs/core";
+import { ormPlugin } from "./plugin";
 import {
   Model,
   ORM_CONNECTION,
@@ -329,7 +330,7 @@ describe("app.useDatabase", () => {
       await destroy();
     };
 
-    const app = MeghApplication.getInternalApp();
+    const app = MeghApplication.getInternalApp({ plugins: [ormPlugin] });
     app.useDatabase(other);
     expect(Container.get(ORM_CONNECTION)).toBe(other);
     await app.close();

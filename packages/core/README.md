@@ -127,7 +127,9 @@ feature needs one:
 | Static files (`useStaticFiles`)                                  | `npm i @fastify/static`                                                              |
 | OpenAPI with Swagger UI                                          | `npm i @fastify/swagger @fastify/swagger-ui`                                         |
 | OpenAPI with Scalar                                              | `npm i @fastify/swagger @scalar/fastify-api-reference`                               |
-| MeghORM (`useMeghORM`)                                           | a driver (`pg`, `mysql2`, `better-sqlite3`, or `tedious tarn`)                       |
+| MeghORM (`useMeghORM`)                                           | `npm i @meghjs/orm` + a driver (`pg`, `mysql2`, `better-sqlite3`, or `tedious tarn`) |
+| Redis messaging, queues or cache                                 | `npm i @redis/client` (queues on Redis also need `bullmq`)                           |
+| RabbitMQ messaging                                               | `npm i amqplib`                                                                      |
 | TypeORM                                                          | `npm i typeorm` + a driver (`pg`, `mysql2`, `sqlite3`, `better-sqlite3`, `mssql`)    |
 | Knex                                                             | `npm i knex` + a driver                                                              |
 | Mail over SMTP                                                   | `npm i nodemailer` (the SendGrid, Mailgun, Postmark and Resend mailers need nothing) |
@@ -659,12 +661,13 @@ Schemas are generated from decorated properties only, and nested DTOs become
 
 ### MeghORM
 
-Megh's own ORM: decorator models plus a query builder, with column names,
-value types and loaded relations checked by TypeScript. Kysely runs
-underneath; you never set it up.
+Megh's own ORM, in its own package since 0.10: decorator models plus a
+query builder, with column names, value types and loaded relations checked
+by TypeScript. Kysely runs underneath; you never set it up. Installing
+`@meghjs/orm` is enough: it registers itself as a Megh plugin.
 
 ```bash
-npm install pg   # or: mysql2, better-sqlite3, tedious tarn
+npm install @meghjs/orm pg   # or: mysql2, better-sqlite3, tedious tarn
 ```
 
 ```typescript
@@ -677,7 +680,7 @@ import {
   Column,
   CreatedAt,
   HasMany,
-} from "@meghjs/core";
+} from "@meghjs/orm";
 import { Post } from "./post.model";
 
 @Table("users")

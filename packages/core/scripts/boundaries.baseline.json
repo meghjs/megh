@@ -9,21 +9,13 @@
     "core/core-fixes.test.ts -> storage/file-storage.ts",
     "events/distributed.test.ts -> queue/queue.ts",
     "index.ts -> mail/index.ts",
-    "index.ts -> orm/index.ts",
     "index.ts -> queue/index.ts",
     "index.ts -> queue/queue.ts",
     "index.ts -> storage/index.ts",
-    "messaging/outbox.test.ts -> orm/db.ts",
-    "messaging/outbox.test.ts -> orm/messaging.ts",
-    "messaging/outbox.test.ts -> orm/model.ts",
-    "messaging/outbox.test.ts -> orm/schema.ts",
     "notifications/index.ts -> mail/mailable.ts",
     "notifications/index.ts -> mail/mailer.ts",
     "notifications/index.ts -> mail/types.ts",
     "notifications/notifications.test.ts -> mail/mailable.ts",
-    "notifications/notifications.test.ts -> mail/mailer.ts",
-    "observability/traces.test.ts -> orm/model.ts",
-    "openapi/responses.test.ts -> orm/index.ts",
-    "plugins/builtin.ts -> orm/plugin.ts"
+    "notifications/notifications.test.ts -> mail/mailer.ts"
   ]
 }
