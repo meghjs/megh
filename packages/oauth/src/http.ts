@@ -3,6 +3,16 @@ import { OAuthError, type OAuthErrorReason } from "./errors";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
+/** Whether `url` is on localhost (tests, a local identity server). */
+export function isLocalUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  try {
+    return LOCAL_HOSTS.has(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Throw unless `url` is absolute and https. Plain http is allowed for
  * localhost only, and only when `allowLocalHttp` is set.

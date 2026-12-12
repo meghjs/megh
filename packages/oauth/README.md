@@ -1,11 +1,12 @@
 # @meghjs/oauth
 
-Sign in with OAuth 2.0 providers in a [Megh](https://meghjs.github.io) app.
+Sign in with OAuth 2.0 and OpenID Connect providers in a
+[Megh](https://meghjs.github.io) app.
 It's a Megh plugin: install it and `app.useOAuth()` appears.
 
-> **Experimental.** The API may change before 1.0. GitHub and generic
-> OAuth 2.0 providers are in; Google, Microsoft, Apple, LinkedIn, Facebook,
-> X and Discord are coming.
+> **Experimental.** The API may change before 1.0. GitHub, Google, any
+> OpenID Connect provider and any OAuth 2.0 provider are in; Microsoft,
+> Apple, LinkedIn, Facebook, X and Discord are coming.
 
 ```sh
 npm install @meghjs/oauth
@@ -88,8 +89,53 @@ address to a provider account, unverified, could sign in as them.
   `Host` header.
 - **No open redirects.** `returnTo` is kept only when it's a path on your site.
 - **https only.** Provider URLs and `APP_URL` must be https, except localhost.
+- **ID tokens** (Google and other OpenID providers) are verified with the
+  provider's published keys: RSA, RSA-PSS or ECDSA only (never `none` or
+  HMAC), RSA keys of 2048 bits or more, the exact issuer, this app as the
+  audience, not expired, and the nonce this browser's sign-in sent. Rotated
+  keys are fetched again, at most every 30 seconds.
 - **Safe errors.** A failed sign-in throws `OAuthError`, a 401 whose
   `reason` you can branch on and whose message is safe to show.
+
+## Google
+
+Create an OAuth client (Web application) in the Google Cloud console, with
+the redirect URI `<APP_URL>/auth/google/callback`, and set
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+```ts
+import { github, google } from "@meghjs/oauth";
+
+app.useOAuth({ providers: { github: github(), google: google() } });
+
+// Only accounts of one Google Workspace (checked on the ID token):
+google({ hostedDomain: "example.com" });
+```
+
+## Any OpenID Connect provider
+
+Keycloak, Auth0, Okta, Authentik, Zitadel and others: give the issuer, and
+the endpoints and keys are read from its discovery document.
+
+```ts
+import { oidc } from "@meghjs/oauth";
+
+app.useOAuth({
+  providers: {
+    keycloak: oidc({
+      displayName: "Keycloak",
+      issuer: "https://id.example.com/realms/app",
+      clientId: process.env.KEYCLOAK_CLIENT_ID,
+      clientSecret: process.env.KEYCLOAK_CLIENT_SECRET,
+    }),
+  },
+});
+```
+
+The profile comes from the verified ID token's standard claims (`sub`,
+`email`, `email_verified`, `name`, `preferred_username`, `picture`), with
+the userinfo endpoint filling any gaps. Pass `checkClaims` to turn accounts
+away, such as by a group claim; returning a message refuses the sign-in.
 
 ## Any OAuth 2.0 provider
 

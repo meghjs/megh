@@ -1,4 +1,5 @@
 import { OAuthError } from "../errors";
+import { isLocalUrl } from "../http";
 import type { OAuthProvider } from "../types";
 import { oauth2, str, type ProviderOptions } from "./oauth2";
 
@@ -41,7 +42,7 @@ export function github(options: GitHubOptions = {}): OAuthProvider {
     scopes: options.scopes ?? ["read:user", "user:email"],
     authorizeParams: options.authorizeParams,
     headers: { "x-github-api-version": "2022-11-28" },
-    allowInsecure: isLocal(options.enterpriseUrl),
+    allowInsecure: isLocalUrl(options.enterpriseUrl),
     async profile(_tokens, http) {
       const user = await http.getJson(`${api}/user`, {
         headers: { accept: "application/vnd.github+json" },
@@ -86,13 +87,4 @@ export function github(options: GitHubOptions = {}): OAuthProvider {
       };
     },
   });
-}
-
-function isLocal(url: string | undefined): boolean {
-  if (!url) return false;
-  try {
-    return ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
-  } catch {
-    return false;
-  }
 }

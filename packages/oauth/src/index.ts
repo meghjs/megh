@@ -17,6 +17,7 @@ export type {
   OAuthProfile,
   OAuthProvider,
   OAuthTokens,
+  OidcSettings,
   ProviderHttp,
 } from "./types";
 export {
@@ -26,4 +27,10 @@ export {
   type ProviderOptions,
 } from "./providers/oauth2";
 export { github, type GitHubOptions } from "./providers/github";
+export { google, type GoogleOptions } from "./providers/google";
+export {
+  oidc,
+  standardProfile,
+  type OidcProviderOptions,
+} from "./providers/oidc";
 export { oauthPlugin } from "./plugin";
