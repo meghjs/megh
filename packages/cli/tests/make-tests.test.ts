@@ -44,7 +44,7 @@ const write = (rel: string, content: string) => {
   fs.writeFileSync(file(rel), content);
 };
 
-const CREATE_USERS = `import { defineMigration } from "@meghjs/core";
+const CREATE_USERS = `import { defineMigration } from "@meghjs/orm";
 
 export default defineMigration({
   async up(schema) {

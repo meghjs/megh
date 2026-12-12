@@ -49,7 +49,7 @@ export function info(cwd: string): string {
   if (root) {
     rows.push(["Project", root]);
     const missing = c.dim("not installed");
-    for (const name of ["@meghjs/core", "@meghjs/data", "typescript"]) {
+    for (const name of ["@meghjs/core", "@meghjs/orm", "@meghjs/data", "typescript"]) {
       rows.push([name, installedVersion(name, root) ?? missing]);
     }
   } else {

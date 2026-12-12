@@ -1,6 +1,7 @@
 import fs from "fs";
 import { trackWrite } from "./changes";
 import { formatGeneratedTs } from "./module-format";
+import { hintMissingOrmPackage } from "./orm-imports";
 import path from "path";
 import { CliError } from "../errors";
 
@@ -61,6 +62,7 @@ export function writeFileSafe(file: string, content: string, force = false): voi
   }
   const root = findProjectRoot(path.dirname(path.resolve(file))) ?? undefined;
   const output = formatGeneratedTs(file, content, root);
+  hintMissingOrmPackage(output, root);
   trackWrite(file);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, output, "utf8");

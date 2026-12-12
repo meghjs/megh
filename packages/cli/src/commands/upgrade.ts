@@ -23,7 +23,7 @@ import { baseVersion, compareVersions, isVersion, versionFromRange } from "../ut
 import { cliVersion } from "../utils/stubs";
 
 /** The packages Megh releases together, at one version. (`@meghjs/data` is no longer released.) */
-export const MEGH_PACKAGES = ["@meghjs/core", "@meghjs/cli", "@meghjs/ai", "@meghjs/mcp"];
+export const MEGH_PACKAGES = ["@meghjs/core", "@meghjs/orm", "@meghjs/cli", "@meghjs/ai", "@meghjs/mcp"];
 
 export type UpgradeOptions = {
   cwd: string;
@@ -97,8 +97,12 @@ export function installPlan(
   const prod = bump(deps);
   const devSpecs = bump(dev);
   for (const change of changes) {
+    if (change.when && !change.when(srcTexts)) continue;
     for (const [name, range] of Object.entries(change.add ?? {})) {
       if (!deps[name] && !dev[name]) prod.push(`${name}@${range}`);
+    }
+    for (const name of change.addAtTarget ?? []) {
+      if (!deps[name] && !dev[name]) prod.push(`${name}@${target}`);
     }
   }
   const removed = [

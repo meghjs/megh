@@ -463,7 +463,8 @@ describe("new", () => {
     const pkg = JSON.parse(read("shop", "package.json"));
     expect(pkg.dependencies["better-sqlite3"]).toBeDefined();
     expect(pkg.devDependencies["@faker-js/faker"]).toBeDefined(); // for make:factory
-    expect(pkg.dependencies.kysely).toBeUndefined(); // ships with @meghjs/core
+    expect(pkg.dependencies["@meghjs/orm"]).toBe(pkg.dependencies["@meghjs/core"]); // released together
+    expect(pkg.dependencies.kysely).toBeUndefined(); // ships with @meghjs/orm
     expect(pkg.dependencies["@meghjs/data"]).toBeUndefined();
     expect(read("shop", "src", "app.ts")).toContain("app.useMeghORM();");
     expect(read("shop", ".env")).toContain("DATABASE_URL=sqlite:./database.sqlite");

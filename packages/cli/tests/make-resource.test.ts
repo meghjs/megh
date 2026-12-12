@@ -169,7 +169,7 @@ describe("make:resource from a migration", () => {
     );
     writeFile(
       "src/admin/models/category.model.ts",
-      `import { Column, Model, Table } from "@meghjs/core";
+      `import { Column, Model, Table } from "@meghjs/orm";
 @Table("categories")
 export class Category extends Model {
   @Column() declare id: number;
@@ -202,7 +202,7 @@ export class Category extends Model {
 describe("make:resource with an existing model", () => {
   it("reuses the model, skipping statics, relations and methods", () => {
     usersMigration();
-    const model = `import { Model, hasMany } from "@meghjs/core";
+    const model = `import { Model, hasMany } from "@meghjs/orm";
 import { Post } from "./post.model";
 
 export class User extends Model {
@@ -246,7 +246,7 @@ export class User extends Model {
   it("works without a migration when the model exists", () => {
     writeFile(
       "src/models/token.model.ts",
-      `import { Model } from "@meghjs/core";
+      `import { Model } from "@meghjs/orm";
 export class Token extends Model {
   static readonly primaryKey = "uuid";
   static readonly generated = [] as const;
@@ -292,7 +292,7 @@ export class Order {
 
 describe("readModelSchema", () => {
   it("reads a model described with decorators", () => {
-    const schema = readModelSchema(`import { Model, Table, Column, PrimaryKey, AutoIncrement, CreatedAt, HasMany } from "@meghjs/core";
+    const schema = readModelSchema(`import { Model, Table, Column, PrimaryKey, AutoIncrement, CreatedAt, HasMany } from "@meghjs/orm";
 
 @Table("orders")
 export class Order extends Model {

@@ -165,7 +165,7 @@ describe("generators in ESM projects", () => {
     // Migration + resource
     write(
       "gen-esm/src/database/migrations/20260101000000_create_posts_table.ts",
-      `import { defineMigration } from "@meghjs/core";
+      `import { defineMigration } from "@meghjs/orm";
 export default defineMigration({
   async up(schema) {
     await schema.create("posts", (t) => {
@@ -341,7 +341,7 @@ export class PingController {
     makeListener("WelcomeEmail", { cwd: root, event: "UserSignedUp" });
     fs.writeFileSync(
       path.join(root, "src", "database", "migrations", "20260101000000_create_notes_table.ts"),
-      `import { defineMigration } from '@meghjs/core';
+      `import { defineMigration } from '@meghjs/orm';
 await Promise.resolve();
 export default defineMigration({
   async up(schema) {
@@ -358,7 +358,7 @@ export default defineMigration({
     );
     fs.writeFileSync(
       path.join(root, "src", "database", "seeders", "notes.seeder.ts"),
-      `import { defineSeeder } from '@meghjs/core';
+      `import { defineSeeder } from '@meghjs/orm';
 await Promise.resolve();
 export default defineSeeder({
   async run({ db }) {

@@ -5,6 +5,7 @@ import { CliError } from "../errors";
 import { databasePaths } from "../commands/migrate";
 import { log } from "../utils/log";
 import { installedVersion, requireProjectRoot, writeFileSafe } from "../utils/project";
+import { adaptOrmImports } from "../utils/orm-imports";
 import { formatGeneratedTs, isEsmProject, withJsExtensions } from "../utils/module-format";
 import { generatedFiles, makeModel, migrationTimestamp, syncModel } from "./make";
 import { readMigrationSchema } from "./migration-schema";
@@ -204,7 +205,7 @@ function patchModel(projectRoot: string, file: string, patch: ModelPatch): boole
   }
   const end = source.lastIndexOf("}");
   source = `${source.slice(0, end).trimEnd()}\n\n${members.map((m) => m.code).join("\n\n")}\n}\n`;
-  fs.writeFileSync(file, source, "utf8");
+  fs.writeFileSync(file, adaptOrmImports(source, projectRoot), "utf8");
   log.success(`Model updated: ${rel}`);
   return true;
 }

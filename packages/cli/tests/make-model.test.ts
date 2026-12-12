@@ -57,7 +57,7 @@ describe("readMigrationSchema with defineMigration", () => {
   it("replays schema.create / table / rename / drop", () => {
     migration(
       "20260101000000_create_users_table.ts",
-      `import { defineMigration } from "@meghjs/core";
+      `import { defineMigration } from "@meghjs/orm";
 export default defineMigration({
   async up(schema) {
     await schema.create("users", (table) => {
@@ -81,7 +81,7 @@ export default defineMigration({
     );
     migration(
       "20260102000000_change_users.ts",
-      `import { defineMigration } from "@meghjs/core";
+      `import { defineMigration } from "@meghjs/orm";
 export default defineMigration({
   up: async (schema) => {
     await schema.table("users", (t) => {
@@ -234,7 +234,7 @@ describe("make:model", () => {
     migration("20260101000000_create_users_table.ts", CREATE_USERS);
     makeModel("user", { cwd: tmp, orm: true });
     expect(read("src", "models", "user.model.ts"))
-      .toBe(`import { AutoIncrement, Column, CreatedAt, Model, PrimaryKey, Table, UpdatedAt } from "@meghjs/core";
+      .toBe(`import { AutoIncrement, Column, CreatedAt, Model, PrimaryKey, Table, UpdatedAt } from "@meghjs/orm";
 
 // Columns read from the migrations (the table is created in 20260101000000_create_users_table.ts).
 @Table("users")

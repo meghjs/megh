@@ -4,6 +4,7 @@ import { CliError } from "../errors";
 import { log } from "../utils/log";
 import { kebabCase, pascalCase, resolveName, snakeCase, words, type ResolvedName } from "../utils/names";
 import { installedVersion, requireProjectRoot, writeFileSafe } from "../utils/project";
+import { adaptOrmImports } from "../utils/orm-imports";
 import { trackWrite } from "../utils/changes";
 import { renderStub } from "../utils/stubs";
 import { resolveCoreNameClashes } from "../utils/clashes";
@@ -257,7 +258,7 @@ export function syncModel(name: string, opts: SyncModelOptions = {}): ModelChang
   } else {
     if (!opts.dryRun) {
       trackWrite(file);
-      fs.writeFileSync(file, result.source, "utf8");
+      fs.writeFileSync(file, adaptOrmImports(result.source, projectRoot), "utf8");
     }
     log.success(`${prefix}: ${rel(file)}`);
   }

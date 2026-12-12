@@ -184,6 +184,32 @@ describe("text and project codemods", () => {
   });
 });
 
+describe("0.10.0: the ORM package and the driver peers", () => {
+  it("notes the driver each messaging transport needs", async () => {
+    project("0.9.0");
+    const mods = CODEMODS.filter((m) => m.id === "driver-peers");
+    write(".env", "# MEGH_MESSAGING_TRANSPORT=redis\n");
+    expect((await runCodemods(tmp, mods)).manual).toEqual([]);
+
+    write(".env", "MEGH_MESSAGING_TRANSPORT=redis\n");
+    write("src/queues.ts", 'export const options = { transport: "rabbitmq" };\n');
+    const messages = (await runCodemods(tmp, mods)).manual.map((s) => s.message);
+    expect(messages).toEqual([
+      expect.stringContaining("npm install bullmq @redis/client"),
+      expect.stringContaining("npm install amqplib"),
+    ]);
+  });
+
+  it("adds @meghjs/orm, at the target version, only to apps that use the ORM", () => {
+    const pkg = { dependencies: { "@meghjs/core": "^0.9.0" } };
+    const changes = dependencyChangesBetween("0.9.0", "0.10.0");
+    const withOrm = installPlan(pkg, "0.10.0", changes, ['import { Model } from "@meghjs/orm";'], "npm");
+    expect(withOrm.commands.map(formatCommand)).toEqual(["npm install @meghjs/core@0.10.0 @meghjs/orm@0.10.0"]);
+    const without = installPlan(pkg, "0.10.0", changes, ['import { Controller } from "@meghjs/core";'], "npm");
+    expect(without.commands.map(formatCommand)).toEqual(["npm install @meghjs/core@0.10.0"]);
+  });
+});
+
 // ── Versions ────────────────────────────────────────────────────────────────
 
 describe("versions", () => {
