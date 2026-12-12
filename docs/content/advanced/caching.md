@@ -11,8 +11,8 @@ Enable the cache on the app. It is in-memory by default:
 app.useCache({ provider: 'memory' });
 ```
 
-For Redis, pass connection options. The Redis client ships with
-`@meghjs/core`, and Megh opens the connection on first use and closes it on
+For Redis, install the client (`npm install @redis/client`) and pass
+connection options. Megh opens the connection on first use and closes it on
 shutdown:
 
 ```ts

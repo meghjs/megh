@@ -171,7 +171,7 @@ Aggregates respect filters and soft deletes, like every other query.
 A scope is a reusable piece of a query, typed for its model:
 
 ```ts
-import type { Scope } from '@meghjs/core';
+import { type Scope } from '@meghjs/orm';
 
 const published: Scope<Post> = (q) => q.whereNotNull('published_on');
 const byAuthor: Scope<Post, [number]> = (q, userId) => q.where('user_id', userId);
@@ -186,7 +186,7 @@ updates, and relation queries such as `with()`, `whereHas()` and
 `withCount()`. Declare them by name:
 
 ```ts
-import { Model, type ModelQuery } from '@meghjs/core';
+import { Model, type ModelQuery } from '@meghjs/orm';
 
 class Post extends Model {
   static readonly table = 'posts';

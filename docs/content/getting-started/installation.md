@@ -152,19 +152,21 @@ imports, and you get a clear install hint the moment a feature needs one:
 | OpenAPI with Swagger UI | `@fastify/swagger`, `@fastify/swagger-ui` |
 | OpenAPI with Scalar | `@fastify/swagger`, `@scalar/fastify-api-reference` |
 | `@IsUUID`, `@IsUrl`, `@IsEmail(options)` | `validator` |
-| Models and migrations (`useMeghORM`) | a driver: `pg`, `mysql2`, `better-sqlite3`, or `tedious` + `tarn` |
+| Models and migrations (`useMeghORM`) | `@meghjs/orm` + a driver: `pg`, `mysql2`, `better-sqlite3`, or `tedious` + `tarn` |
 | TypeORM (alternative to MeghORM) | `@meghjs/data`, `typeorm` + a driver (`pg`, `mysql2`, `sqlite3`, `better-sqlite3`, `mssql`) |
 | Knex (alternative to MeghORM) | `@meghjs/data`, `knex` + a driver |
 | Websockets | `socket.io`, `fastify-socket.io` |
+| Redis [messaging](/advanced/messaging), the Redis cache and rate limit store | `@redis/client` |
+| [Queues](/advanced/queue) on Redis | `bullmq`, `@redis/client` |
+| RabbitMQ [messaging](/advanced/messaging) and queues | `amqplib` |
 | Kafka [messaging](/advanced/messaging#kafka) | `@confluentinc/kafka-javascript` |
 | `@react` islands in [views](/advanced/views#react) | `@swc/core` |
 | Image transforms | `sharp` |
 | Pretty dev logs | `pino-pretty` (dev dependency) |
 
-Queues, Redis and RabbitMQ [messaging](/advanced/messaging), the Redis cache
-and the Redis rate limit store need nothing extra: BullMQ, the Redis client
-(`@redis/client`) and the RabbitMQ client (`amqplib`) are dependencies of
-`@meghjs/core`.
+Before 0.10, BullMQ, the Redis client and the RabbitMQ client came with
+`@meghjs/core`. Now they are optional like the rest: install the one your
+transport uses.
 
 ## Trying the next release
 

@@ -217,7 +217,7 @@ the app. It uses the same connection settings as `useMeghORM()`:
 
 ```ts [src/migrate.ts]
 import path from 'path';
-import { Migrations, createDatabase, resolveDatabaseOptions } from '@meghjs/core';
+import { Migrations, createDatabase, resolveDatabaseOptions } from '@meghjs/orm';
 
 async function main() {
   const db = createDatabase(resolveDatabaseOptions());
