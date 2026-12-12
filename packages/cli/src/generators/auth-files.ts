@@ -12,12 +12,31 @@ export interface AuthPlan {
   strategy?: AuthStrategy;
   roles: RoleMode;
   permissions: boolean;
+  /** Social sign-in providers (`--social`), in order. Empty without. */
+  social: SocialProvider[];
   /** Columns of the users table. */
   userColumns: Set<string>;
+  /** Columns of the users table that may be NULL. */
+  nullableUserColumns: Set<string>;
 }
 
 /** The choices alone, before the users table is known. */
-export type AuthChoice = Omit<AuthPlan, "userColumns">;
+export type AuthChoice = Omit<AuthPlan, "userColumns" | "nullableUserColumns">;
+
+/** Providers `scaffold:auth --social` knows, with their factory and .env keys. */
+export const SOCIAL_PROVIDERS = {
+  google: { factory: "google", env: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"] },
+  github: { factory: "github", env: ["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"] },
+  microsoft: { factory: "microsoft", env: ["MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET"] },
+  apple: { factory: "apple", env: ["APPLE_CLIENT_ID", "APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_PRIVATE_KEY"] },
+  facebook: { factory: "facebook", env: ["FACEBOOK_CLIENT_ID", "FACEBOOK_CLIENT_SECRET"] },
+  x: { factory: "x", env: ["X_CLIENT_ID", "X_CLIENT_SECRET"] },
+  discord: { factory: "discord", env: ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET"] },
+  linkedin: { factory: "linkedin", env: ["LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"] },
+} as const;
+export type SocialProvider = keyof typeof SOCIAL_PROVIDERS;
+
+export const usesSocial = (p: AuthChoice) => p.social.length > 0;
 
 export const usesJwt = (p: AuthChoice) => p.strategy === "jwt" || p.strategy === "both";
 export const usesApiKeys = (p: AuthChoice) => p.strategy === "api-key" || p.strategy === "both";
@@ -413,16 +432,28 @@ export function renderAuthService(plan: AuthPlan, p: Paths): string {
     `    return this.issue(user);`,
     `  }`,
     ``,
+    usesSocial(plan) &&
+      lines(
+        `  /** A signed-in response for a user id (from a social sign-in's one-time code). */`,
+        `  async issueFor(userId: number) {`,
+        `    const user = await User.find(userId);`,
+        cols.has("is_active")
+          ? `    if (!user || user.is_active === false) throw new UnauthorizedException("This account is disabled.");`
+          : `    if (!user) throw new UnauthorizedException("This account no longer exists.");`,
+        `    return this.issue(user);`,
+        `  }`,
+        ``,
+      ),
     jwt
       ? lines(
           `  /** A signed-in response: an access token for the Authorization header. */`,
-          `  private async issue(user: Row<User>) {`,
+          `  ${usesSocial(plan) ? "" : "private "}async issue(user: Row<User>) {`,
           `    return { token_type: "Bearer", access_token: signToken(user.id!), expires_in: tokenLifetime(), user };`,
           `  }`,
         )
       : lines(
           `  /** A signed-in response: a new API key for the X-API-Key header. */`,
-          `  private async issue(user: Row<User>) {`,
+          `  ${usesSocial(plan) ? "" : "private "}async issue(user: Row<User>) {`,
           `    const { key } = await this.createApiKey(user, { name: "login" });`,
           `    return { api_key: key, user };`,
           `  }`,
@@ -511,6 +542,224 @@ export function renderAuthController(plan: AuthPlan, p: Paths): string {
         `    return this.authService.revokeApiKey(user, Number(id));`,
         `  }`,
       ),
+    `}`,
+    ``,
+  );
+}
+
+export function renderSocialConfig(plan: AuthPlan): string {
+  const factories = plan.social.map((name) => SOCIAL_PROVIDERS[name].factory);
+  const keys = plan.social.flatMap((name) => SOCIAL_PROVIDERS[name].env);
+  return lines(
+    `import { ${[...factories].sort().join(", ")}, type OAuthOptions } from "@meghjs/oauth";`,
+    ``,
+    `/**`,
+    ` * Social sign-in (\`app.useOAuth(oauthOptions())\`). Each provider reads its`,
+    ` * keys from .env: ${keys.join(", ")}.`,
+    ` * Register each app's callback URL at the provider: APP_URL + /auth/<provider>/callback,`,
+    ` * e.g. http://localhost:3000/auth/${plan.social[0]}/callback.`,
+    ` */`,
+    `export function oauthOptions(): OAuthOptions {`,
+    `  return {`,
+    `    providers: {`,
+    ...plan.social.map((name) => `      ${name}: ${SOCIAL_PROVIDERS[name].factory}(),`),
+    `    },`,
+    `    // Frontends a sign-in may send the browser back to (comma-separated origins),`,
+    `    // e.g. OAUTH_RETURN_ORIGINS=https://app.example.com`,
+    `    allowedReturnOrigins: (process.env.OAUTH_RETURN_ORIGINS ?? "")`,
+    `      .split(",")`,
+    `      .map((origin) => origin.trim())`,
+    `      .filter(Boolean),`,
+    `  };`,
+    `}`,
+    ``,
+  );
+}
+
+export function renderSocialService(plan: AuthPlan, p: Paths): string {
+  const file = "src/services/social-auth.service.ts";
+  const cols = plan.userColumns;
+  const nullable = plan.nullableUserColumns;
+  const passwordNullable = nullable.has("password");
+  const emailNullable = nullable.has("email");
+  const active = cols.has("is_active");
+  const verifiedAt = cols.has("email_verified_at");
+  const roles = usesRoles(plan);
+  const api = usesApiKeys(plan);
+  const core = ["AppService", "UnauthorizedException", ...(passwordNullable ? [] : ["Hash"])].sort();
+  const createFields = [
+    cols.has("name") && "name: profile.name ?? email ?? `${profile.provider} user`",
+    "email",
+    `password: ${passwordNullable ? "null" : "await this.unusablePassword()"}`,
+    verifiedAt && "email_verified_at: email ? new Date() : null",
+  ].filter(Boolean);
+  return lines(
+    !passwordNullable && `import { randomBytes } from "crypto";`,
+    `import { ${core.join(", ")}, type Row } from "@meghjs/core";`,
+    `import type { OAuthProfile } from "@meghjs/oauth";`,
+    api && `import { ApiKey } from "${p.rel(file, "src/models/api-key.model.ts")}";`,
+    `import { SocialAccount } from "${p.rel(file, "src/models/social-account.model.ts")}";`,
+    `import { User } from "${p.rel(file, "src/models/user.model.ts")}";`,
+    roles && `import { assignRole } from "${p.rel(file, "src/auth/rbac.ts")}";`,
+    ``,
+    roles && `/** Role given to users who sign up with a provider (created by the roles seeder). */`,
+    roles && `const DEFAULT_ROLE = "user";`,
+    roles && ``,
+    `/**`,
+    ` * The user behind a social sign-in:`,
+    ` * 1. An account already linked (provider + provider_id): its user.`,
+    ` * 2. An email the provider has verified, of an existing user: linked to that user.`,
+    ` *    If that user's own email was never verified, its password${api ? " and API keys" : ""} stop`,
+    ` *    working: someone could have registered the address before its owner did.`,
+    ` * 3. An email the provider has NOT verified, of an existing user: refused. Linking`,
+    ` *    it would let anyone who adds that address at the provider take the account.`,
+    ` * 4. Otherwise a new user, without a password.`,
+    ` */`,
+    `@AppService`,
+    `export class SocialAuthService {`,
+    !passwordNullable && `  constructor(private readonly hash: Hash) {}`,
+    !passwordNullable && ``,
+    `  async findOrCreate(profile: OAuthProfile): Promise<Row<User>> {`,
+    `    const linked = await SocialAccount.where("provider", profile.provider)`,
+    `      .where("provider_id", profile.id)`,
+    `      .first();`,
+    `    if (linked) return this.usable(await User.find(linked.user_id));`,
+    ``,
+    `    const email = profile.emailVerified ? profile.email : null;`,
+    `    const existing = profile.email ? await User.findBy("email", profile.email) : null;`,
+    `    if (existing && !email) {`,
+    `      throw new UnauthorizedException(`,
+    `        "An account already uses this email. Sign in to it with your password.",`,
+    `      );`,
+    `    }`,
+    `    const user = existing ? await this.claim(this.usable(existing)) : await this.create(profile, email);`,
+    `    await SocialAccount.create({`,
+    `      user_id: user.id!,`,
+    `      provider: profile.provider,`,
+    `      provider_id: profile.id,`,
+    `      email: profile.email,`,
+    `    });`,
+    `    return user;`,
+    `  }`,
+    ``,
+    `  private usable(user: Row<User> | null | undefined): Row<User> {`,
+    active
+      ? `    if (!user || user.is_active === false) throw new UnauthorizedException("This account is disabled.");`
+      : `    if (!user) throw new UnauthorizedException("This account no longer exists.");`,
+    `    return user;`,
+    `  }`,
+    ``,
+    `  /** Link an existing user by a verified email (rule 2). */`,
+    `  private async claim(user: Row<User>): Promise<Row<User>> {`,
+    verifiedAt ? `    if (user.email_verified_at) return user;` : `    // There's no email_verified_at column, so the address was never verified here.`,
+    `    user.password = ${passwordNullable ? "null" : "await this.unusablePassword()"};`,
+    verifiedAt && `    user.email_verified_at = new Date();`,
+    `    await user.save();`,
+    api && `    await ApiKey.where("user_id", user.id!).whereNull("revoked_at").update({ revoked_at: new Date() });`,
+    `    return user;`,
+    `  }`,
+    ``,
+    `  private async create(profile: OAuthProfile, email: string | null): Promise<Row<User>> {`,
+    !emailNullable &&
+      lines(
+        `    // users.email can't be NULL, so the provider must share a verified email.`,
+        `    if (!email) {`,
+        `      throw new UnauthorizedException(`,
+        "        `Your ${profile.provider} account didn't share a verified email, which this app needs.`,",
+        `      );`,
+        `    }`,
+      ),
+    `    const user = await User.create({`,
+    ...createFields.map((f) => `      ${f},`),
+    `    });`,
+    roles && `    await assignRole(user, DEFAULT_ROLE);`,
+    `    return user;`,
+    `  }`,
+    !passwordNullable &&
+      lines(
+        ``,
+        `  /** users.password can't be NULL: a hash of a random secret nobody knows. */`,
+        `  private unusablePassword(): Promise<string> {`,
+        `    return this.hash.make(randomBytes(32).toString("hex"));`,
+        `  }`,
+      ),
+    `}`,
+    ``,
+  );
+}
+
+export function renderSocialController(plan: AuthPlan, p: Paths): string {
+  const file = "src/controllers/social-auth.controller.ts";
+  return lines(
+    `import { Body, Controller, Get, Param, Post, Query, Results } from "@meghjs/core";`,
+    `import { OAuthManager } from "@meghjs/oauth";`,
+    `import { AuthService } from "${p.rel(file, "src/services/auth.service.ts")}";`,
+    `import { SocialAuthService } from "${p.rel(file, "src/services/social-auth.service.ts")}";`,
+    ``,
+    `/**`,
+    ` * Social sign-in for ${plan.social.join(", ")}.`,
+    ` * - Browsers: GET /auth/<provider>?returnTo=... goes to the provider; its callback`,
+    ` *   sends the browser to returnTo (default "/") with a one-time ?code=, which the`,
+    ` *   frontend POSTs to /auth/social/exchange for the same response as /auth/login.`,
+    ` *   A single-page app should also send codeChallenge (PKCE S256) and then its codeVerifier.`,
+    ` * - Mobile apps: POST /auth/<provider>/token with the idToken (or accessToken) the`,
+    ` *   provider's SDK returned. Anyone can call it: put it behind app.useRateLimit().`,
+    ` */`,
+    `@Controller("/auth")`,
+    `export class SocialAuthController {`,
+    `  constructor(`,
+    `    private readonly oauth: OAuthManager,`,
+    `    private readonly social: SocialAuthService,`,
+    `    private readonly auth: AuthService,`,
+    `  ) {}`,
+    ``,
+    `  @Post("/social/exchange")`,
+    `  async exchange(@Body() body: { code?: string; codeVerifier?: string }) {`,
+    `    const { userId } = await this.oauth.exchangeCode<{ userId: number }>(body.code, {`,
+    `      codeVerifier: body.codeVerifier,`,
+    `    });`,
+    `    return this.auth.issueFor(userId);`,
+    `  }`,
+    ``,
+    `  @Get("/:provider")`,
+    `  signIn(`,
+    `    @Param("provider") provider: string,`,
+    `    @Query("returnTo", { required: false }) returnTo?: string,`,
+    `    @Query("codeChallenge", { required: false }) codeChallenge?: string,`,
+    `  ) {`,
+    `    return this.oauth.redirect(provider, { returnTo, codeChallenge });`,
+    `  }`,
+    ``,
+    `  @Get("/:provider/callback")`,
+    `  async callback(@Param("provider") provider: string) {`,
+    `    const { profile, returnTo, codeChallenge } = await this.oauth.callback(provider);`,
+    `    const user = await this.social.findOrCreate(profile);`,
+    `    const code = await this.oauth.issueCode({ userId: user.id }, { codeChallenge });`,
+    `    return Results.Redirect(withCode(returnTo ?? "/", code));`,
+    `  }`,
+    ``,
+    `  // Apple (and any provider using response_mode=form_post) POSTs the callback.`,
+    `  @Post("/:provider/callback")`,
+    `  postCallback(@Param("provider") provider: string) {`,
+    `    return this.callback(provider);`,
+    `  }`,
+    ``,
+    `  @Post("/:provider/token")`,
+    `  async token(`,
+    `    @Param("provider") provider: string,`,
+    `    @Body() body: { idToken?: string; accessToken?: string; nonce?: string },`,
+    `  ) {`,
+    `    const profile = await this.oauth.verifyToken(provider, body);`,
+    `    return this.auth.issue(await this.social.findOrCreate(profile));`,
+    `  }`,
+    `}`,
+    ``,
+    `/** \`target\` with ?code= (or &code=) added before any #fragment. */`,
+    `function withCode(target: string, code: string): string {`,
+    `  const at = target.indexOf("#");`,
+    `  const base = at === -1 ? target : target.slice(0, at);`,
+    `  const hash = at === -1 ? "" : target.slice(at);`,
+    "  return `${base}${base.includes(\"?\") ? \"&\" : \"?\"}code=${code}${hash}`;",
     `}`,
     ``,
   );

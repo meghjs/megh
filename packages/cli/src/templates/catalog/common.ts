@@ -57,5 +57,11 @@ export const common = domain("common", "Common", "Users, roles, categories and o
       "revoked_at?:timestamp",
     ],
   ],
+  [
+    "social_account",
+    "A user's account at a sign-in provider (Google, GitHub, ...)",
+    ["user_id:cascade", "provider:string(32)", "provider_id:string(255)", "email?:string(255)"],
+    { unique: [["provider", "provider_id"]] },
+  ],
   ["setting", "An application setting", ["name:string(128):unique", "value?:text", "group?:string(64)"]],
 ]);

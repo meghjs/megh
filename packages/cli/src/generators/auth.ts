@@ -5,6 +5,7 @@ import { CliError } from "../errors";
 import { databasePaths } from "../commands/migrate";
 import { log } from "../utils/log";
 import { installedVersion, requireProjectRoot, writeFileSafe } from "../utils/project";
+import { coreRange } from "../utils/stubs";
 import { adaptOrmImports } from "../utils/orm-imports";
 import { formatGeneratedTs, isEsmProject, withJsExtensions } from "../utils/module-format";
 import { generatedFiles, makeModel, migrationTimestamp, syncModel } from "./make";
@@ -25,7 +26,12 @@ import {
   renderJwt,
   renderRbac,
   renderRolesSeeder,
+  renderSocialConfig,
+  renderSocialController,
+  renderSocialService,
+  SOCIAL_PROVIDERS,
   usesApiKeys,
+  usesSocial,
   usesJwt,
   usesRoles,
   type AuthChoice,
@@ -33,9 +39,11 @@ import {
   type AuthStrategy,
   type Paths,
   type RoleMode,
+  type SocialProvider,
 } from "./auth-files";
 
-export type { AuthStrategy, RoleMode } from "./auth-files";
+export type { AuthStrategy, RoleMode, SocialProvider } from "./auth-files";
+export const SOCIAL_PROVIDER_NAMES = Object.keys(SOCIAL_PROVIDERS) as SocialProvider[];
 export const AUTH_STRATEGIES: readonly AuthStrategy[] = ["jwt", "api-key", "both"];
 export const ROLE_MODES: readonly RoleMode[] = ["none", "single", "multiple"];
 
@@ -47,6 +55,8 @@ export type AuthOptions = {
   roles?: string;
   /** Roles grant permissions. Prompted for when missing in a terminal. */
   permissions?: boolean;
+  /** scaffold:auth only: social sign-in providers, comma-separated (`google,github`). */
+  social?: string;
   /** Overwrite generated auth files that already exist. */
   force?: boolean;
   /** Prompt when run in a terminal. */
@@ -72,6 +82,18 @@ async function ask(opts: AuthOptions, withStrategy: boolean, defaultRoles: RoleM
   let strategy = opts.strategy as AuthStrategy | undefined;
   let roles = opts.roles as RoleMode | undefined;
   let permissions = opts.permissions;
+  let social: SocialProvider[] | undefined;
+  if (opts.social !== undefined) {
+    if (!withStrategy) throw new CliError("--social needs scaffold:auth.");
+    const names = opts.social.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    const unknown = names.filter((n) => !SOCIAL_PROVIDER_NAMES.includes(n as SocialProvider));
+    if (unknown.length || !names.length) {
+      throw new CliError(
+        `Unknown --social provider${unknown.length > 1 ? "s" : ""} "${unknown.join(", ")}". Choose from: ${SOCIAL_PROVIDER_NAMES.join(", ")}.`,
+      );
+    }
+    social = [...new Set(names)] as SocialProvider[];
+  }
   if (strategy !== undefined && !AUTH_STRATEGIES.includes(strategy)) {
     throw new CliError(`Unknown strategy "${strategy}". Choose from: ${AUTH_STRATEGIES.join(", ")}.`);
   }
@@ -110,6 +132,16 @@ async function ask(opts: AuthOptions, withStrategy: boolean, defaultRoles: RoleM
         },
       ]));
     }
+    if (withStrategy && social === undefined) {
+      ({ social } = await prompt.prompt([
+        {
+          type: "checkbox",
+          name: "social",
+          message: "Social sign-in (space to pick, enter for none):",
+          choices: SOCIAL_PROVIDER_NAMES,
+        },
+      ]));
+    }
     if (roles !== "none" && permissions === undefined) {
       ({ permissions } = await prompt.prompt([
         { type: "confirm", name: "permissions", message: "Should roles grant permissions?", default: true },
@@ -121,6 +153,7 @@ async function ask(opts: AuthOptions, withStrategy: boolean, defaultRoles: RoleM
     strategy: withStrategy ? (strategy ?? "jwt") : undefined,
     roles,
     permissions: roles !== "none" && permissions === true,
+    social: withStrategy ? (social ?? []) : [],
   };
 }
 
@@ -129,12 +162,20 @@ function tableTemplates(projectRoot: string, plan: AuthChoice): { users: ModelTe
   const domains = allDomains(projectRoot);
   const t = (name: string) => findTemplate(domains, `common/${name}`);
   let users = t("user");
+  // Social-only users have no password, and some providers share no verified email.
+  if (usesSocial(plan)) {
+    users = {
+      ...users,
+      fields: users.fields.map((f) => (f.name === "password" || f.name === "email" ? { ...f, nullable: true } : f)),
+    };
+  }
   if (plan.roles === "single") users = { ...users, fields: [...users.fields, ...parseFieldSpec("role_id:nullOnDelete")] };
   const others: ModelTemplate[] = [];
   if (usesRoles(plan)) others.push(t("role"));
   if (plan.permissions) others.push(t("permission"), t("role_permission"));
   if (plan.roles === "multiple") others.push(t("user_role"));
   if (usesApiKeys(plan)) others.push(t("api_key"));
+  if (usesSocial(plan)) others.push(t("social_account"));
   return { users, others };
 }
 
@@ -271,16 +312,28 @@ function patchApp(projectRoot: string, plan: AuthPlan) {
       has: /\.useAuthentication\s*\(/,
     });
   }
+  if (usesSocial(plan)) {
+    register.push({
+      name: "oauthOptions",
+      from: `./auth/social${ext}`,
+      line: "app.useOAuth(oauthOptions());",
+      has: /\.useOAuth\s*\(/,
+    });
+  }
   register.push({
     name: "AppAuthorization",
     from: `./auth/authorization${ext}`,
     line: "app.useAuthorization(AppAuthorization);",
     has: /\.useAuthorization\s*\(/,
   });
+  const wanted = [
+    ...(plan.strategy ? [{ name: "AuthController", from: `./controllers/auth.controller${ext}` }] : []),
+    ...(usesSocial(plan) ? [{ name: "SocialAuthController", from: `./controllers/social-auth.controller${ext}` }] : []),
+  ];
   const manual = () => {
     const steps = [
       ...register.map((r) => `import { ${r.name} } from "${r.from}";  ${r.line}`),
-      ...(plan.strategy ? [`import { AuthController } from "./controllers/auth.controller${ext}";  app.useControllers([..., AuthController])`] : []),
+      ...wanted.map((c) => `import { ${c.name} } from "${c.from}";  app.useControllers([..., ${c.name}])`),
     ];
     log.info(`  Register them in your app:\n${steps.map((s) => `    ${s}`).join("\n")}`);
   };
@@ -296,8 +349,8 @@ function patchApp(projectRoot: string, plan: AuthPlan) {
   }
   const imports = add.map((r) => `import { ${r.name} } from ${quote}${r.from}${quote};`);
   const controllers = /\.useControllers\s*\(\s*\[([^\]]*)\]/;
-  const addController = !!plan.strategy && !/\bAuthController\b/.test(source);
-  if (addController) imports.push(`import { AuthController } from ${quote}./controllers/auth.controller${ext}${quote};`);
+  const addControllers = wanted.filter((c) => !new RegExp(`\\b${c.name}\\b`).test(source));
+  for (const c of addControllers) imports.push(`import { ${c.name} } from ${quote}${c.from}${quote};`);
   if (!imports.length) return;
 
   const last = [...source.matchAll(/^import .*;[ \t]*$/gm)].pop();
@@ -315,22 +368,26 @@ function patchApp(projectRoot: string, plan: AuthPlan) {
     const index = at !== -1 ? at : exportAt !== -1 ? exportAt : source.length;
     source = `${source.slice(0, index)}${lines}\n\n${source.slice(index)}`;
   }
-  let registered = !addController;
-  if (addController) {
+  let registered = !addControllers.length;
+  if (addControllers.length) {
     const m = source.match(controllers);
     if (m) {
       const list = m[1].trim();
-      source = source.replace(controllers, (whole) => whole.replace(`[${m[1]}]`, `[${list ? `${list.replace(/,\s*$/, "")}, ` : ""}AuthController]`));
+      const names = addControllers.map((c) => c.name).join(", ");
+      source = source.replace(controllers, (whole) => whole.replace(`[${m[1]}]`, `[${list ? `${list.replace(/,\s*$/, "")}, ` : ""}${names}]`));
       registered = true;
     }
   }
   fs.writeFileSync(file, source, "utf8");
   log.success("Updated: src/app.ts");
-  if (!registered) log.info("  Add AuthController to your app's controllers: app.useControllers([..., AuthController])");
+  if (!registered) {
+    const names = addControllers.map((c) => c.name).join(", ");
+    log.info(`  Add ${names} to your app's controllers: app.useControllers([..., ${names}])`);
+  }
 }
 
-/** JWT_SECRET and JWT_EXPIRES_IN in .env (and .env.example, without the secret). */
-function patchEnv(projectRoot: string) {
+/** Append the missing keys to .env (created if missing) and .env.example (if it exists). */
+function appendEnv(projectRoot: string, comment: string, env: Record<string, string>, example: Record<string, string>) {
   const append = (name: string, values: Record<string, string>, create: boolean) => {
     const file = path.join(projectRoot, name);
     if (!fs.existsSync(file) && !create) return;
@@ -338,15 +395,53 @@ function patchEnv(projectRoot: string) {
     const missing = Object.entries(values).filter(([k]) => !new RegExp(`^\\s*${k}\\s*=`, "m").test(source));
     if (!missing.length) return;
     const block = [
-      "# Auth (megh scaffold:auth): signing key for access tokens and their lifetime.",
+      comment,
       ...missing.map(([k, v]) => `${k}=${v}`),
     ].join("\n");
     const head = source.trimEnd();
     fs.writeFileSync(file, `${head ? `${head}\n\n` : ""}${block}\n`, "utf8");
     log.success(`Updated: ${name} (${missing.map(([k]) => k).join(", ")})`);
   };
-  append(".env", { JWT_SECRET: crypto.randomBytes(48).toString("hex"), JWT_EXPIRES_IN: "1d" }, true);
-  append(".env.example", { JWT_SECRET: "", JWT_EXPIRES_IN: "1d" }, false);
+  append(".env", env, true);
+  append(".env.example", example, false);
+}
+
+/** JWT_SECRET and JWT_EXPIRES_IN in .env (and .env.example, without the secret). */
+function patchEnv(projectRoot: string) {
+  appendEnv(
+    projectRoot,
+    "# Auth (megh scaffold:auth): signing key for access tokens and their lifetime.",
+    { JWT_SECRET: crypto.randomBytes(48).toString("hex"), JWT_EXPIRES_IN: "1d" },
+    { JWT_SECRET: "", JWT_EXPIRES_IN: "1d" },
+  );
+}
+
+/** The app's URL, the state-cookie secret and each provider's keys. */
+function patchSocialEnv(projectRoot: string, plan: AuthPlan) {
+  const envFile = path.join(projectRoot, ".env");
+  const port = fs.existsSync(envFile) ? fs.readFileSync(envFile, "utf8").match(/^\s*PORT\s*=\s*(\d+)/m)?.[1] : undefined;
+  const keys = Object.fromEntries(plan.social.flatMap((name) => SOCIAL_PROVIDERS[name].env.map((k) => [k, ""])));
+  const shared = { APP_URL: `http://localhost:${port ?? "3000"}`, OAUTH_RETURN_ORIGINS: "" };
+  appendEnv(
+    projectRoot,
+    "# Social sign-in (megh scaffold:auth --social): callback URLs are APP_URL + /auth/<provider>/callback.",
+    { ...shared, OAUTH_SECRET: crypto.randomBytes(32).toString("hex"), ...keys },
+    { ...shared, OAUTH_SECRET: "", ...keys },
+  );
+}
+
+/** `@meghjs/oauth` in package.json, released with core. */
+function patchPackageJson(projectRoot: string) {
+  const file = path.join(projectRoot, "package.json");
+  if (!fs.existsSync(file)) return;
+  const source = fs.readFileSync(file, "utf8");
+  const pkg = JSON.parse(source) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+  if (pkg.dependencies?.["@meghjs/oauth"] || pkg.devDependencies?.["@meghjs/oauth"]) return;
+  pkg.dependencies = { ...pkg.dependencies, "@meghjs/oauth": coreRange() };
+  pkg.dependencies = Object.fromEntries(Object.entries(pkg.dependencies).sort(([a], [b]) => a.localeCompare(b)));
+  const indent = source.match(/^[ \t]+(?=")/m)?.[0] ?? "  ";
+  fs.writeFileSync(file, `${JSON.stringify(pkg, null, indent)}\n`, "utf8");
+  log.success("Updated: package.json (@meghjs/oauth)");
 }
 
 /**
@@ -408,6 +503,11 @@ async function generate(projectRoot: string, choice: AuthChoice, opts: AuthOptio
     files["src/services/auth.service.ts"] = (p) => renderAuthService(p, paths);
     files["src/controllers/auth.controller.ts"] = (p) => renderAuthController(p, paths);
   }
+  if (usesSocial(choice)) {
+    files["src/auth/social.ts"] = renderSocialConfig;
+    files["src/services/social-auth.service.ts"] = (p) => renderSocialService(p, paths);
+    files["src/controllers/social-auth.controller.ts"] = (p) => renderSocialController(p, paths);
+  }
   files["src/auth/authorization.ts"] = (p) => renderAuthorization(p, paths);
   if (usesRoles(choice)) {
     files["src/auth/rbac.ts"] = (p) => renderRbac(p, paths);
@@ -428,7 +528,13 @@ async function generate(projectRoot: string, choice: AuthChoice, opts: AuthOptio
     ...(existingUsers ? existingUsers.columns.map((c) => c.name) : ["id", ...users.fields.map((f) => f.name)]),
     ...addColumns.map((f) => f.name),
   ]);
-  const expected: AuthPlan = { ...choice, userColumns: expectedColumns };
+  const expectedNullable = new Set(
+    existingUsers
+      ? existingUsers.columns.filter((c) => !c.notNull).map((c) => c.name)
+      : users.fields.filter((f) => f.nullable).map((f) => f.name),
+  );
+  for (const f of addColumns) expectedNullable.add(f.name);
+  const expected: AuthPlan = { ...choice, userColumns: expectedColumns, nullableUserColumns: expectedNullable };
   const renderFor = (rel: string, p: AuthPlan) => formatGeneratedTs(at(rel), files[rel](p), projectRoot);
   const same = (rel: string) => fs.existsSync(at(rel)) && fs.readFileSync(at(rel), "utf8") === renderFor(rel, expected);
   if (!opts.force) {
@@ -469,7 +575,11 @@ async function generate(projectRoot: string, choice: AuthChoice, opts: AuthOptio
   }
 
   const usersTable = readMigrationSchema(migrationsDir).get("users");
-  const plan: AuthPlan = { ...choice, userColumns: new Set(usersTable?.columns.map((c) => c.name) ?? []) };
+  const plan: AuthPlan = {
+    ...choice,
+    userColumns: new Set(usersTable?.columns.map((c) => c.name) ?? []),
+    nullableUserColumns: new Set(usersTable?.columns.filter((c) => !c.notNull).map((c) => c.name) ?? []),
+  };
   patchModels(projectRoot, plan);
 
   for (const [rel] of Object.entries(files)) {
@@ -486,7 +596,27 @@ async function generate(projectRoot: string, choice: AuthChoice, opts: AuthOptio
   if (usesRoles(plan)) patchEntrySeeder(projectRoot, seeders);
   if (usesJwt(plan)) patchEnv(projectRoot);
   if (plan.strategy) patchOpenApi(projectRoot, plan);
+  if (usesSocial(plan)) {
+    patchSocialEnv(projectRoot, plan);
+    patchPackageJson(projectRoot);
+    warnSocialColumns(projectRoot, plan);
+  }
   return plan;
+}
+
+/** An existing users table may keep password and email NOT NULL: say what that means. */
+function warnSocialColumns(projectRoot: string, plan: AuthPlan) {
+  if (plan.userColumns.has("password") && !plan.nullableUserColumns.has("password")) {
+    log.info("  users.password is NOT NULL: users who sign up with a provider get the hash of a random secret.");
+  }
+  if (!plan.nullableUserColumns.has("email")) {
+    log.warn(
+      "users.email is NOT NULL, so a provider must share a verified email to create an account (X shares none, " +
+        "Facebook's isn't verified). Make users.email nullable in a migration to accept them.",
+    );
+  } else if (projectDialect(projectRoot) === "mssql") {
+    log.warn("SQL Server allows one NULL in a unique column: replace the users.email unique index with a filtered one (WHERE email IS NOT NULL).");
+  }
 }
 
 const modelName = (snake: string) => snake.replace(/(^|_)(\w)/g, (_, __, c: string) => c.toUpperCase());
@@ -509,15 +639,26 @@ export async function scaffoldAuth(opts: AuthOptions = {}): Promise<AuthPlan> {
   const choice = await ask(opts, true, "none");
   const plan = await generate(projectRoot, choice, opts);
   warnPackages(projectRoot, plan);
+  const signedIn = usesJwt(plan) ? "{ access_token, ... }" : "{ api_key, ... }";
 
   log.info(
     [
       "",
       "  Routes:",
       "    POST /auth/register   { name, email, password }",
-      `    POST /auth/login      { email, password } → ${usesJwt(plan) ? "{ access_token, ... }" : "{ api_key, ... }"}`,
+      `    POST /auth/login      { email, password } → ${signedIn}`,
       "    GET  /auth/me",
       ...(usesApiKeys(plan) ? ["    GET|POST /auth/api-keys, DELETE /auth/api-keys/:id"] : []),
+      ...(usesSocial(plan)
+        ? [
+            `    GET  /auth/:provider      ?returnTo=&codeChallenge= → the provider (${plan.social.join(", ")})`,
+            "    GET  /auth/:provider/callback → returnTo?code=<one-time code>",
+            `    POST /auth/social/exchange { code, codeVerifier? } → ${signedIn}`,
+            `    POST /auth/:provider/token { idToken | accessToken } → ${signedIn} (mobile apps; rate-limit it)`,
+            `  Fill in the provider keys in .env (${plan.social.flatMap((n) => SOCIAL_PROVIDERS[n].env).join(", ")}),`,
+            "  then npm install.",
+          ]
+        : []),
       `  Protect a route with @Authorized()${usesRoles(plan) ? ', or @Authorized({ roles: ["admin"] })' : ""}${plan.permissions ? ' / { permissions: ["users.manage"] }' : ""}.`,
       `  Next: megh migrate${usesRoles(plan) ? " --seed (creates the admin and user roles)" : ""}`,
     ].join("\n"),
