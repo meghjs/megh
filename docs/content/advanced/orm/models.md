@@ -12,10 +12,7 @@ A model is a class that describes one table. Its decorators give the columns, ke
 Extend `Model` and describe the table with decorators:
 
 ```ts [src/models/user.model.ts]
-import {
-  Model, Table, PrimaryKey, AutoIncrement, Column,
-  CreatedAt, UpdatedAt, HasMany,
-} from '@meghjs/core';
+import { Model, Table, PrimaryKey, AutoIncrement, Column, CreatedAt, UpdatedAt, HasMany } from '@meghjs/orm';
 import { Post } from './post.model';
 
 @Table('users')

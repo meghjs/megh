@@ -9,7 +9,7 @@ For queries that don't fit a model, such as reports, bulk updates, or tables
 without a model, use `DB.table()`:
 
 ```ts
-import { DB } from '@meghjs/core';
+import { DB } from '@meghjs/orm';
 
 const top = await DB.table('orders')
   .select('customer_id')
@@ -143,7 +143,7 @@ transaction, inside `Model.transaction()`). Type it from your models with
 `DatabaseOf`:
 
 ```ts
-import { Model, type DatabaseOf } from '@meghjs/core';
+import { Model, type DatabaseOf } from '@meghjs/orm';
 
 type DB = DatabaseOf<typeof User | typeof Post>;
 
@@ -157,7 +157,8 @@ const rows = await Model.db<DB>()
 The connection is also registered in the container under `ORM_CONNECTION`:
 
 ```ts
-import { MeghContainer, ORM_CONNECTION } from '@meghjs/core';
+import { MeghContainer } from '@meghjs/core';
+import { ORM_CONNECTION } from '@meghjs/orm';
 
 const db = MeghContainer.get(ORM_CONNECTION); // Kysely<any>
 ```

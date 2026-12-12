@@ -14,7 +14,7 @@ file in `src/database/seeders/` exports `defineSeeder({ run })`, and is named
 after its file without `.seeder.ts`:
 
 ```ts [src/database/seeders/users.seeder.ts]
-import { DB, defineSeeder } from '@meghjs/core';
+import { DB, defineSeeder } from '@meghjs/orm';
 import { Role } from '../../models/role.model';
 import { User } from '../../models/user.model';
 
@@ -49,7 +49,7 @@ directly or through others, is reported as a loop.
 `Seeders` runs them from code, for example in test setup:
 
 ```ts
-import { Model, Seeders } from '@meghjs/core';
+import { Model, Seeders } from '@meghjs/orm';
 
 const seeders = new Seeders(Model.db(), { folder: `${__dirname}/database/seeders` });
 await seeders.run();         // the database seeder, else all; returns the names that ran
@@ -68,7 +68,7 @@ A factory builds rows of a model with fake values from
 with [`megh make:factory user`](/cli/database#factories):
 
 ```ts [src/database/factories/user.factory.ts]
-import { defineFactory } from '@meghjs/core';
+import { defineFactory } from '@meghjs/orm';
 import { User } from '../../models/user.model';
 import { RoleFactory } from './role.factory';
 
@@ -122,7 +122,7 @@ repeatable values:
 
 ```ts
 import { fakerDE } from '@faker-js/faker';
-import { useFaker } from '@meghjs/core';
+import { useFaker } from '@meghjs/orm';
 
 useFaker(fakerDE);
 fakerDE.seed(42); // the same values on every run

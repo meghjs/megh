@@ -21,13 +21,25 @@ letters, dedupe and the outbox work the same on every transport.
 | `rabbitmq` | A RabbitMQ broker | Production, when you run RabbitMQ |
 | `kafka` | An Apache Kafka cluster | Production, when you stream events on Kafka |
 
-The Redis client (`@redis/client`) and the RabbitMQ client (`amqplib`) ship
-with `@meghjs/core`. For `kafka`, install Confluent's client (a native
-`librdkafka` wrapper with prebuilt binaries for Linux, macOS and Windows):
+Each broker transport needs its client, which Megh loads the first time the
+transport connects. Install the one you use:
 
-```sh
+::: code-group
+```sh [redis]
+npm install @redis/client
+```
+```sh [rabbitmq]
+npm install amqplib
+```
+```sh [kafka]
 npm install @confluentinc/kafka-javascript
 ```
+:::
+
+Confluent's Kafka client is a native `librdkafka` wrapper with prebuilt
+binaries for Linux, macOS and Windows. Without the client, connecting fails
+with an error that names the `npm install` command. (Before 0.10, the Redis
+and RabbitMQ clients came with `@meghjs/core`.)
 
 The `memory` transport never leaves the process, and loses messages on
 restart. Use it to run the app without a broker.
@@ -415,7 +427,7 @@ npx megh migrate
 `make:messaging` writes:
 
 ```ts [src/database/migrations/20261128100000_create_messaging_tables.ts]
-import { createMessagingTables, defineMigration, dropMessagingTables } from "@meghjs/core";
+import { createMessagingTables, defineMigration, dropMessagingTables } from "@meghjs/orm";
 
 export default defineMigration({
   up: (schema) => createMessagingTables(schema),

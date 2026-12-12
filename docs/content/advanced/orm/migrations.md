@@ -17,7 +17,7 @@ npx megh make:migration create_users_table
 ```
 
 ```ts [src/database/migrations/20261101093000_create_users_table.ts]
-import { defineMigration } from '@meghjs/core';
+import { defineMigration } from '@meghjs/orm';
 
 export default defineMigration({
   async up(schema) {
@@ -194,7 +194,7 @@ projects already using Kysely migrations keep their history.
 at deploy time:
 
 ```ts
-import { Migrations, Model } from '@meghjs/core';
+import { Migrations, Model } from '@meghjs/orm';
 
 // After app.useMeghORM() (or Model.useConnection()):
 const migrations = new Migrations(Model.db(), { folder: `${__dirname}/database/migrations` });

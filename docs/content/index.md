@@ -122,9 +122,7 @@ export class UserController {
 ```
 
 ```ts [MeghORM]
-import {
-  Model, Table, PrimaryKey, AutoIncrement, Column, CreatedAt, HasMany,
-} from '@meghjs/core';
+import { Model, Table, PrimaryKey, AutoIncrement, Column, CreatedAt, HasMany } from '@meghjs/orm';
 import { Post } from './post.model';
 
 @Table('users')
