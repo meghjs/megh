@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.10.0-next.3](https://github.com/meghjs/megh/compare/v0.10.0-next.2...v0.10.0-next.3) (2026-12-12)
+
+### Features
+
+* **cli:** scaffold:auth --social for sign-in with Google, GitHub and others ([afd29be](https://github.com/meghjs/megh/commit/afd29befee01130116a22aeff64619001861c650))
+
+
 # [0.10.0-next.2](https://github.com/meghjs/megh/compare/v0.10.0-next.1...v0.10.0-next.2) (2026-12-12)
 
 * feat(core)!: load the Redis, RabbitMQ and BullMQ drivers as optional peers ([52f83b1](https://github.com/meghjs/megh/commit/52f83b1811becffe19bc9f51de04b7d9ca12bed7))
