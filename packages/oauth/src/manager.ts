@@ -136,6 +136,8 @@ export class OAuthManager {
       params.code_challenge_method = "S256";
     }
     if (pending.nonce) params.nonce = pending.nonce;
+    if (provider.responseMode === "form_post")
+      params.response_mode = "form_post";
     for (const [key, value] of Object.entries(params)) {
       url.searchParams.set(key, value);
     }
@@ -148,7 +150,8 @@ export class OAuthManager {
         {
           maxAge: this.options.stateMaxAge,
           secure: provider.secure,
-          sameSite: "lax",
+          // A form_post callback is a cross-site POST: Lax cookies aren't sent.
+          sameSite: provider.responseMode === "form_post" ? "none" : "lax",
         },
       ),
     );
@@ -171,7 +174,7 @@ export class OAuthManager {
       serializeCookie(provider.cookieName, "", {
         maxAge: 0,
         secure: provider.secure,
-        sameSite: "lax",
+        sameSite: provider.responseMode === "form_post" ? "none" : "lax",
       }),
     );
 
@@ -238,6 +241,11 @@ export class OAuthManager {
     const profile = await provider.profile(
       tokens,
       this.http(provider, tokens, endpoints),
+      {
+        params,
+        clientId: provider.clientId,
+        clientSecret: secretOf(provider),
+      },
     );
     if (typeof profile?.id !== "string" || profile.id === "") {
       throw new OAuthError(
@@ -375,15 +383,15 @@ export class OAuthManager {
     const headers: Record<string, string> = {
       "content-type": "application/x-www-form-urlencoded",
     };
-    if (provider.tokenAuth === "basic" && provider.clientSecret) {
+    const clientSecret = secretOf(provider);
+    if (provider.tokenAuth === "basic" && clientSecret) {
       // RFC 6749 §2.3.1: form-encode each part before base64.
       const id = encodeURIComponent(provider.clientId);
-      const secret = encodeURIComponent(provider.clientSecret);
+      const secret = encodeURIComponent(clientSecret);
       headers.authorization = `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}`;
     } else {
       form.set("client_id", provider.clientId);
-      if (provider.clientSecret)
-        form.set("client_secret", provider.clientSecret);
+      if (clientSecret) form.set("client_secret", clientSecret);
     }
 
     const { status, body } = await requestJson(
@@ -473,6 +481,11 @@ export class OAuthManager {
     };
     return http;
   }
+}
+
+function secretOf(provider: ResolvedProvider): string | undefined {
+  const secret = provider.clientSecret;
+  return typeof secret === "function" ? secret(provider.clientId) : secret;
 }
 
 function currentRequest(method: string): FastifyRequest {

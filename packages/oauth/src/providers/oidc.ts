@@ -1,5 +1,6 @@
 import { isLocalUrl } from "../http";
 import type {
+  ProfileContext,
   OAuthProfile,
   OAuthProvider,
   OAuthTokens,
@@ -13,8 +14,9 @@ export interface OidcProviderOptions extends ProviderOptions {
   issuer: string;
   /** Shown in error messages. Default "the provider". */
   displayName?: string;
-  /** Accepted `iss` values. Default `[issuer]`. */
-  issuers?: string[];
+  /** Accepted `iss` values, or a check for issuers that vary per account. Default `[issuer]`. */
+  issuers?:
+    string[] | ((iss: string, claims: Record<string, unknown>) => boolean);
   /** Skip discovery by giving the endpoints. */
   authorizeUrl?: string;
   tokenUrl?: string;
@@ -26,12 +28,15 @@ export interface OidcProviderOptions extends ProviderOptions {
   checkClaims?(claims: Record<string, unknown>): string | void;
   /** `"post"` (default) or `"basic"`. */
   tokenAuth?: "post" | "basic";
+  /** `"form_post"` for providers that POST the callback. */
+  responseMode?: "query" | "form_post";
   /** Environment variables to read the client ID and secret from. */
   env?: { clientId?: string; clientSecret?: string };
   /** Replace the default profile mapping (standard OpenID claims). */
   profile?(
     tokens: OAuthTokens,
     http: ProviderHttp,
+    context: ProfileContext,
   ): Promise<Omit<OAuthProfile, "provider">>;
 }
 
@@ -52,7 +57,12 @@ export interface OidcProviderOptions extends ProviderOptions {
 export function oidc(options: OidcProviderOptions): OAuthProvider {
   const settings: OidcSettings = {
     issuer: options.issuer,
-    issuers: options.issuers ? [...options.issuers] : undefined,
+    issuers:
+      typeof options.issuers === "function"
+        ? options.issuers
+        : options.issuers
+          ? [...options.issuers]
+          : undefined,
     jwksUri: options.jwksUri,
     userinfoUrl: options.userinfoUrl,
     algorithms: options.algorithms ? [...options.algorithms] : undefined,
@@ -68,7 +78,8 @@ export function oidc(options: OidcProviderOptions): OAuthProvider {
     tokenUrl: options.tokenUrl,
     oidc: settings,
     scopes: scopes.includes("openid") ? scopes : ["openid", ...scopes],
-    pkce: true,
+    pkce: options.pkce ?? true,
+    responseMode: options.responseMode,
     tokenAuth: options.tokenAuth ?? "post",
     authorizeParams: { ...options.authorizeParams },
     allowInsecure: isLocalUrl(options.issuer),

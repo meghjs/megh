@@ -43,6 +43,17 @@ export interface OAuthCallbackResult {
   returnTo?: string;
 }
 
+/** What else `profile()` gets besides the tokens and `http`. */
+export interface ProfileContext {
+  /**
+   * The callback's parameters (query, or form body for `form_post`). Not
+   * signed: use only for display data, such as Apple's first-login name.
+   */
+  params: Readonly<Record<string, unknown>>;
+  clientId: string;
+  clientSecret: string | undefined;
+}
+
 /** Fetches JSON from a provider's API; given to `profile()`. */
 export interface ProviderHttp {
   /** GET `url` with the access token as a Bearer token. */
@@ -64,8 +75,13 @@ export interface OidcSettings {
    * `<issuer>/.well-known/openid-configuration`.
    */
   issuer: string;
-  /** Accepted `iss` values. Default `[issuer]`. */
-  issuers?: readonly string[];
+  /**
+   * Accepted `iss` values, or a check for issuers that vary per account
+   * (Microsoft's multi-tenant endpoints). Default `[issuer]`.
+   */
+  issuers?:
+    | readonly string[]
+    | ((iss: string, claims: Record<string, unknown>) => boolean);
   /** Signing keys. Default: from discovery. */
   jwksUri?: string;
   /** Default: from discovery. */
@@ -87,7 +103,8 @@ export interface OAuthProvider {
   /** Shown in error messages: "GitHub". */
   readonly displayName: string;
   readonly clientId: string | undefined;
-  readonly clientSecret: string | undefined;
+  /** A string, or a function for secrets made per use (Apple's signed JWT). */
+  readonly clientSecret: string | ((clientId: string) => string) | undefined;
   /** Environment variables read when `clientId`/`clientSecret` aren't given. */
   readonly env?: { clientId?: string; clientSecret?: string };
   /** Required unless `oidc` is set (then discovery finds it). */
@@ -108,6 +125,12 @@ export interface OAuthProvider {
   readonly tokenAuth?: "post" | "basic";
   /** Extra, fixed query parameters for the authorize URL. */
   readonly authorizeParams?: Readonly<Record<string, string>>;
+  /**
+   * `"form_post"`: the provider POSTs the callback (Apple). The callback
+   * route must then accept POST, and the state cookie is `SameSite=None`
+   * so the browser sends it on that cross-site POST.
+   */
+  readonly responseMode?: "query" | "form_post";
   /** Headers for every request to the provider. */
   readonly headers?: Readonly<Record<string, string>>;
   /** Hosts allowed over plain http (tests, a local identity server). */
@@ -116,5 +139,6 @@ export interface OAuthProvider {
   profile(
     tokens: OAuthTokens,
     http: ProviderHttp,
+    context: ProfileContext,
   ): Promise<Omit<OAuthProfile, "provider">>;
 }
