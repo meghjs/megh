@@ -3,6 +3,24 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.10.0-next.2](https://github.com/meghjs/megh/compare/v0.10.0-next.1...v0.10.0-next.2) (2026-12-12)
+
+* feat(core)!: load the Redis, RabbitMQ and BullMQ drivers as optional peers ([52f83b1](https://github.com/meghjs/megh/commit/52f83b1811becffe19bc9f51de04b7d9ca12bed7))
+
+### Features
+
+* **cli:** confirm megh new choices, ask the app type, add ai/mcp/assistant features ([9afe21d](https://github.com/meghjs/megh/commit/9afe21d38de8ef6786565c76cf336fb38bad6691))
+* **cli:** generate @meghjs/orm imports, migrate through it, and upgrade apps to 0.10 ([ac86cb0](https://github.com/meghjs/megh/commit/ac86cb0a16c0b63ef582d586f7d6e031a9920bfe))
+
+### BREAKING CHANGES
+
+* apps on the redis or rabbitmq transports must install
+  their driver: npm install bullmq @redis/client (redis), or
+  npm install amqplib (rabbitmq). Without it, using the transport throws an
+  error naming the install command.
+
+
+
 # [0.10.0-next.1](https://github.com/meghjs/megh/compare/v0.10.0-next.0...v0.10.0-next.1) (2026-12-11)
 
 ### Bug Fixes

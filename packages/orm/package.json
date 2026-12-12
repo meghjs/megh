@@ -1,6 +1,6 @@
 {
   "name": "@meghjs/orm",
-  "version": "0.10.0-next.1",
+  "version": "0.10.0-next.2",
   "description": "Megh ORM: models, relations, migrations, seeders and factories on Kysely, as a Megh plugin",
   "author": "Tareq Hossain",
   "license": "MIT",
@@ -59,8 +59,8 @@
     "kysely": ">=0.27.0"
   },
   "peerDependencies": {
-    "@meghjs/core": "^0.10.0-next.1",
-    "@faker-js/faker": ">=9.0.0"
+    "@faker-js/faker": ">=9.0.0",
+    "@meghjs/core": "^0.10.0-next.2"
   },
   "peerDependenciesMeta": {
     "@faker-js/faker": {
@@ -68,8 +68,8 @@
     }
   },
   "devDependencies": {
-    "@meghjs/core": "^0.10.0-next.1",
     "@faker-js/faker": "^10.6.0",
+    "@meghjs/core": "^0.10.0-next.2",
     "@swc/core": "^1.16.20",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^22.20.5",

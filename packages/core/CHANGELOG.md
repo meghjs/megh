@@ -3,6 +3,26 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.10.0-next.2](https://github.com/meghjs/megh/compare/v0.10.0-next.1...v0.10.0-next.2) (2026-12-12)
+
+- feat(orm)!: move Megh ORM into its own package, @meghjs/orm ([2e9d7a7](https://github.com/meghjs/megh/commit/2e9d7a79ab79e28e6c16911e289111910a8fddfb))
+- feat(core)!: load the Redis, RabbitMQ and BullMQ drivers as optional peers ([52f83b1](https://github.com/meghjs/megh/commit/52f83b1811becffe19bc9f51de04b7d9ca12bed7))
+
+### Features
+
+- **core:** add the @meghjs/core/internal entry point for Megh's own packages ([d4ed36b](https://github.com/meghjs/megh/commit/d4ed36b5d636e75e4de24264639f053fdfa44832))
+
+### BREAKING CHANGES
+
+- apps on the redis or rabbitmq transports must install
+  their driver: npm install bullmq @redis/client (redis), or
+  npm install amqplib (rabbitmq). Without it, using the transport throws an
+  error naming the install command.
+- ORM APIs (Model, the column decorators, DB, Schema,
+  migrations, seeders, factories, useMeghORM) are no longer exported from
+  @meghjs/core. Install @meghjs/orm and import them from there; megh upgrade
+  does both.
+
 # [0.10.0-next.1](https://github.com/meghjs/megh/compare/v0.10.0-next.0...v0.10.0-next.1) (2026-12-11)
 
 ### Bug Fixes
