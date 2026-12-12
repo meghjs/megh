@@ -79,6 +79,7 @@ export function oidc(options: OidcProviderOptions): OAuthProvider {
     oidc: settings,
     scopes: scopes.includes("openid") ? scopes : ["openid", ...scopes],
     pkce: options.pkce ?? true,
+    audiences: options.audiences ? [...options.audiences] : undefined,
     responseMode: options.responseMode,
     tokenAuth: options.tokenAuth ?? "post",
     authorizeParams: { ...options.authorizeParams },

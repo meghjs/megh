@@ -29,8 +29,9 @@ class AuthController {
   signIn(
     @Param("provider") provider: string,
     @Query("returnTo", { required: false }) returnTo?: string,
+    @Query("codeChallenge", { required: false }) codeChallenge?: string,
   ) {
-    return this.oauth.redirect(provider, { returnTo });
+    return this.oauth.redirect(provider, { returnTo, codeChallenge });
   }
 
   @Post("/:provider/callback")
@@ -41,8 +42,14 @@ class AuthController {
   @Get("/:provider/callback")
   async callback(@Param("provider") provider: string) {
     try {
-      const { profile, tokens, returnTo } = await this.oauth.callback(provider);
-      return Results.Ok({ profile, scope: tokens.scope, returnTo });
+      const { profile, tokens, returnTo, codeChallenge } =
+        await this.oauth.callback(provider);
+      return Results.Ok({
+        profile,
+        scope: tokens.scope,
+        returnTo,
+        codeChallenge,
+      });
     } catch (error) {
       if (error instanceof OAuthError) {
         return Results.Json(
@@ -96,8 +103,16 @@ export function cookiesOf(res: { headers: Record<string, unknown> }): string[] {
 }
 
 /** Start a sign-in; returns the provider URL and the browser's cookie. */
-export async function startSignIn(app: MeghApplication, provider: string) {
-  const res = await app.inject({ method: "GET", url: `/auth/${provider}` });
+export async function startSignIn(
+  app: MeghApplication,
+  provider: string,
+  query: Record<string, string> = {},
+) {
+  const qs = new URLSearchParams(query).toString();
+  const res = await app.inject({
+    method: "GET",
+    url: `/auth/${provider}${qs ? `?${qs}` : ""}`,
+  });
   expect(res.statusCode).toBe(302);
   const set = cookiesOf(res).find((c) =>
     c.startsWith(`megh_oauth_${provider}=`),

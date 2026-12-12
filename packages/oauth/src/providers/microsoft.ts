@@ -67,6 +67,7 @@ export function microsoft(options: MicrosoftOptions = {}): OAuthProvider {
     },
     scopes: options.scopes ?? ["openid", "email", "profile"],
     authorizeParams: options.authorizeParams,
+    audiences: options.audiences,
     pkce: options.pkce,
     async profile(tokens) {
       const claims = tokens.idTokenClaims ?? {};

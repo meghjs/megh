@@ -36,6 +36,7 @@ export function google(options: GoogleOptions = {}): OAuthProvider {
       ...(domain ? { hd: domain } : {}),
       ...options.authorizeParams,
     },
+    audiences: options.audiences,
     checkClaims: domain
       ? (claims) =>
           claims.hd === domain

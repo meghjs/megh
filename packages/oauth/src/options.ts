@@ -1,3 +1,4 @@
+import { MemoryCodeStore, type OAuthCodeStore } from "./codes";
 import { SystemUseError } from "./core";
 import { assertSecureUrl } from "./http";
 import type { OAuthProvider } from "./types";
@@ -26,6 +27,20 @@ export interface OAuthOptions {
   stateMaxAge?: number;
   /** Timeout for each request to a provider, in milliseconds. Default 10000. */
   timeoutMs?: number;
+  /**
+   * Origins `returnTo` may point at besides this site, such as a separate
+   * frontend: `["https://app.example.com"]`. Each must be https (or
+   * localhost). Anything else is dropped.
+   */
+  allowedReturnOrigins?: string[];
+  /**
+   * Where `issueCode()` keeps one-time codes. Default: this process's
+   * memory. With several app instances, use a shared store
+   * (`new RedisCodeStore(redis)`).
+   */
+  codeStore?: OAuthCodeStore;
+  /** How long a one-time code lasts, in seconds. Default 60, at most 600. */
+  codeTtl?: number;
 }
 
 export interface ResolvedProvider extends OAuthProvider {
@@ -41,6 +56,9 @@ export interface ResolvedOptions {
   secrets: string[];
   stateMaxAge: number;
   timeoutMs: number;
+  returnOrigins: Set<string>;
+  codeStore: OAuthCodeStore;
+  codeTtlMs: number;
 }
 
 const NAME = /^[a-z0-9][a-z0-9_-]{0,31}$/;
@@ -157,5 +175,40 @@ export function resolveOptions(
       "[Megh OAuth] stateMaxAge and timeoutMs must be positive numbers.",
     );
   }
-  return { providers, secrets, stateMaxAge, timeoutMs };
+  const returnOrigins = new Set<string>();
+  for (const origin of options.allowedReturnOrigins ?? []) {
+    const url = assertSecureUrl(origin, "allowedReturnOrigins", true);
+    if (url.origin !== origin.replace(/\/+$/, "")) {
+      throw new SystemUseError(
+        `[Megh OAuth] allowedReturnOrigins takes origins only (scheme, host and port), like "https://app.example.com"; got ${JSON.stringify(origin)}.`,
+      );
+    }
+    returnOrigins.add(url.origin);
+  }
+
+  const codeTtl = options.codeTtl ?? 60;
+  if (!(codeTtl > 0 && codeTtl <= 600)) {
+    throw new SystemUseError(
+      "[Megh OAuth] codeTtl is in seconds, more than 0 and at most 600.",
+    );
+  }
+  const codeStore = options.codeStore ?? new MemoryCodeStore();
+  if (
+    typeof codeStore.set !== "function" ||
+    typeof codeStore.take !== "function"
+  ) {
+    throw new SystemUseError(
+      "[Megh OAuth] codeStore needs set(key, value, ttlMs) and take(key).",
+    );
+  }
+
+  return {
+    providers,
+    secrets,
+    stateMaxAge,
+    timeoutMs,
+    returnOrigins,
+    codeStore,
+    codeTtlMs: codeTtl * 1000,
+  };
 }

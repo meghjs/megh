@@ -19,6 +19,11 @@ export interface ProviderOptions {
   authorizeParams?: Record<string, string>;
   /** Send a PKCE S256 challenge. Each provider has its default. */
   pkce?: boolean;
+  /**
+   * More client IDs whose ID tokens `verifyToken()` accepts: your iOS and
+   * Android apps' client IDs, or Apple's bundle ID.
+   */
+  audiences?: string[];
 }
 
 export interface OAuth2ProviderOptions extends ProviderOptions {
@@ -38,6 +43,8 @@ export interface OAuth2ProviderOptions extends ProviderOptions {
   allowInsecure?: boolean;
   /** Environment variables to read the client ID and secret from. */
   env?: { clientId?: string; clientSecret?: string };
+  /** For `verifyToken()`: check an access token was issued to this app. */
+  verifyAccessToken?: OAuthProvider["verifyAccessToken"];
   /** Read the profile with the access token. */
   profile(
     tokens: OAuthTokens,
@@ -87,6 +94,8 @@ export function oauth2(options: OAuth2ProviderOptions): OAuthProvider {
     tokenAuth: options.tokenAuth ?? "post",
     authorizeParams: { ...options.authorizeParams },
     responseMode: options.responseMode,
+    audiences: options.audiences ? [...options.audiences] : undefined,
+    verifyAccessToken: options.verifyAccessToken,
     headers: options.headers ? { ...options.headers } : undefined,
     allowInsecure: options.allowInsecure ?? false,
     profile: options.profile,
