@@ -230,7 +230,8 @@ export class UsersController {
 ```
 
 ```ts [services/user.service.ts]
-import { AppService, type CreateInput, type PageRequest, type UpdateInput } from '@meghjs/core';
+import { AppService, type PageRequest } from '@meghjs/core';
+import { type CreateInput, type UpdateInput } from '@meghjs/orm';
 import { User } from '../models/user.model';
 
 @AppService
@@ -269,7 +270,7 @@ export class UserService {
 ```
 
 ```ts [models/user.model.ts]
-import { Model, Table, PrimaryKey, AutoIncrement, Column, CreatedAt, UpdatedAt } from '@meghjs/core';
+import { Model, Table, PrimaryKey, AutoIncrement, Column, CreatedAt, UpdatedAt } from '@meghjs/orm';
 
 @Table('users')
 export class User extends Model {

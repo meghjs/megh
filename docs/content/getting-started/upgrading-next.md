@@ -9,6 +9,10 @@ Changes on `main` since 0.9.0 that will ship in the next release.
 
 Upgrading from 0.8? See [Upgrading to 0.9](/getting-started/upgrading-0.9).
 
+These changes ship in 0.10, together with the new `@meghjs/orm` package and
+the optional messaging clients. [Upgrading to 0.10](/getting-started/upgrading-0.10)
+covers all of them.
+
 ## Breaking changes
 
 ### `authorize()` is fail-closed
