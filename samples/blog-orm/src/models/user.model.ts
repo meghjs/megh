@@ -1,4 +1,4 @@
-import { Model, hasMany } from "@meghjs/core";
+import { Model, hasMany } from "@meghjs/orm";
 import { Comment } from "./comment.model";
 import { Post } from "./post.model";
 

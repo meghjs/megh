@@ -1,4 +1,4 @@
-import { Model, belongsTo, belongsToMany, hasMany, type Scope } from "@meghjs/core";
+import { Model, belongsTo, belongsToMany, hasMany, type Scope } from "@meghjs/orm";
 import { Comment } from "./comment.model";
 import { Tag } from "./tag.model";
 import { User } from "./user.model";

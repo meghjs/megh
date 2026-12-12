@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { Migrations, type Migration } from '@meghjs/core';
+import { Migrations, type Migration } from '@meghjs/orm';
 import app from '../src/app';
 import db from '../src/database/connection';
 import { seed } from '../src/database/seed';

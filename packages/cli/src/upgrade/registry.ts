@@ -1,6 +1,7 @@
 import type { Codemod } from "./codemod";
 import { codemods080, dependencies080 } from "./codemods/v0.8.0";
 import { codemods090 } from "./codemods/v0.9.0";
+import { codemods0100, dependencies0100 } from "./codemods/v0.10.0";
 import { baseVersion, compareVersions } from "../utils/semver";
 
 /**
@@ -14,12 +15,16 @@ export type DependencyChange = {
   remove?: string[];
   /** Packages to add: name → version range. */
   add?: Record<string, string>;
+  /** Packages to add at the version being upgraded to (released with core). */
+  addAtTarget?: string[];
+  /** Whether the project needs `add` / `addAtTarget`, from its source texts. Defaults to yes. */
+  when?: (srcTexts: string[]) => boolean;
   guide: string;
 };
 
-export const CODEMODS: Codemod[] = [...codemods080, ...codemods090];
+export const CODEMODS: Codemod[] = [...codemods080, ...codemods090, ...codemods0100];
 
-export const DEPENDENCY_CHANGES: DependencyChange[] = [dependencies080];
+export const DEPENDENCY_CHANGES: DependencyChange[] = [dependencies080, dependencies0100];
 
 /**
  * True when moving from `current` to `target` crosses `version`: it is newer

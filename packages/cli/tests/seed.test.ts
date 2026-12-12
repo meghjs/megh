@@ -26,7 +26,7 @@ describe("make:seeder", () => {
   it("writes src/database/seeders/<name>.seeder.ts, named after the table", () => {
     const file = makeSeeder("users", { cwd: tmp });
     expect(rel(file)).toBe("src/database/seeders/users.seeder.ts");
-    expect(read(file)).toContain('import { defineSeeder } from "@meghjs/core";');
+    expect(read(file)).toContain('import { defineSeeder } from "@meghjs/orm";');
     expect(read(file)).toContain('DB.table("users")');
     expect(rel(makeSeeder("BlogPostSeeder", { cwd: tmp }))).toBe("src/database/seeders/blog_post.seeder.ts");
     expect(out.join("\n")).toMatch(/runs every seeder in file-name order[\s\S]*megh make:seeder database/);
@@ -75,7 +75,7 @@ describe("db:seed", () => {
 
     fs.writeFileSync(
       makeMigration("create_roles_table", { cwd: root, now: new Date(2026, 0, 1) }),
-      `import { defineMigration } from "@meghjs/core";
+      `import { defineMigration } from "@meghjs/orm";
 
 export default defineMigration({
   async up(schema) {
@@ -92,7 +92,7 @@ export default defineMigration({
     );
     write(
       "src/models/role.model.ts",
-      `import { AutoIncrement, Column, Model, PrimaryKey, Table } from "@meghjs/core";
+      `import { AutoIncrement, Column, Model, PrimaryKey, Table } from "@meghjs/orm";
 
 @Table("roles")
 export class Role extends Model {
@@ -103,7 +103,7 @@ export class Role extends Model {
     );
     write(
       "src/database/seeders/roles.seeder.ts",
-      `import { defineSeeder } from "@meghjs/core";
+      `import { defineSeeder } from "@meghjs/orm";
 import { Role } from "../../models/role.model";
 
 export default defineSeeder({
@@ -115,7 +115,7 @@ export default defineSeeder({
     );
     write(
       "src/database/seeders/editors.seeder.ts",
-      `import { DB, defineSeeder } from "@meghjs/core";
+      `import { DB, defineSeeder } from "@meghjs/orm";
 
 export default defineSeeder({
   async run() {
@@ -156,7 +156,7 @@ export default defineSeeder({
     await runCli(["migrate"], { cwd: root });
     write(
       "src/database/seeders/database.seeder.ts",
-      `import { defineSeeder } from "@meghjs/core";
+      `import { defineSeeder } from "@meghjs/orm";
 
 export default defineSeeder({
   async run({ call }) {
@@ -179,7 +179,7 @@ export default defineSeeder({
     await runCli(["migrate"], { cwd: root });
     write(
       "src/database/seeders/zz_broken.seeder.ts",
-      `import { defineSeeder } from "@meghjs/core";
+      `import { defineSeeder } from "@meghjs/orm";
 export default defineSeeder({ async run() { throw new Error("boom"); } });
 `,
     );

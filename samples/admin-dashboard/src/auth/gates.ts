@@ -1,4 +1,5 @@
-import type { MeghApplication, Row } from "@meghjs/core";
+import type { MeghApplication } from "@meghjs/core";
+import { type Row } from "@meghjs/orm";
 import { SYSTEM_ROLES, type Role } from "../models/role.model";
 import type { Permission } from "../models/permission.model";
 import { hasPermission, type CurrentUser } from "./current-user";

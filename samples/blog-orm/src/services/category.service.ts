@@ -1,4 +1,5 @@
-import { AppService, type CreateInput, type PageRequest, type UpdateInput } from '@meghjs/core';
+import { AppService, type PageRequest } from '@meghjs/core';
+import { type CreateInput, type UpdateInput } from '@meghjs/orm';
 import { Category } from '../models/category.model';
 
 @AppService

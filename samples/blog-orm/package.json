@@ -28,6 +28,7 @@
   "dependencies": {
     "@meghjs/cli": "file:../../packages/cli",
     "@meghjs/core": "file:../../packages/core",
+    "@meghjs/orm": "file:../../packages/orm",
     "better-sqlite3": "^13.0.3",
     "kysely": "^0.29.7",
     "reflect-metadata": "^0.2.2"

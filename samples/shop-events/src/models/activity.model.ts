@@ -1,4 +1,4 @@
-import { Model } from "@meghjs/core";
+import { Model } from "@meghjs/orm";
 
 export type ActivityKind = "listener" | "broadcast" | "worker" | "queue" | "task";
 

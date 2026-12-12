@@ -385,7 +385,11 @@ export function packageJson(
   // DTO decorators (IsString, Type, …) come from @meghjs/core.
   pick("reflect-metadata");
   if (features.includes("cors")) pick("@fastify/cors");
-  if (features.includes("orm")) pick(...DATABASE_SETUP[database].drivers);
+  // Megh ORM is its own package since 0.10, released with core.
+  if (features.includes("orm")) {
+    deps["@meghjs/orm"] = coreRange();
+    pick(...DATABASE_SETUP[database].drivers);
+  }
   // useOpenApi() builds the spec with @fastify/swagger and serves it with Swagger UI.
   if (features.includes("openapi")) pick("@fastify/swagger", "@fastify/swagger-ui");
   // @meghjs/ai is released with the CLI; it loads as a plugin once installed.

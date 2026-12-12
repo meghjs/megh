@@ -1,12 +1,14 @@
 /**
- * The ORM as a Megh plugin. It ships inside `@meghjs/core` for now and is
- * registered as a built-in plugin; once it moves to `@meghjs/orm`, the
- * package's `"megh": { "plugin": … }` entry points here instead.
+ * The ORM as a Megh plugin. The package's `"megh": { "plugin": … }` entry
+ * points here, so an app that depends on `@meghjs/orm` gets `useMeghORM()`
+ * without registering anything.
  */
 import type { Kysely } from "kysely";
 import {
   Environment,
+  MeghApplication,
   MeghConfig,
+  SystemUseError,
   definePlugin,
   type MeghConfigClass,
   type PluginContext,
@@ -31,9 +33,24 @@ function readEnv(ctx: PluginContext) {
 
 let warnedUseDatabase = false;
 
+/**
+ * The app and the ORM must share one `@meghjs/core`. With two copies (the
+ * ORM's own nested under node_modules/@meghjs/orm), models would register
+ * in a container the app never reads, and nothing would say why.
+ */
+export function assertSameCore(app: unknown): void {
+  if (app instanceof MeghApplication) return;
+  throw new SystemUseError(
+    "[Megh ORM] Two copies of @meghjs/core are installed: the app's and the one @meghjs/orm loads. " +
+      "Install matching versions (npm install @meghjs/core@<version> @meghjs/orm@<version>) " +
+      "and check `npm ls @meghjs/core` shows a single copy.",
+  );
+}
+
 export const ormPlugin = definePlugin({
   name: "@meghjs/orm",
   register(ctx) {
+    assertSameCore(ctx.app);
     ctx.extend(
       "useMeghORM",
       (options?: DatabaseOptions | MeghConfigClass<DatabaseOptions>) => {

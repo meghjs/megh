@@ -26,7 +26,8 @@ const SRC = path.join(ROOT, "src");
 const BASELINE = path.join(__dirname, "boundaries.baseline.json");
 
 /** Modules planned to become their own packages. */
-const SPLIT = ["orm", "queue", "mail", "storage"];
+// The ORM was the first to go: @meghjs/orm since 0.10.
+const SPLIT = ["queue", "mail", "storage"];
 /** Messaging transport drivers that should become optional peers. */
 const DRIVER_PACKAGES = ["@redis/client", "amqplib", "bullmq", "ioredis"];
 

@@ -26,7 +26,7 @@ app.useControllers([HomeController]);
 export default app;
 `;
 
-const ENTRY_SEEDER = `import { defineSeeder } from "@meghjs/core";
+const ENTRY_SEEDER = `import { defineSeeder } from "@meghjs/orm";
 
 // \`megh db:seed\` runs this seeder. Call the others from here, in order.
 export default defineSeeder({

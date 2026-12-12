@@ -1,4 +1,5 @@
-import { AppService, Model } from "@meghjs/core";
+import { AppService } from "@meghjs/core";
+import { Model } from "@meghjs/orm";
 import { hashPassword, verifyPassword } from "../auth/password";
 import type { RegisterForm } from "../dtos/auth.dto";
 import { DEFAULT_ROLE, Role } from "../models/role.model";

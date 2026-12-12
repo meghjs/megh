@@ -1,4 +1,4 @@
-import { defineSeeder } from "@meghjs/core";
+import { defineSeeder } from "@meghjs/orm";
 import { Product } from "../../models/product.model";
 
 const PRODUCTS = [

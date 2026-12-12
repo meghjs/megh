@@ -1,4 +1,5 @@
-import { AppService, Model } from "@meghjs/core";
+import { AppService } from "@meghjs/core";
+import { Model } from "@meghjs/orm";
 import { hashPassword } from "../auth/password";
 import type { UserForm } from "../dtos/user.dto";
 import { User } from "../models/user.model";

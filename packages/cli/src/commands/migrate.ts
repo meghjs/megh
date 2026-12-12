@@ -64,7 +64,8 @@ export type MigrateOptions = {
 const MARKER = "__MEGH_MIGRATE__";
 
 /**
- * Runs in a child process: loads `.env` and @meghjs/core from the project,
+ * Runs in a child process: loads `.env` and the ORM from the project
+ * (@meghjs/orm, or @meghjs/core before 0.10, which bundled it),
  * connects from the settings (or loads a legacy connection module), runs
  * the action, prints the result as JSON after MARKER and closes the
  * connection.
@@ -80,10 +81,15 @@ const send = (value) => console.log(${JSON.stringify(MARKER)} + JSON.stringify(v
   try {
     const env = path.join(root, ".env");
     if (fs.existsSync(env) && typeof process.loadEnvFile === "function") process.loadEnvFile(env);
-    let core;
-    try { core = require(require.resolve("@meghjs/core", { paths: [root] })); }
-    catch { throw new Error("@meghjs/core is not installed in this project."); }
-    if (typeof core.Migrations !== "function") throw new Error("This @meghjs/core version has no migrations; upgrade it.");
+    const load = (name) => { try { return require(require.resolve(name, { paths: [root] })); } catch { return undefined; } };
+    // The ORM is its own package since 0.10; older apps have it in core.
+    let core = load("@meghjs/orm");
+    if (!core) {
+      core = load("@meghjs/core");
+      if (!core || typeof core.Migrations !== "function") {
+        throw new Error("Megh ORM is not installed in this project. Run: npm install @meghjs/orm");
+      }
+    }
     if (connection) {
       const mod = await __meghLoadModule(connection);
       db = mod && (mod.default || mod.db);
@@ -92,13 +98,13 @@ const send = (value) => console.log(${JSON.stringify(MARKER)} + JSON.stringify(v
       }
     } else {
       if (typeof core.createDatabase !== "function") {
-        throw new Error("This @meghjs/core version can't connect from DATABASE_URL; upgrade it, or export a Kysely instance from src/database/connection.ts.");
+        throw new Error("This Megh ORM version can't connect from DATABASE_URL; upgrade it, or export a Kysely instance from src/database/connection.ts.");
       }
       db = core.createDatabase(core.resolveDatabaseOptions(settings));
     }
     if (action === "seed") {
       const [name, force] = args;
-      if (typeof core.Seeders !== "function") throw new Error("This @meghjs/core version has no seeders; upgrade it.");
+      if (typeof core.Seeders !== "function") throw new Error("This Megh ORM version has no seeders; upgrade it.");
       if (process.env.NODE_ENV === "production" && !force) {
         throw new Error("NODE_ENV is production. Pass --force to seed anyway.");
       }

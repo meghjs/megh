@@ -1,4 +1,4 @@
-import { Model, belongsToMany } from "@meghjs/core";
+import { Model, belongsToMany } from "@meghjs/orm";
 import { Permission } from "./permission.model";
 import { User } from "./user.model";
 

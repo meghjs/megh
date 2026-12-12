@@ -29,7 +29,7 @@ const migration = (name: string, source: string) => {
 const modelFile = () => path.join(tmp, "src", "models", "user.model.ts");
 const readModel = () => fs.readFileSync(modelFile(), "utf8");
 
-const CREATE_USERS = `import { defineMigration } from "@meghjs/core";
+const CREATE_USERS = `import { defineMigration } from "@meghjs/orm";
 
 export default defineMigration({
   async up(schema) {
@@ -47,7 +47,7 @@ export default defineMigration({
 });
 `;
 
-const alter = (body: string) => `import { defineMigration } from "@meghjs/core";
+const alter = (body: string) => `import { defineMigration } from "@meghjs/orm";
 
 export default defineMigration({
   async up(schema) {
@@ -173,7 +173,7 @@ describe("sync:model", () => {
     syncModel("user", { cwd: tmp });
     const model = readModel();
     expect(model).toMatch(
-      /import \{ AutoIncrement, Column, CreatedAt, DeletedAt, Model, PrimaryKey, Table, UpdatedAt \} from "@meghjs\/core";/,
+      /import \{ AutoIncrement, Column, CreatedAt, DeletedAt, Model, PrimaryKey, Table, UpdatedAt \} from "@meghjs\/orm";/,
     );
     expect(model).toContain("@DeletedAt()\n  deleted_at?: Date | null;");
   });

@@ -32,7 +32,7 @@ describe("make:migration", () => {
 
   it("create_<table>_table gives a create-table migration", () => {
     const content = read(makeMigration("create_blog_posts_table", { cwd: tmp, now: NOW }));
-    expect(content).toContain('import { defineMigration } from "@meghjs/core";');
+    expect(content).toContain('import { defineMigration } from "@meghjs/orm";');
     expect(content).toContain('await schema.create("blog_posts", (table) => {');
     expect(content).toContain("table.id();");
     expect(content).toContain("table.timestamps();");

@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { adaptOrmImports } from "./orm-imports";
 
 export const MODULE_FORMATS = ["commonjs", "esm"] as const;
 export type ModuleFormat = (typeof MODULE_FORMATS)[number];
@@ -128,6 +129,7 @@ export function withJsExtensions(source: string): string {
  */
 export function formatGeneratedTs(file: string, content: string, projectRoot?: string, esm?: boolean): string {
   if (!/\.ts$/i.test(file) || /\.d\.ts$/i.test(file)) return content;
+  content = adaptOrmImports(content, projectRoot);
   const isEsm = esm ?? (projectRoot ? isEsmProject(projectRoot) : false);
   if (!isEsm) return content;
   if (projectRoot) {

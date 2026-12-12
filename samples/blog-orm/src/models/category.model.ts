@@ -1,4 +1,4 @@
-import { Model } from "@meghjs/core";
+import { Model } from "@meghjs/orm";
 
 // Columns read from the migrations (the table is created in 20261102163808_create_category_table.ts).
 export class Category extends Model {

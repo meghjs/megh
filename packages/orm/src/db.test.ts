@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import Database from "better-sqlite3";
 import { Kysely, SqliteDialect, sql } from "kysely";
-import { NotFoundException } from "../common/exceptions";
+import { NotFoundException } from "@meghjs/core";
 import { DB } from "./db";
 import { Model } from "./model";
 

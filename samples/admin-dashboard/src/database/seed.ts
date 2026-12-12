@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { Model, createDatabase, resolveDatabaseOptions } from "@meghjs/core";
+import { Model, createDatabase, resolveDatabaseOptions } from "@meghjs/orm";
 import { sql, type Kysely } from "kysely";
 import { hashPassword } from "../auth/password";
 import { PERMISSIONS } from "../auth/permissions";

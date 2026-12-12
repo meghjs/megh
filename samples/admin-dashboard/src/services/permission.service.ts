@@ -1,4 +1,5 @@
-import { AppService, Model } from "@meghjs/core";
+import { AppService } from "@meghjs/core";
+import { Model } from "@meghjs/orm";
 import type { PermissionForm } from "../dtos/permission.dto";
 import { Permission } from "../models/permission.model";
 

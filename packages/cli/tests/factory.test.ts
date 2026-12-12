@@ -11,7 +11,7 @@ const migration = (root: string, name: string, body: string) => {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(
     path.join(dir, name),
-    `import { defineMigration } from "@meghjs/core";
+    `import { defineMigration } from "@meghjs/orm";
 
 export default defineMigration({
   async up(schema) {
@@ -67,7 +67,7 @@ describe("make:factory", () => {
     const file = makeFactory("user", { cwd: tmp });
     expect(path.relative(tmp, file).split(path.sep).join("/")).toBe("src/database/factories/user.factory.ts");
     const source = read(file);
-    expect(source).toContain('import { defineFactory } from "@meghjs/core";');
+    expect(source).toContain('import { defineFactory } from "@meghjs/orm";');
     expect(source).toContain('import { User } from "../../models/user.model";');
     expect(source).toContain("export const UserFactory = defineFactory(User, ({ faker }) => ({");
     for (const line of [
@@ -150,7 +150,7 @@ describe("factories in db:seed", () => {
     const seeder = makeSeeder("users", { cwd: root });
     fs.writeFileSync(
       seeder,
-      `import { defineSeeder } from "@meghjs/core";
+      `import { defineSeeder } from "@meghjs/orm";
 import { UserFactory } from "../factories/user.factory";
 
 export default defineSeeder({

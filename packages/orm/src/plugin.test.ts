@@ -3,11 +3,11 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MeghApplication } from "../core/application";
-import { AppConfig, MeghConfig } from "../config/config";
-import { definePlugin } from "../plugins/plugin";
-import { Container } from "../di";
+import { MeghApplication } from "@meghjs/core";
+import { AppConfig, MeghConfig } from "@meghjs/core";
+import { MeghContainer as Container } from "@meghjs/core";
 import { ORM_CONNECTION } from "./connection";
+import { assertSameCore, ormPlugin } from "./plugin";
 import { Model } from "./model";
 import { getNamingStrategy, setNamingStrategy } from "./naming";
 import type { DatabaseOptions } from "./config";
@@ -22,8 +22,10 @@ const apps: MeghApplication[] = [];
 function createApp(
   options: Parameters<typeof MeghApplication.getInternalApp>[0] = {},
 ) {
+  // Apps get the plugin from @meghjs/orm's package.json entry; tests pass it.
   const app = MeghApplication.getInternalApp({
     autoloadPlugins: false,
+    plugins: [ormPlugin],
     ...options,
   });
   apps.push(app);
@@ -51,7 +53,7 @@ describe("app.useMeghORM", () => {
 
     expect(await Note.count()).toBe(1);
     expect(Container.get(ORM_CONNECTION)).toBe(Model.db());
-    expect(app.getPlugins()).toEqual([]);
+    expect(app.getPlugins()).toEqual(["@meghjs/orm"]);
   });
 
   it("reads DATABASE_URL when given no settings", async () => {
@@ -113,18 +115,20 @@ describe("app.useMeghORM", () => {
     expect(() => createApp().useMeghORM()).toThrow(/Set DATABASE_URL/);
   });
 
-  it("is replaced by an installed plugin with the same name", () => {
-    const app = createApp({
-      plugins: [
-        definePlugin({
-          name: "@meghjs/orm",
-          register(ctx) {
-            ctx.extend("useMeghORM", () => "from package");
-          },
-        }),
-      ],
-    });
-    expect((app as any).useMeghORM()).toBe("from package");
-    expect(app.getPlugins()).toEqual(["@meghjs/orm"]);
+  it("is registered as the @meghjs/orm plugin", () => {
+    expect(createApp().getPlugins()).toEqual(["@meghjs/orm"]);
+  });
+
+  it("is missing when the plugin isn't registered", () => {
+    const app = createApp({ plugins: [] });
+    expect((app as any).useMeghORM).toBeUndefined();
+  });
+
+  it("refuses an app from another copy of @meghjs/core", () => {
+    // What a second core's app looks like to this copy: not a MeghApplication.
+    expect(() => assertSameCore({ useControllers() {} })).toThrow(
+      /Two copies of @meghjs\/core/,
+    );
+    expect(() => assertSameCore(createApp())).not.toThrow();
   });
 });

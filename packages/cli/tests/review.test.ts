@@ -38,7 +38,7 @@ const out = () => logs.join("\n");
 const migration = (name: string, body: string) =>
   write(
     `src/database/migrations/${name}`,
-    `import { defineMigration } from "@meghjs/core";
+    `import { defineMigration } from "@meghjs/orm";
 export default defineMigration({
   async up(schema) {
 ${body}

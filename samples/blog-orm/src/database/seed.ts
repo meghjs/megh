@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { Model } from '@meghjs/core';
+import { Model } from '@meghjs/orm';
 import { sql, type Kysely } from 'kysely';
 import { Post } from '../models/post.model';
 import { Tag } from '../models/tag.model';

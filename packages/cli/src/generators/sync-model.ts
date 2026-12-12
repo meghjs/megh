@@ -129,9 +129,15 @@ export function syncModelSource(source: string, table: MigrationTable): { source
   return { source: fixImports(out.join(eol)), changes };
 }
 
-/** Import the column decorators the model uses from `@meghjs/core`, and drop unused ones. */
+/**
+ * Import the column decorators the model uses, and drop unused ones: from
+ * `@meghjs/orm` when the model imports it, else from `@meghjs/core` (apps
+ * before 0.10, or a model the writer splits afterwards).
+ */
 function fixImports(source: string): string {
-  const match = source.match(/import\s*\{([^}]*)\}\s*from\s*(["'])@meghjs\/core\2\s*;?/);
+  const match =
+    source.match(/import\s*\{([^}]*)\}\s*from\s*(["'])(@meghjs\/orm)\2\s*;?/) ??
+    source.match(/import\s*\{([^}]*)\}\s*from\s*(["'])(@meghjs\/core)\2\s*;?/);
   if (!match) return source;
   const body = source.slice(match.index! + match[0].length);
   const uses = (name: string) => new RegExp(String.raw`@${name}\s*\(`).test(body);
@@ -150,6 +156,6 @@ function fixImports(source: string): string {
   const sorted = names.every((n, i) => i === 0 || local(names[i - 1]).localeCompare(local(n)) <= 0);
   if (sorted) all.sort((a, b) => local(a).localeCompare(local(b)));
   const quote = match[2];
-  const statement = `import { ${all.join(", ")} } from ${quote}@meghjs/core${quote};`;
+  const statement = `import { ${all.join(", ")} } from ${quote}${match[3]}${quote};`;
   return source.slice(0, match.index!) + statement + body;
 }
