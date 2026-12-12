@@ -18,6 +18,7 @@ export function x(options: ProviderOptions = {}): OAuthProvider {
     // users.read needs tweet.read.
     scopes: options.scopes ?? ["users.read", "tweet.read"],
     authorizeParams: options.authorizeParams,
+    audiences: options.audiences,
     // X requires PKCE, and confidential clients authenticate with Basic.
     pkce: true,
     tokenAuth: "basic",

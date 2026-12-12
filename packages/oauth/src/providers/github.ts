@@ -41,8 +41,31 @@ export function github(options: GitHubOptions = {}): OAuthProvider {
     tokenUrl: `${web}/login/oauth/access_token`,
     scopes: options.scopes ?? ["read:user", "user:email"],
     authorizeParams: options.authorizeParams,
+    audiences: options.audiences,
     headers: { "x-github-api-version": "2022-11-28" },
     allowInsecure: isLocalUrl(options.enterpriseUrl),
+    // GitHub's "check a token" API: 200 only for a token of this app.
+    async verifyAccessToken(accessToken, { clientId, clientSecret, request }) {
+      if (!clientSecret)
+        return "GitHub needs the client secret to check tokens.";
+      const basic = Buffer.from(`${clientId}:${clientSecret}`).toString(
+        "base64",
+      );
+      const { status } = await request(
+        `${api}/applications/${encodeURIComponent(clientId)}/token`,
+        {
+          method: "POST",
+          headers: {
+            authorization: `Basic ${basic}`,
+            accept: "application/vnd.github+json",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ access_token: accessToken }),
+        },
+      );
+      if (status !== 200)
+        return `GitHub doesn't know this token for the app (HTTP ${status}).`;
+    },
     async profile(_tokens, http) {
       const user = await http.getJson(`${api}/user`, {
         headers: { accept: "application/vnd.github+json" },

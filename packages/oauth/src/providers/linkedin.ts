@@ -23,6 +23,7 @@ export function linkedin(options: ProviderOptions = {}): OAuthProvider {
     },
     scopes: options.scopes ?? ["openid", "profile", "email"],
     authorizeParams: options.authorizeParams,
+    audiences: options.audiences,
     // LinkedIn reserves PKCE for native apps; the nonce binds the token.
     pkce: options.pkce ?? false,
   });

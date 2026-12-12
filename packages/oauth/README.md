@@ -207,6 +207,74 @@ app.useOAuth({
 });
 ```
 
+## Single-page apps
+
+A separate frontend (React, Vue, the starter kits) shouldn't receive tokens
+in a URL. After the callback, give it a **one-time code** instead, and let
+it POST the code back for its session or JWT:
+
+```ts
+app.useOAuth({
+  providers: { github: github() },
+  allowedReturnOrigins: ["https://app.example.com"],   // where returnTo may point
+});
+
+// GET /auth/:provider?returnTo=https://app.example.com/auth/done&codeChallenge=...
+signIn(@Param("provider") p: string, @Query("returnTo") returnTo: string, @Query("codeChallenge") codeChallenge: string) {
+  return this.oauth.redirect(p, { returnTo, codeChallenge });
+}
+
+@Get("/:provider/callback")
+async callback(@Param("provider") p: string) {
+  const { profile, returnTo, codeChallenge } = await this.oauth.callback(p);
+  const user = await this.users.findOrCreateFromOAuth(profile);
+  const code = await this.oauth.issueCode({ userId: user.id }, { codeChallenge });
+  return Results.Redirect(`${returnTo}?code=${code}`);
+}
+
+// The SPA POSTs { code, codeVerifier }.
+@Post("/exchange")
+async exchange(@Body() body: { code: string; codeVerifier: string }) {
+  const { userId } = await this.oauth.exchangeCode<{ userId: number }>(body.code, body);
+  return { access_token: await this.jwt.sign(userId) };
+}
+```
+
+Codes last 60 seconds (`codeTtl`), work once, and are stored only as
+hashes. With `codeChallenge`, the SPA keeps a PKCE verifier and must show
+it, so a code that leaks from the URL (history, logs, a Referer header) is
+useless; a wrong verifier burns the code. They live in memory by default:
+with more than one app instance, share them in Redis:
+
+```ts
+import { RedisCodeStore } from "@meghjs/oauth";
+app.useOAuth({ providers, codeStore: new RedisCodeStore(redis) });   // Redis 6.2+
+```
+
+## Mobile apps
+
+A native app signs in with the provider's SDK and posts what it got:
+
+```ts
+@Post("/:provider/token")
+async token(@Param("provider") p: string, @Body() body: { idToken?: string; accessToken?: string }) {
+  const profile = await this.oauth.verifyToken(p, body);
+  const user = await this.users.findOrCreateFromOAuth(profile);
+  return { access_token: await this.jwt.sign(user.id) };
+}
+```
+
+- **Google, Apple, Microsoft, LinkedIn, `oidc()`**: post the `idToken`.
+  It's verified like the browser flow's. List your iOS and Android client
+  IDs (Apple: the bundle ID) in the provider's `audiences`:
+  `google({ audiences: [IOS_CLIENT_ID, ANDROID_CLIENT_ID] })`.
+- **GitHub, Facebook, Discord**: post the `accessToken`. The provider is
+  asked first whether it was issued to *this* app, so a token a visitor
+  gave some other app can't sign in to yours.
+- **X** can't tell whose token it is, so it can't be used here.
+
+Anyone can post tokens to this route: put it behind `app.useRateLimit()`.
+
 ## Options
 
 | Option | Default | |
@@ -217,6 +285,9 @@ app.useOAuth({
 | `secret` | `OAUTH_SECRET`, then `SESSION_SECRET` | 32+ characters; an array rotates |
 | `stateMaxAge` | `600` | Seconds a visitor has to finish signing in |
 | `timeoutMs` | `10000` | Per request to the provider |
+| `allowedReturnOrigins` | `[]` | Frontend origins `returnTo` may point at |
+| `codeStore` | memory | Where one-time codes live (`RedisCodeStore`) |
+| `codeTtl` | `60` | Seconds a one-time code lasts (at most 600) |
 
 If your app turns off plugin autoloading, register the plugin yourself:
 

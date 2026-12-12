@@ -30,7 +30,23 @@ export function facebook(options: FacebookOptions = {}): OAuthProvider {
     scopes: options.scopes ?? ["public_profile", "email"],
     scopeSeparator: ",",
     authorizeParams: options.authorizeParams,
+    audiences: options.audiences,
     pkce: options.pkce ?? true,
+    // debug_token, asked with the app's own token: valid, and for this app.
+    async verifyAccessToken(accessToken, { clientId, clientSecret, request }) {
+      if (!clientSecret)
+        return "Facebook needs the app secret to check tokens.";
+      const url = new URL(`https://graph.facebook.com/${version}/debug_token`);
+      url.searchParams.set("input_token", accessToken);
+      url.searchParams.set("access_token", `${clientId}|${clientSecret}`);
+      const { status, body } = await request(url.toString());
+      const data = body.data as
+        { is_valid?: unknown; app_id?: unknown } | undefined;
+      if (status !== 200 || data?.is_valid !== true)
+        return "Facebook says the token isn't valid.";
+      if (String(data.app_id) !== clientId)
+        return "The token was issued to another Facebook app.";
+    },
     async profile(tokens, http, context) {
       const url = new URL(`https://graph.facebook.com/${version}/me`);
       url.searchParams.set("fields", "id,name,email,picture.type(large)");

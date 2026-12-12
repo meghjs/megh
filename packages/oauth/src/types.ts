@@ -39,8 +39,31 @@ export interface OAuthProfile {
 export interface OAuthCallbackResult {
   profile: OAuthProfile;
   tokens: OAuthTokens;
-  /** The same-site path passed to `redirect()`, if there was one. */
+  /** The `returnTo` passed to `redirect()`, if it was allowed. */
   returnTo?: string;
+  /** The SPA's PKCE challenge passed to `redirect()`; give it to `issueCode()`. */
+  codeChallenge?: string;
+}
+
+/** What `verifyAccessToken()` gets. */
+export interface AccessTokenContext {
+  clientId: string;
+  clientSecret: string | undefined;
+  /** A request to the provider: the status and the JSON body. */
+  request(
+    url: string,
+    init?: { method?: string; headers?: Record<string, string>; body?: string },
+  ): Promise<{ status: number; body: Record<string, unknown> }>;
+}
+
+/** What `OAuthManager.verifyToken()` takes from a mobile app. */
+export interface MobileTokens {
+  /** OpenID providers (Google, Apple, Microsoft, LinkedIn, oidc()). */
+  idToken?: string;
+  /** OAuth 2.0 providers that can verify it (GitHub, Facebook, Discord). */
+  accessToken?: string;
+  /** The nonce the app sent to the provider's SDK, if any. */
+  nonce?: string;
 }
 
 /** What else `profile()` gets besides the tokens and `http`. */
@@ -133,6 +156,21 @@ export interface OAuthProvider {
   readonly responseMode?: "query" | "form_post";
   /** Headers for every request to the provider. */
   readonly headers?: Readonly<Record<string, string>>;
+  /**
+   * More client IDs whose ID tokens `verifyToken()` accepts: your iOS and
+   * Android apps' own client IDs, or Apple's bundle ID.
+   */
+  readonly audiences?: readonly string[];
+  /**
+   * For `verifyToken()` with an access token: check with the provider that
+   * the token was issued to this app (not to another app the visitor also
+   * uses). Return a reason to refuse. Providers without it can't take
+   * access tokens from mobile apps.
+   */
+  verifyAccessToken?(
+    accessToken: string,
+    context: AccessTokenContext,
+  ): Promise<string | void>;
   /** Hosts allowed over plain http (tests, a local identity server). */
   readonly allowInsecure?: boolean;
   /** Read the visitor's profile with the tokens. */

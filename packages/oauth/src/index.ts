@@ -11,12 +11,20 @@ import "./core";
 
 export { OAuthManager, type RedirectOptions } from "./manager";
 export { OAuthError, type OAuthErrorReason } from "./errors";
+export {
+  MemoryCodeStore,
+  RedisCodeStore,
+  type OAuthCodeStore,
+  type RedisCodeClient,
+} from "./codes";
 export type { OAuthOptions } from "./options";
 export type {
   OAuthCallbackResult,
   OAuthProfile,
   OAuthProvider,
   OAuthTokens,
+  AccessTokenContext,
+  MobileTokens,
   OidcSettings,
   ProfileContext,
   ProviderHttp,

@@ -15,6 +15,10 @@ import { UnauthorizedException } from "./core";
  * - `id_token_invalid`: the OpenID ID token failed verification (signature,
  *   issuer, audience, expiry or nonce).
  * - `profile_failed`: the provider's user info couldn't be read.
+ * - `code_invalid`: a one-time code is unknown, used, expired, or its
+ *   verifier doesn't match (`exchangeCode`).
+ * - `access_token_invalid`: a mobile app's access token wasn't issued to
+ *   this app, or the provider refused it (`verifyToken`).
  * - `provider_unreachable`: the provider didn't answer in time, or not with JSON.
  */
 export type OAuthErrorReason =
@@ -26,6 +30,8 @@ export type OAuthErrorReason =
   | "token_exchange_failed"
   | "id_token_invalid"
   | "profile_failed"
+  | "code_invalid"
+  | "access_token_invalid"
   | "provider_unreachable";
 
 /**

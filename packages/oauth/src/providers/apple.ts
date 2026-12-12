@@ -67,6 +67,7 @@ export function apple(options: AppleOptions = {}): OAuthProvider {
     env: { clientId: "APPLE_CLIENT_ID" },
     scopes: options.scopes ?? ["openid", "name", "email"],
     authorizeParams: options.authorizeParams,
+    audiences: options.audiences,
     responseMode: "form_post",
     // Apple doesn't document PKCE for web sign-in; the nonce binds the token.
     pkce: options.pkce ?? false,

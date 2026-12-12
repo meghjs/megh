@@ -20,7 +20,21 @@ export function discord(options: ProviderOptions = {}): OAuthProvider {
     },
     scopes: options.scopes ?? ["identify", "email"],
     authorizeParams: options.authorizeParams,
+    audiences: options.audiences,
     pkce: options.pkce ?? true,
+    // The token's own authorization names the application it belongs to.
+    async verifyAccessToken(accessToken, { clientId, request }) {
+      const { status, body } = await request(
+        "https://discord.com/api/oauth2/@me",
+        {
+          headers: { authorization: `Bearer ${accessToken}` },
+        },
+      );
+      const app = body.application as { id?: unknown } | undefined;
+      if (status !== 200) return `Discord refused the token (HTTP ${status}).`;
+      if (String(app?.id) !== clientId)
+        return "The token was issued to another Discord app.";
+    },
     async profile(_tokens, http) {
       const user = await http.getJson("https://discord.com/api/users/@me");
       if (typeof user.id !== "string" || user.id === "") {

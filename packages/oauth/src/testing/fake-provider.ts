@@ -47,7 +47,14 @@ export class FakeProvider {
   emailsStatus = 200;
 
   private codes = new Map<string, IssuedCode>();
-  private tokens = new Map<string, FakeUser>();
+  private tokens = new Map<string, { user: FakeUser; clientId: string }>();
+
+  /** A token as a mobile SDK would get it, for this app or another one. */
+  issueToken(clientId = this.clientId): string {
+    const token = randomBytes(16).toString("hex");
+    this.tokens.set(token, { user: this.user, clientId });
+    return token;
+  }
 
   constructor() {
     this.server.addContentTypeParser(
@@ -83,14 +90,33 @@ export class FakeProvider {
         if (expected !== issued.challenge) return fail("invalid_grant");
       }
       const token = randomBytes(16).toString("hex");
-      this.tokens.set(token, issued.user);
+      this.tokens.set(token, { user: issued.user, clientId: issued.clientId });
       return { access_token: token, token_type: "bearer", scope: issued.scope };
     });
 
     const auth = (header: unknown) =>
       typeof header === "string" && header.startsWith("Bearer ")
-        ? this.tokens.get(header.slice(7))
+        ? this.tokens.get(header.slice(7))?.user
         : undefined;
+
+    // GitHub's "check a token": Basic auth as the app, 200 only for its tokens.
+    this.server.post(
+      "/api/v3/applications/:clientId/token",
+      async (req, reply) => {
+        const { clientId } = req.params as { clientId: string };
+        const expected = `Basic ${Buffer.from(`${this.clientId}:${this.clientSecret}`).toString("base64")}`;
+        if (
+          clientId !== this.clientId ||
+          req.headers.authorization !== expected
+        )
+          return reply.code(401).send({ message: "Bad credentials" });
+        const { access_token } = (req.body ?? {}) as { access_token?: string };
+        const found = access_token ? this.tokens.get(access_token) : undefined;
+        if (!found || found.clientId !== clientId)
+          return reply.code(404).send({ message: "Not Found" });
+        return { id: 1, app: { client_id: clientId } };
+      },
+    );
 
     this.server.get("/api/v3/user", async (req, reply) => {
       const user = auth(req.headers.authorization);
