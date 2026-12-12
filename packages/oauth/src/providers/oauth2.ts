@@ -1,5 +1,6 @@
 import { SystemUseError } from "../core";
 import type {
+  ProfileContext,
   OAuthProfile,
   OAuthProvider,
   OAuthTokens,
@@ -16,6 +17,8 @@ export interface ProviderOptions {
   scopes?: string[];
   /** Extra, fixed query parameters for the authorize URL. */
   authorizeParams?: Record<string, string>;
+  /** Send a PKCE S256 challenge. Each provider has its default. */
+  pkce?: boolean;
 }
 
 export interface OAuth2ProviderOptions extends ProviderOptions {
@@ -25,12 +28,12 @@ export interface OAuth2ProviderOptions extends ProviderOptions {
   tokenUrl: string;
   /** Default a space. */
   scopeSeparator?: string;
-  /** Send a PKCE S256 challenge. Default `true`; turn off only for providers that reject it. */
-  pkce?: boolean;
   /** `"post"` (default) or `"basic"`. */
   tokenAuth?: "post" | "basic";
   /** Headers for every request to the provider. */
   headers?: Record<string, string>;
+  /** `"form_post"` for providers that POST the callback. */
+  responseMode?: "query" | "form_post";
   /** Allow http for a localhost provider (tests, a local identity server). */
   allowInsecure?: boolean;
   /** Environment variables to read the client ID and secret from. */
@@ -39,6 +42,7 @@ export interface OAuth2ProviderOptions extends ProviderOptions {
   profile(
     tokens: OAuthTokens,
     http: ProviderHttp,
+    context: ProfileContext,
   ): Promise<Omit<OAuthProfile, "provider">>;
 }
 
@@ -82,6 +86,7 @@ export function oauth2(options: OAuth2ProviderOptions): OAuthProvider {
     pkce: options.pkce ?? true,
     tokenAuth: options.tokenAuth ?? "post",
     authorizeParams: { ...options.authorizeParams },
+    responseMode: options.responseMode,
     headers: options.headers ? { ...options.headers } : undefined,
     allowInsecure: options.allowInsecure ?? false,
     profile: options.profile,

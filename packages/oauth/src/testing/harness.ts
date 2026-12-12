@@ -5,6 +5,7 @@ import {
   Controller,
   Get,
   MeghApplication,
+  Post,
   MeghContainer,
   Param,
   Query,
@@ -30,6 +31,11 @@ class AuthController {
     @Query("returnTo", { required: false }) returnTo?: string,
   ) {
     return this.oauth.redirect(provider, { returnTo });
+  }
+
+  @Post("/:provider/callback")
+  postCallback(@Param("provider") provider: string) {
+    return this.callback(provider);
   }
 
   @Get("/:provider/callback")

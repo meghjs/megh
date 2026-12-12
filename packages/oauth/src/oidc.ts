@@ -220,8 +220,10 @@ function verifySignature(
 
 export interface VerifyIdTokenOptions {
   keys: Pick<JwksCache, "candidates">;
-  /** Accepted `iss` values. */
-  issuers: readonly string[];
+  /** Accepted `iss` values, or a check for per-account issuers. */
+  issuers:
+    | readonly string[]
+    | ((iss: string, claims: Record<string, unknown>) => boolean);
   /** Accepted audiences: the client ID (several for mobile apps). */
   audiences: readonly string[];
   /** The nonce this sign-in sent, if any. */
@@ -277,7 +279,12 @@ export async function verifyIdToken(
     throw new IdTokenError("The ID token's signature doesn't verify.");
   }
 
-  if (typeof claims.iss !== "string" || !options.issuers.includes(claims.iss)) {
+  const issuerOk =
+    typeof claims.iss === "string" &&
+    (typeof options.issuers === "function"
+      ? options.issuers(claims.iss, claims) === true
+      : options.issuers.includes(claims.iss));
+  if (!issuerOk) {
     throw new IdTokenError(`Unexpected issuer ${JSON.stringify(claims.iss)}.`);
   }
   if (typeof claims.sub !== "string" || claims.sub === "") {

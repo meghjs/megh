@@ -13,6 +13,8 @@ import {
 import { OAUTH_REQUEST, OAuthManager, pendingCookies } from "./manager";
 import { resolveOptions, type OAuthOptions } from "./options";
 
+const FORM = "application/x-www-form-urlencoded";
+
 /** The app and this package must share one `@meghjs/core`. */
 export function assertSameCore(app: unknown): void {
   if (app instanceof MeghApplication) return;
@@ -40,6 +42,25 @@ export const oauthPlugin = definePlugin({
       });
       ctx.container.set(OAuthManager, new OAuthManager(resolved));
       enabled = true;
+
+      // form_post providers (Apple) POST the callback as a form. Parse it,
+      // unless the app already does (useMethodOverride, @fastify/formbody).
+      const formPost = [...resolved.providers.values()].some(
+        (p) => p.responseMode === "form_post",
+      );
+      if (formPost && !ctx.http.hasContentTypeParser(FORM)) {
+        ctx.http.addContentTypeParser(
+          FORM,
+          { parseAs: "string", bodyLimit: 64 * 1024 },
+          (_request, body, done) => {
+            const fields: Record<string, string> = Object.create(null);
+            for (const [key, value] of new URLSearchParams(body as string)) {
+              fields[key] = value;
+            }
+            done(null, fields);
+          },
+        );
+      }
 
       ctx.http.addHook("onRequest", async (request) => {
         if (requestContext.active) requestContext.set(OAUTH_REQUEST, request);

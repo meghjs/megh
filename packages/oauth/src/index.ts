@@ -18,6 +18,7 @@ export type {
   OAuthProvider,
   OAuthTokens,
   OidcSettings,
+  ProfileContext,
   ProviderHttp,
 } from "./types";
 export {
@@ -28,6 +29,16 @@ export {
 } from "./providers/oauth2";
 export { github, type GitHubOptions } from "./providers/github";
 export { google, type GoogleOptions } from "./providers/google";
+export {
+  microsoft,
+  MICROSOFT_CONSUMERS_TENANT,
+  type MicrosoftOptions,
+} from "./providers/microsoft";
+export { apple, appleClientSecret, type AppleOptions } from "./providers/apple";
+export { linkedin } from "./providers/linkedin";
+export { facebook, type FacebookOptions } from "./providers/facebook";
+export { x } from "./providers/x";
+export { discord } from "./providers/discord";
 export {
   oidc,
   standardProfile,

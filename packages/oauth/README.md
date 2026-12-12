@@ -4,9 +4,7 @@ Sign in with OAuth 2.0 and OpenID Connect providers in a
 [Megh](https://meghjs.github.io) app.
 It's a Megh plugin: install it and `app.useOAuth()` appears.
 
-> **Experimental.** The API may change before 1.0. GitHub, Google, any
-> OpenID Connect provider and any OAuth 2.0 provider are in; Microsoft,
-> Apple, LinkedIn, Facebook, X and Discord are coming.
+> **Experimental.** The API may change before 1.0.
 
 ```sh
 npm install @meghjs/oauth
@@ -111,6 +109,47 @@ app.useOAuth({ providers: { github: github(), google: google() } });
 // Only accounts of one Google Workspace (checked on the ID token):
 google({ hostedDomain: "example.com" });
 ```
+
+## Providers
+
+| Factory | Env variables | Email verified? | Notes |
+|---|---|---|---|
+| `github()` | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Yes, GitHub's flag | `enterpriseUrl` for GitHub Enterprise |
+| `google()` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Yes, `email_verified` | `hostedDomain` for one Workspace |
+| `microsoft()` | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | Only with `xms_edov` | `tenant`: `common`, `organizations`, `consumers` or a tenant ID |
+| `apple()` | `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Yes, `email_verified` | POSTs the callback; name on first sign-in only |
+| `linkedin()` | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | Yes, `email_verified` | |
+| `facebook()` | `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` | No | `graphVersion` (default `v24.0`) |
+| `x()` | `X_CLIENT_ID`, `X_CLIENT_SECRET` | No email | |
+| `discord()` | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Yes, `verified` | |
+| `oidc({ issuer })` | | `email_verified` | Any OpenID Connect provider |
+| `oauth2({ ... })` | | You decide | Any OAuth 2.0 provider |
+
+Every factory takes `clientId`, `clientSecret`, `scopes`, `authorizeParams`
+and `pkce` to override its defaults.
+
+**Microsoft.** Entra account emails are set by each tenant's admin, so
+`emailVerified` stays `false` unless you add the optional `xms_edov` claim
+in the app registration. Don't link Microsoft accounts to existing users
+by email alone (the "nOAuth" attack). With `tenant` set to one tenant ID,
+tokens from any other tenant are refused.
+
+**Apple.** Create a Services ID (the client ID) and a Sign in with Apple
+key; the client secret is a JWT signed with that key, made and renewed for
+you. Apple POSTs the callback, so add a POST route that calls the same
+`callback()`:
+
+```ts
+@Post("/:provider/callback")
+callbackPost(@Param("provider") provider: string, @Session() session: MeghSession) {
+  return this.callback(provider, session);
+}
+```
+
+The state cookie for Apple is `SameSite=None; Secure` (a cross-site POST
+doesn't carry `Lax` cookies), so serve the app over https, or on
+localhost while developing. The visitor's name arrives only on the first
+sign-in: save it then.
 
 ## Any OpenID Connect provider
 
