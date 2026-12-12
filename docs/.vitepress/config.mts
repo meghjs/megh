@@ -36,6 +36,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Authorization', link: '/core-concept/authorization' },
       { text: 'Gates', link: '/core-concept/gates' },
       { text: 'Sessions', link: '/advanced/sessions' },
+      { text: 'Social Sign-in (OAuth)', link: '/advanced/oauth' },
       { text: 'Hashing', link: '/core-concept/hashing' },
       { text: 'Security Hardening', link: '/production/security' },
     ],

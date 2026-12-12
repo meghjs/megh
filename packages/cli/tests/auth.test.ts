@@ -194,6 +194,7 @@ describe("scaffold:auth --social", () => {
     const config = read("src/auth/social.ts");
     expect(config).toContain('import { github, google, type OAuthOptions } from "@meghjs/oauth";');
     expect(config).toMatch(/github: github\(\),\s+google: google\(\),/);
+    expect(config).not.toContain("callbackPath");
 
     const service = read("src/services/social-auth.service.ts");
     expect(service).toContain('if (existing && !email) {');
@@ -207,6 +208,8 @@ describe("scaffold:auth --social", () => {
     for (const route of ['@Get("/:provider")', '@Get("/:provider/callback")', '@Post("/:provider/callback")', '@Post("/social/exchange")', '@Post("/:provider/token")']) {
       expect(controller).toContain(route);
     }
+    // Anyone can post to these two: each has its own limit.
+    expect(controller.match(/@RateLimit\(\{ max: 10, window: "1m" \}\)/g)).toHaveLength(2);
     // AuthService hands out the same response as /auth/login.
     const auth = read("src/services/auth.service.ts");
     expect(auth).toContain("  async issue(user: Row<User>) {");
@@ -269,6 +272,14 @@ export default defineMigration({
     expect(service).not.toMatch(/user\.email_verified_at|email_verified_at:/);
     expect(service).toContain("user.password = await this.unusablePassword();");
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("users.email is NOT NULL"));
+  });
+
+  it("puts the callback under the app's global prefix", async () => {
+    write("src/app.ts", APP.replace("app.useMeghORM();", "app.useMeghORM();\napp.setGlobalPrefix('/api/');"));
+    expect(await run("scaffold:auth", "--strategy", "jwt", "--social", "github", "-y")).toBe(0);
+    const config = read("src/auth/social.ts");
+    expect(config).toContain('callbackPath: "/api/auth/:provider/callback",');
+    expect(config).toContain("http://localhost:3000/api/auth/github/callback");
   });
 
   it("leaves plain scaffold:auth as it was", async () => {

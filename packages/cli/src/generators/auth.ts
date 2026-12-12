@@ -489,7 +489,17 @@ function patchOpenApi(projectRoot: string, plan: AuthPlan) {
   log.success(`Updated: src/config/openapi.config.ts (auth: "${scheme}")`);
 }
 
-async function generate(projectRoot: string, choice: AuthChoice, opts: AuthOptions) {
+/** The literal prefix of `app.setGlobalPrefix("/api")` in src/app.ts, or "". */
+function routePrefix(projectRoot: string): string {
+  const file = path.join(projectRoot, "src", "app.ts");
+  if (!fs.existsSync(file)) return "";
+  const m = fs.readFileSync(file, "utf8").match(/\.setGlobalPrefix\s*\(\s*(["'`])([^"'`$]*)\1/);
+  const clean = m ? `/${m[2].replace(/^\/+|\/+$/g, "")}` : "";
+  return clean === "/" ? "" : clean;
+}
+
+async function generate(projectRoot: string, picked: AuthChoice, opts: AuthOptions) {
+  const choice: AuthChoice = usesSocial(picked) ? { ...picked, routePrefix: routePrefix(projectRoot) } : picked;
   const { migrations: migrationsDir, seeders } = databasePaths(projectRoot);
   const at = (rel: string) => path.join(projectRoot, ...rel.split("/"));
   const seederRel = relPath(projectRoot, path.join(seeders, "roles.seeder.ts"));
@@ -654,7 +664,7 @@ export async function scaffoldAuth(opts: AuthOptions = {}): Promise<AuthPlan> {
             `    GET  /auth/:provider      ?returnTo=&codeChallenge= → the provider (${plan.social.join(", ")})`,
             "    GET  /auth/:provider/callback → returnTo?code=<one-time code>",
             `    POST /auth/social/exchange { code, codeVerifier? } → ${signedIn}`,
-            `    POST /auth/:provider/token { idToken | accessToken } → ${signedIn} (mobile apps; rate-limit it)`,
+            `    POST /auth/:provider/token { idToken | accessToken } → ${signedIn} (mobile apps)`,
             `  Fill in the provider keys in .env (${plan.social.flatMap((n) => SOCIAL_PROVIDERS[n].env).join(", ")}),`,
             "  then npm install.",
           ]
