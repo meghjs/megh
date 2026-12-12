@@ -11,6 +11,7 @@ import { readCookie, serializeCookie } from "./cookie";
 import { pkceChallenge, randomToken, safeEqual, seal, unseal } from "./crypto";
 import { OAuthError } from "./errors";
 import { requestJson, type HttpSettings } from "./http";
+import { IdTokenError, JwksCache, discover, verifyIdToken } from "./oidc";
 import type { ResolvedOptions, ResolvedProvider } from "./options";
 import type { OAuthCallbackResult, OAuthTokens, ProviderHttp } from "./types";
 
@@ -20,6 +21,8 @@ interface PendingSignIn {
   v: 1;
   state: string;
   verifier?: string;
+  /** OpenID Connect: the nonce the ID token must carry. */
+  nonce?: string;
   returnTo?: string;
   /** Expiry, in ms since the epoch. */
   exp: number;
@@ -31,6 +34,14 @@ export const OAUTH_REQUEST =
 
 /** @internal Set-Cookie values to add to the current response. */
 export const pendingCookies = new WeakMap<FastifyRequest, string[]>();
+
+/** A provider's endpoints, given or discovered. */
+interface Endpoints {
+  authorizeUrl: string;
+  tokenUrl: string;
+  jwksUri?: string;
+  userinfoUrl?: string;
+}
 
 export interface RedirectOptions {
   /**
@@ -71,6 +82,9 @@ export class OAuthManager {
   /** @internal Built by `app.useOAuth()`. */
   constructor(private readonly options: ResolvedOptions) {}
 
+  private readonly endpointCache = new Map<string, Promise<Endpoints>>();
+  private readonly jwksCache = new Map<string, JwksCache>();
+
   /** The configured provider names. */
   providers(): string[] {
     return [...this.options.providers.keys()];
@@ -91,6 +105,7 @@ export class OAuthManager {
   ): Promise<RedirectResult> {
     const provider = this.provider(providerName);
     const request = currentRequest("redirect");
+    const endpoints = await this.endpoints(provider);
 
     const pending: PendingSignIn = {
       v: 1,
@@ -98,11 +113,14 @@ export class OAuthManager {
       exp: Date.now() + this.options.stateMaxAge * 1000,
     };
     if (provider.pkce !== false) pending.verifier = randomToken();
+    if (provider.oidc) pending.nonce = randomToken();
     const returnTo = sameSitePath(options.returnTo);
     if (returnTo) pending.returnTo = returnTo;
 
-    const url = new URL(provider.authorizeUrl);
-    const scopes = options.scopes ?? provider.scopes;
+    const url = new URL(endpoints.authorizeUrl);
+    let scopes = options.scopes ?? provider.scopes;
+    if (provider.oidc && !scopes.includes("openid"))
+      scopes = ["openid", ...scopes];
     const params: Record<string, string> = {
       ...provider.authorizeParams,
       ...options.params,
@@ -117,6 +135,7 @@ export class OAuthManager {
       params.code_challenge = pkceChallenge(pending.verifier);
       params.code_challenge_method = "S256";
     }
+    if (pending.nonce) params.nonce = pending.nonce;
     for (const [key, value] of Object.entries(params)) {
       url.searchParams.set(key, value);
     }
@@ -201,8 +220,25 @@ export class OAuthManager {
       );
     }
 
-    const tokens = await this.exchange(provider, params.code, pending.verifier);
-    const profile = await provider.profile(tokens, this.http(provider, tokens));
+    const endpoints = await this.endpoints(provider);
+    const tokens = await this.exchange(
+      provider,
+      endpoints.tokenUrl,
+      params.code,
+      pending.verifier,
+    );
+    if (provider.oidc) {
+      tokens.idTokenClaims = await this.verifyIdToken(
+        provider,
+        endpoints,
+        tokens,
+        pending.nonce,
+      );
+    }
+    const profile = await provider.profile(
+      tokens,
+      this.http(provider, tokens, endpoints),
+    );
     if (typeof profile?.id !== "string" || profile.id === "") {
       throw new OAuthError(
         "profile_failed",
@@ -233,8 +269,100 @@ export class OAuthManager {
     };
   }
 
+  /** The endpoints: given, or read once from the issuer's discovery document. */
+  private endpoints(provider: ResolvedProvider): Promise<Endpoints> {
+    let pending = this.endpointCache.get(provider.name);
+    if (pending) return pending;
+    const oidc = provider.oidc;
+    pending = (async (): Promise<Endpoints> => {
+      if (
+        provider.authorizeUrl &&
+        provider.tokenUrl &&
+        (!oidc || oidc.jwksUri)
+      ) {
+        return {
+          authorizeUrl: provider.authorizeUrl,
+          tokenUrl: provider.tokenUrl,
+          jwksUri: oidc?.jwksUri,
+          userinfoUrl: oidc?.userinfoUrl,
+        };
+      }
+      try {
+        const found = await discover(
+          oidc!.issuer,
+          this.settings(provider),
+          provider.allowInsecure ?? false,
+        );
+        return {
+          authorizeUrl: provider.authorizeUrl ?? found.authorizeUrl,
+          tokenUrl: provider.tokenUrl ?? found.tokenUrl,
+          jwksUri: oidc!.jwksUri ?? found.jwksUri,
+          userinfoUrl: oidc!.userinfoUrl ?? found.userinfoUrl,
+        };
+      } catch (error) {
+        if (error instanceof IdTokenError) {
+          throw new OAuthError(
+            "provider_unreachable",
+            provider.name,
+            `${provider.displayName} isn't available. Try again later.`,
+            error.message,
+          );
+        }
+        throw error;
+      }
+    })();
+    // Try discovery again next time if it failed.
+    pending.catch(() => this.endpointCache.delete(provider.name));
+    this.endpointCache.set(provider.name, pending);
+    return pending;
+  }
+
+  private async verifyIdToken(
+    provider: ResolvedProvider,
+    endpoints: Endpoints,
+    tokens: OAuthTokens,
+    nonce: string | undefined,
+  ): Promise<Record<string, unknown>> {
+    const oidc = provider.oidc!;
+    const refuse = (detail: string) =>
+      new OAuthError(
+        "id_token_invalid",
+        provider.name,
+        `${provider.displayName}'s sign-in couldn't be verified. Please try again.`,
+        detail,
+      );
+    if (!tokens.idToken) throw refuse("The token response has no id_token.");
+    if (!nonce) throw refuse("The sign-in cookie carries no nonce.");
+    if (!endpoints.jwksUri) throw refuse("The provider has no jwks_uri.");
+
+    let keys = this.jwksCache.get(endpoints.jwksUri);
+    if (!keys) {
+      keys = new JwksCache(endpoints.jwksUri, this.settings(provider));
+      this.jwksCache.set(endpoints.jwksUri, keys);
+    }
+    let claims: Record<string, unknown>;
+    try {
+      claims = await verifyIdToken(tokens.idToken, {
+        keys,
+        issuers: oidc.issuers ?? [oidc.issuer],
+        audiences: [provider.clientId],
+        nonce,
+        algorithms: oidc.algorithms,
+      });
+    } catch (error) {
+      if (error instanceof IdTokenError) throw refuse(error.message);
+      throw error;
+    }
+    const reason = oidc.checkClaims?.(claims);
+    if (typeof reason === "string") {
+      throw new OAuthError("denied", provider.name, reason);
+    }
+    return claims;
+  }
+
   private async exchange(
     provider: ResolvedProvider,
+    tokenUrl: string,
     code: string,
     verifier: string | undefined,
   ): Promise<OAuthTokens> {
@@ -259,7 +387,7 @@ export class OAuthManager {
     }
 
     const { status, body } = await requestJson(
-      provider.tokenUrl,
+      tokenUrl,
       { method: "POST", headers, body: form.toString() },
       this.settings(provider),
       "token_exchange_failed",
@@ -295,9 +423,28 @@ export class OAuthManager {
     };
   }
 
-  private http(provider: ResolvedProvider, tokens: OAuthTokens): ProviderHttp {
+  private http(
+    provider: ResolvedProvider,
+    tokens: OAuthTokens,
+    endpoints: Endpoints,
+  ): ProviderHttp {
     const settings = this.settings(provider);
-    return {
+    const http: ProviderHttp = {
+      userinfo: async () => {
+        if (!endpoints.userinfoUrl) return null;
+        const info = await http.getJson(endpoints.userinfoUrl);
+        // OIDC Core §5.3.2: userinfo must be about the ID token's subject.
+        const sub = tokens.idTokenClaims?.sub;
+        if (sub !== undefined && info.sub !== sub) {
+          throw new OAuthError(
+            "profile_failed",
+            provider.name,
+            `${provider.displayName} returned someone else's profile.`,
+            "userinfo sub doesn't match the ID token's sub",
+          );
+        }
+        return info;
+      },
       getJson: async <T>(
         url: string,
         options: { headers?: Record<string, string> } = {},
@@ -324,6 +471,7 @@ export class OAuthManager {
         return body as T;
       },
     };
+    return http;
   }
 }
 

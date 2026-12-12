@@ -48,7 +48,7 @@ export default [
   // of what it depends on stays in one place.
   {
     files: ["src/**/*.ts"],
-    ignores: ["src/core.ts", "src/**/*.test.ts"],
+    ignores: ["src/core.ts", "src/**/*.test.ts", "src/testing/**"],
     rules: {
       "no-restricted-imports": [
         "error",

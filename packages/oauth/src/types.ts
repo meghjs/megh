@@ -9,6 +9,8 @@ export interface OAuthTokens {
   scope?: string;
   /** OpenID Connect providers only. */
   idToken?: string;
+  /** The ID token's claims, after its signature, issuer, audience, expiry and nonce were checked. */
+  idTokenClaims?: Record<string, unknown>;
   /** The provider's whole token response. */
   raw: Record<string, unknown>;
 }
@@ -48,6 +50,33 @@ export interface ProviderHttp {
     url: string,
     options?: { headers?: Record<string, string> },
   ): Promise<T>;
+  /**
+   * The OpenID userinfo response, or `null` when the provider has no
+   * userinfo endpoint. Its `sub` is checked against the ID token's.
+   */
+  userinfo(): Promise<Record<string, unknown> | null>;
+}
+
+/** OpenID Connect settings for a provider; `oidc()` and `google()` fill them in. */
+export interface OidcSettings {
+  /**
+   * The issuer. Unless the endpoints are given, they're read from
+   * `<issuer>/.well-known/openid-configuration`.
+   */
+  issuer: string;
+  /** Accepted `iss` values. Default `[issuer]`. */
+  issuers?: readonly string[];
+  /** Signing keys. Default: from discovery. */
+  jwksUri?: string;
+  /** Default: from discovery. */
+  userinfoUrl?: string;
+  /** Allowed ID token algorithms. Default RS256/384/512, PS256/384/512, ES256/384/512. */
+  algorithms?: readonly string[];
+  /**
+   * Extra checks on the verified claims, such as Google's `hd`. Return a
+   * reason to refuse the sign-in, or nothing to accept it.
+   */
+  checkClaims?(claims: Record<string, unknown>): string | void;
 }
 
 /**
@@ -61,8 +90,12 @@ export interface OAuthProvider {
   readonly clientSecret: string | undefined;
   /** Environment variables read when `clientId`/`clientSecret` aren't given. */
   readonly env?: { clientId?: string; clientSecret?: string };
-  readonly authorizeUrl: string;
-  readonly tokenUrl: string;
+  /** Required unless `oidc` is set (then discovery finds it). */
+  readonly authorizeUrl?: string;
+  /** Required unless `oidc` is set (then discovery finds it). */
+  readonly tokenUrl?: string;
+  /** Set for OpenID Connect providers: the ID token is then required and verified. */
+  readonly oidc?: OidcSettings;
   readonly scopes: readonly string[];
   /** How scopes are joined in the authorize URL. Default a space. */
   readonly scopeSeparator?: string;

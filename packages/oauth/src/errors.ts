@@ -4,13 +4,16 @@ import { UnauthorizedException } from "./core";
  * Why a sign-in failed. Safe to log and to branch on; the message is safe to
  * show the visitor.
  *
- * - `denied`: the visitor cancelled, or the provider refused (`access_denied`).
+ * - `denied`: the visitor cancelled, the provider refused (`access_denied`),
+ *   or the account isn't allowed (such as `google({ hostedDomain })`).
  * - `provider_error`: the provider redirected back with another `error`.
  * - `state_missing`: no sign-in in progress in this browser (the cookie is
  *   missing, expired, or was made for another provider or secret).
  * - `state_mismatch`: the `state` the provider returned isn't this browser's.
  * - `code_missing`: the callback carried no authorization code.
  * - `token_exchange_failed`: the provider rejected the code.
+ * - `id_token_invalid`: the OpenID ID token failed verification (signature,
+ *   issuer, audience, expiry or nonce).
  * - `profile_failed`: the provider's user info couldn't be read.
  * - `provider_unreachable`: the provider didn't answer in time, or not with JSON.
  */
@@ -21,6 +24,7 @@ export type OAuthErrorReason =
   | "state_mismatch"
   | "code_missing"
   | "token_exchange_failed"
+  | "id_token_invalid"
   | "profile_failed"
   | "provider_unreachable";
 
@@ -42,6 +46,8 @@ export class OAuthError extends UnauthorizedException {
     public readonly reason: OAuthErrorReason,
     public readonly provider: string,
     message: string,
+    /** Why, in detail, for logs. Not shown to visitors. */
+    public readonly detail?: string,
   ) {
     super(message);
     this.name = "OAuthError";

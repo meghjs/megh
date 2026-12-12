@@ -108,16 +108,27 @@ export function resolveOptions(
         `[Megh OAuth] providers.${name} has no client ID: pass { clientId }${provider.env?.clientId ? ` or set ${provider.env.clientId}` : ""}.`,
       );
     }
-    assertSecureUrl(
-      provider.authorizeUrl,
-      `providers.${name} authorizeUrl`,
-      provider.allowInsecure,
-    );
-    assertSecureUrl(
-      provider.tokenUrl,
-      `providers.${name} tokenUrl`,
-      provider.allowInsecure,
-    );
+    const urls: [string, string | undefined][] = [
+      ["authorizeUrl", provider.authorizeUrl],
+      ["tokenUrl", provider.tokenUrl],
+      ["oidc.issuer", provider.oidc?.issuer],
+      ["oidc.jwksUri", provider.oidc?.jwksUri],
+      ["oidc.userinfoUrl", provider.oidc?.userinfoUrl],
+    ];
+    for (const [key, url] of urls) {
+      if (url !== undefined)
+        assertSecureUrl(
+          url,
+          `providers.${name} ${key}`,
+          provider.allowInsecure,
+        );
+    }
+    // Without an issuer to discover them from, the endpoints must be given.
+    if (!provider.oidc && (!provider.authorizeUrl || !provider.tokenUrl)) {
+      throw new SystemUseError(
+        `[Megh OAuth] providers.${name} needs authorizeUrl and tokenUrl.`,
+      );
+    }
 
     // An app under a path (https://example.com/app) keeps it.
     const redirectUri =
