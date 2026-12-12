@@ -49,7 +49,7 @@ npm run start:dev
 | `db:seed` | | `-s <name>`, `--force` | Run the seeders in one transaction (also `migrate --seed`) |
 | `make:factory` | `m:f` | `-f` | Create a model factory in `src/database/factories`, with Faker values per column |
 | `scaffold:domain [domain]` | `sc:domain` | `--only <list>`, `--resource`, `--factory`, `--migrations-only`, `--no-deps`, `-y` | Create a business domain's tables and models (or resources) |
-| `scaffold:auth` | `sc:auth` | `--strategy <jwt\|api-key\|both>`, `--roles <none\|single\|multiple>`, `--permissions`, `-f`, `-y` | Add sign-up and sign-in, optionally with roles and permissions |
+| `scaffold:auth` | `sc:auth` | `--strategy <jwt\|api-key\|both>`, `--roles <none\|single\|multiple>`, `--permissions`, `--social <providers>`, `-f`, `-y` | Add sign-up and sign-in, optionally with roles, permissions and social sign-in |
 | `scaffold:rbac` | `sc:rbac` | `--roles <single\|multiple>`, `--permissions`, `-f`, `-y` | Add roles and permissions to an app's users |
 | `template:list [domain]` | `templates` | `--json` | List the model templates |
 
@@ -164,6 +164,7 @@ npx megh make:model Product --template ecommerce/product     # migration + model
 npx megh make:resource Ticket --fields "title,body,status:in(open|closed),user_id:cascade"
 npx megh sc:domain ecommerce --resource                       # a whole domain as REST resources
 npx megh sc:auth --strategy both --roles multiple --permissions
+npx megh sc:auth --strategy jwt --social google,github           # + sign-in with Google and GitHub (@meghjs/oauth)
 npx megh sc:rbac --roles single --permissions
 npx megh templates ecommerce                                  # list a domain's templates
 ```

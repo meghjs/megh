@@ -39,7 +39,7 @@ import {
 } from "./generators/make";
 import { listTemplates, makeFromTemplate, scaffoldDomain } from "./generators/scaffold";
 import { makeFeature } from "./generators/feature";
-import { AUTH_STRATEGIES, scaffoldAuth, ROLE_MODES, scaffoldRbac } from "./generators/auth";
+import { AUTH_STRATEGIES, scaffoldAuth, ROLE_MODES, scaffoldRbac, SOCIAL_PROVIDER_NAMES } from "./generators/auth";
 import { parseFieldList } from "./templates/fields";
 import { info } from "./utils/banner";
 import { log } from "./utils/log";
@@ -777,6 +777,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
     .option("--roles <mode>", `Roles per user: ${ROLE_MODES.join(", ")} (default: asked, else none)`)
     .option("--permissions", "Roles grant permissions")
     .option("--no-permissions", "Roles without permissions")
+    .option("--social <providers>", `Social sign-in, comma-separated: ${SOCIAL_PROVIDER_NAMES.join(", ")} (needs @meghjs/oauth)`)
     .option("-f, --force", "Overwrite the generated auth files")
     .option("-y, --yes", "Don't prompt: use the options given and the defaults")
     .addHelpText(
@@ -789,6 +790,10 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
         "DTOs and an AuthController (POST /auth/register, POST /auth/login, GET /auth/me,",
         "/auth/api-keys); a roles seeder;",
         "and registers them in src/app.ts. An existing users table gets the missing columns.",
+        "",
+        "--social google,github adds a social_accounts table, src/auth/social.ts (app.useOAuth),",
+        "a SocialAuthService that links accounts by verified email only, and a SocialAuthController",
+        "(GET /auth/:provider, its callback, POST /auth/social/exchange, POST /auth/:provider/token).",
       ].join("\n"),
     )
     .action(async (o) => {
@@ -797,6 +802,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
         strategy: o.strategy,
         roles: o.roles,
         permissions: o.permissions,
+        social: o.social,
         force: o.force,
         interactive: !o.yes,
       });
