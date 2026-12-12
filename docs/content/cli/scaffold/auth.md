@@ -11,12 +11,13 @@ npx megh scaffold:auth
 npx megh sc:auth
 ```
 
-You are asked three things:
+You are asked four things:
 
 1. **How clients sign in:** JWT, API keys, or both.
-2. **Roles:** none, single (one role per user, `users.role_id`), or multiple
+2. **Social sign-in:** which providers, if any (see [Social sign-in](#social-sign-in)).
+3. **Roles:** none, single (one role per user, `users.role_id`), or multiple
    (any number per user, the `user_roles` table).
-3. **Permissions:** whether roles grant permissions (with roles only).
+4. **Permissions:** whether roles grant permissions (with roles only).
 
 Or give the answers as options:
 
@@ -24,6 +25,7 @@ Or give the answers as options:
 npx megh sc:auth --strategy jwt -y
 npx megh sc:auth --strategy both --roles multiple --permissions -y
 npx megh sc:auth --strategy api-key --roles single --no-permissions -y
+npx megh sc:auth --strategy jwt --social google,github -y
 ```
 
 | Option | Description |
@@ -31,6 +33,7 @@ npx megh sc:auth --strategy api-key --roles single --no-permissions -y
 | `--strategy <strategy>` | `jwt`, `api-key` or `both` (default `jwt`) |
 | `--roles <mode>` | `none`, `single` or `multiple` (default `none`) |
 | `--permissions` / `--no-permissions` | Roles grant permissions |
+| `--social <providers>` | Social sign-in, comma-separated: `google`, `github`, `microsoft`, `apple`, `facebook`, `x`, `discord`, `linkedin` |
 | `-f`, `--force` | Overwrite the generated auth files |
 | `-y`, `--yes` | Don't prompt |
 
@@ -149,6 +152,83 @@ them.
   stop working.
 - Not included: refresh tokens, email verification, password reset and rate
   limiting on login.
+
+## Social Sign-in
+
+`--social` adds sign-in with Google, GitHub and the other providers of
+[`@meghjs/oauth`](/advanced/oauth), next to email and password:
+
+```sh
+npx megh sc:auth --strategy jwt --social google,github -y
+npm install
+```
+
+Then fill in each provider's keys in `.env`, and register the callback URL
+`APP_URL + /auth/<provider>/callback` at the provider (see
+[Providers](/advanced/oauth#providers) for where). The app doesn't start
+until the keys are set.
+
+### Routes
+
+| Route | For | Does |
+|---|---|---|
+| `GET /auth/:provider?returnTo=&codeChallenge=` | Browsers | Sends the visitor to the provider |
+| `GET` and `POST /auth/:provider/callback` | The provider | Finds or creates the user, then redirects to `returnTo` (default `/`) with `?code=<one-time code>`. Apple uses the POST |
+| `POST /auth/social/exchange` | Single-page apps | `{ code, codeVerifier? }` → the same answer as `POST /auth/login` |
+| `POST /auth/:provider/token` | Mobile apps | `{ idToken }` or `{ accessToken }` from the provider's SDK → the same answer as `POST /auth/login` |
+
+The exchange and token routes have a [rate limit](/production/security#add-rate-limits)
+of 10 a minute each. `returnTo` may be a path on the API's site, or a URL on
+one of the origins in `OAUTH_RETURN_ORIGINS` (comma-separated), such as your
+frontend. How a frontend signs in this way, with PKCE, is in
+[Single-page apps](/advanced/oauth#single-page-apps); mobile apps are in
+[Mobile apps](/advanced/oauth#mobile-apps).
+
+### Generated files
+
+| File | Contents |
+|---|---|
+| `src/database/migrations/*_create_social_accounts_table.ts` | `social_accounts`: `user_id`, `provider`, `provider_id` (unique together), `email` |
+| `src/models/social-account.model.ts` | `SocialAccount` |
+| `src/auth/social.ts` | `oauthOptions()`: the providers, registered with `app.useOAuth(oauthOptions())` |
+| `src/services/social-auth.service.ts` | `SocialAuthService.findOrCreate(profile)`: the linking rules below |
+| `src/controllers/social-auth.controller.ts` | `SocialAuthController`: the routes above |
+
+`AuthService` gets a public `issue(user)` and `issueFor(userId)`, so a
+social sign-in gets the same token (or API key) as a password one. A new
+`users` table has a nullable `password` (social-only users have none) and
+`email` (X shares no email, Facebook's isn't verified). `.env` gets
+`APP_URL`, a random `OAUTH_SECRET`, `OAUTH_RETURN_ORIGINS` and each
+provider's keys; `.env.example` gets the names. `package.json` gets
+`@meghjs/oauth`.
+
+### Linking accounts
+
+`SocialAuthService.findOrCreate()` decides which user a provider account
+signs in as:
+
+1. A provider account linked before signs in as its user.
+2. An email the **provider has verified**, of an existing user, links to that
+   user. If that user's own email was never verified (`email_verified_at` is
+   empty), its password and API keys stop working: someone may have
+   registered the address before its owner did.
+3. An email the provider has **not** verified, of an existing user, is
+   refused: "An account already uses this email."
+4. Anything else creates a new user without a password, with the `user`
+   role when there are roles. Only a verified email is saved on it.
+
+Disabled users (`is_active = false`) are refused. See
+[Linking accounts](/advanced/oauth#linking-accounts) for why.
+
+### An existing users table
+
+An existing `users` table keeps its columns. If `password` is `NOT NULL`,
+users who sign up with a provider get the hash of a random secret nobody
+knows. If `email` is `NOT NULL`, a provider must share a verified email to
+create an account, and the command warns you; make the column nullable in a
+migration to accept X and Facebook sign-ups. On SQL Server, a nullable unique
+`email` allows only one `NULL`: replace its unique index with a filtered one
+(`WHERE email IS NOT NULL`).
 
 ## An Existing Users Table
 

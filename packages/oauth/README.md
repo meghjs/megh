@@ -257,6 +257,7 @@ A native app signs in with the provider's SDK and posts what it got:
 
 ```ts
 @Post("/:provider/token")
+@RateLimit({ max: 10, window: "1m" })   // anyone can post here
 async token(@Param("provider") p: string, @Body() body: { idToken?: string; accessToken?: string }) {
   const profile = await this.oauth.verifyToken(p, body);
   const user = await this.users.findOrCreateFromOAuth(profile);
@@ -273,7 +274,8 @@ async token(@Param("provider") p: string, @Body() body: { idToken?: string; acce
   gave some other app can't sign in to yours.
 - **X** can't tell whose token it is, so it can't be used here.
 
-Anyone can post tokens to this route: put it behind `app.useRateLimit()`.
+Anyone can post tokens to this route, so give it a limit with
+`@RateLimit()` from `@meghjs/core`.
 
 ## Options
 

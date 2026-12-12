@@ -14,6 +14,8 @@ export interface AuthPlan {
   permissions: boolean;
   /** Social sign-in providers (`--social`), in order. Empty without. */
   social: SocialProvider[];
+  /** The app's `setGlobalPrefix()`, e.g. `/api`; `""` without. */
+  routePrefix?: string;
   /** Columns of the users table. */
   userColumns: Set<string>;
   /** Columns of the users table that may be NULL. */
@@ -550,20 +552,26 @@ export function renderAuthController(plan: AuthPlan, p: Paths): string {
 export function renderSocialConfig(plan: AuthPlan): string {
   const factories = plan.social.map((name) => SOCIAL_PROVIDERS[name].factory);
   const keys = plan.social.flatMap((name) => SOCIAL_PROVIDERS[name].env);
+  const prefix = plan.routePrefix ?? "";
   return lines(
     `import { ${[...factories].sort().join(", ")}, type OAuthOptions } from "@meghjs/oauth";`,
     ``,
     `/**`,
     ` * Social sign-in (\`app.useOAuth(oauthOptions())\`). Each provider reads its`,
     ` * keys from .env: ${keys.join(", ")}.`,
-    ` * Register each app's callback URL at the provider: APP_URL + /auth/<provider>/callback,`,
-    ` * e.g. http://localhost:3000/auth/${plan.social[0]}/callback.`,
+    ` * Register each app's callback URL at the provider: APP_URL + ${prefix}/auth/<provider>/callback,`,
+    ` * e.g. http://localhost:3000${prefix}/auth/${plan.social[0]}/callback.`,
     ` */`,
     `export function oauthOptions(): OAuthOptions {`,
     `  return {`,
     `    providers: {`,
     ...plan.social.map((name) => `      ${name}: ${SOCIAL_PROVIDERS[name].factory}(),`),
     `    },`,
+    prefix &&
+      lines(
+        `    // The app's routes are under ${JSON.stringify(prefix)} (setGlobalPrefix), so the callback is too.`,
+        `    callbackPath: ${JSON.stringify(`${prefix}/auth/:provider/callback`)},`,
+      ),
     `    // Frontends a sign-in may send the browser back to (comma-separated origins),`,
     `    // e.g. OAUTH_RETURN_ORIGINS=https://app.example.com`,
     `    allowedReturnOrigins: (process.env.OAUTH_RETURN_ORIGINS ?? "")`,
@@ -691,7 +699,7 @@ export function renderSocialService(plan: AuthPlan, p: Paths): string {
 export function renderSocialController(plan: AuthPlan, p: Paths): string {
   const file = "src/controllers/social-auth.controller.ts";
   return lines(
-    `import { Body, Controller, Get, Param, Post, Query, Results } from "@meghjs/core";`,
+    `import { Body, Controller, Get, Param, Post, Query, RateLimit, Results } from "@meghjs/core";`,
     `import { OAuthManager } from "@meghjs/oauth";`,
     `import { AuthService } from "${p.rel(file, "src/services/auth.service.ts")}";`,
     `import { SocialAuthService } from "${p.rel(file, "src/services/social-auth.service.ts")}";`,
@@ -703,7 +711,8 @@ export function renderSocialController(plan: AuthPlan, p: Paths): string {
     ` *   frontend POSTs to /auth/social/exchange for the same response as /auth/login.`,
     ` *   A single-page app should also send codeChallenge (PKCE S256) and then its codeVerifier.`,
     ` * - Mobile apps: POST /auth/<provider>/token with the idToken (or accessToken) the`,
-    ` *   provider's SDK returned. Anyone can call it: put it behind app.useRateLimit().`,
+    ` *   provider's SDK returned.`,
+    ` * Anyone can post to the exchange and token routes, so they have rate limits of their own.`,
     ` */`,
     `@Controller("/auth")`,
     `export class SocialAuthController {`,
@@ -714,6 +723,7 @@ export function renderSocialController(plan: AuthPlan, p: Paths): string {
     `  ) {}`,
     ``,
     `  @Post("/social/exchange")`,
+    `  @RateLimit({ max: 10, window: "1m" })`,
     `  async exchange(@Body() body: { code?: string; codeVerifier?: string }) {`,
     `    const { userId } = await this.oauth.exchangeCode<{ userId: number }>(body.code, {`,
     `      codeVerifier: body.codeVerifier,`,
@@ -745,6 +755,7 @@ export function renderSocialController(plan: AuthPlan, p: Paths): string {
     `  }`,
     ``,
     `  @Post("/:provider/token")`,
+    `  @RateLimit({ max: 10, window: "1m" })`,
     `  async token(`,
     `    @Param("provider") provider: string,`,
     `    @Body() body: { idToken?: string; accessToken?: string; nonce?: string },`,

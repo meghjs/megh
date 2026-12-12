@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>@yield('title', 'Home') · Megh Social Login</title>
+  <link rel="icon" href="/static/megh-logo.svg" type="image/svg+xml">
+  {{-- Apply the saved theme before anything paints. --}}
+  <script>
+    try {
+      const t = localStorage.getItem('megh-ui-future-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/css/megh-ui-future.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body>
+  @include('partials.icons')
+
+  <header class="app-header">
+    <a href="/" class="header-box brand">
+      <img src="/static/megh-logo.svg" alt="Megh">
+      <span class="brand-divider"></span>
+      <span class="brand-name">Social // Login</span>
+    </a>
+    <div class="header-spacer"></div>
+    <button class="header-box" id="theme-toggle" type="button">
+      <svg class="icon" style="font-size:18px"><use href="#i-moon"/></svg>
+      <span><span class="line-1">Theme</span><span class="line-2" id="theme-label">System</span></span>
+    </button>
+  </header>
+
+  <main class="page narrow">
+    @session('success')
+      <div class="alert alert-success">{{ value }}</div>
+    @endsession
+    @session('error')
+      <div class="alert alert-danger">{{ value }}</div>
+    @endsession
+
+    @yield('content')
+  </main>
+</body>
+</html>

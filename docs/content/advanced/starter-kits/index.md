@@ -45,6 +45,23 @@ SvelteKit, or mobile):
    [Authorization](/core-concept/authorization), and
    [Scaffold: Auth](/cli/scaffold/auth).
 
+   To let people sign in with Google, GitHub and others, add `--social`:
+
+   ```sh
+   npx megh sc:auth --strategy jwt --social google,github
+   ```
+
+   The frontend sends the visitor to `/api/auth/google?returnTo=…`, gets a
+   one-time `?code=` back on its own page, and POSTs it to
+   `/api/auth/social/exchange` for the same JWT as a password login. Tokens
+   never appear in a URL. Set `OAUTH_RETURN_ORIGINS` to the frontend's origin,
+   and register `APP_URL/api/auth/<provider>/callback` at each provider. The
+   command sets `callbackPath` to match when `src/app.ts` already calls
+   `setGlobalPrefix('/api')`; if you add the prefix afterwards (step 2), add
+   `callbackPath: "/api/auth/:provider/callback"` to `src/auth/social.ts`.
+   The frontend code, with PKCE, is in
+   [Social Sign-in: Single-page apps](/advanced/oauth#single-page-apps).
+
 2. **Prefix API routes and restrict CORS:**
    Never use `origin: '*'` with `credentials: true` — browsers reject
    credentialed responses with a wildcard origin.
