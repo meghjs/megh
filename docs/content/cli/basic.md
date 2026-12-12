@@ -338,7 +338,8 @@ npx megh upgrade --dry-run       # preview diffs and install commands without wr
 2. Resolves target version (argument, else npm `latest` or `--tag next`).
 3. Runs all codemods between the current and target versions in order.
 4. Updates installed `@meghjs/*` packages using your package manager (`npm`,
-   `pnpm`, `yarn`, or `bun`).
+   `pnpm`, `yarn`, or `bun`), and adds the ones a release introduced that your
+   code needs, such as `@meghjs/orm` in 0.10.
 5. Shows file diffs and lists any remaining manual steps (marked with
    `// TODO(megh-upgrade):`).
 

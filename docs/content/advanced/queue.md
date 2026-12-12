@@ -32,7 +32,20 @@ Jobs live where the transport puts them:
 | `redis` | Redis, through BullMQ | Every feature on this page |
 | `rabbitmq` | RabbitMQ, through [messaging](/advanced/messaging) | No `getJob`, `getJobs`, `clean`, `pause` or `resume` |
 
-Everything is bundled with `@meghjs/core`, so there is nothing to install.
+`memory` needs nothing. The other transports load their client the first
+time a queue uses them, so install the one you pick:
+
+::: code-group
+```sh [redis]
+npm install bullmq @redis/client
+```
+```sh [rabbitmq]
+npm install amqplib
+```
+:::
+
+Without it, the first job on that transport fails with an error that names
+the `npm install` command. (Before 0.10 these came with `@meghjs/core`.)
 
 Megh picks a transport in this order:
 

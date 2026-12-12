@@ -155,6 +155,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     collapsed: true,
     items: [
       { text: 'Upcoming changes', link: '/getting-started/upgrading-next' },
+      { text: 'Upgrading to 0.10', link: '/getting-started/upgrading-0.10' },
       { text: 'Upgrading to 0.9', link: '/getting-started/upgrading-0.9' },
       { text: 'Upgrading to 0.8', link: '/getting-started/upgrading-0.8' },
       { text: 'Upgrading to 0.7', link: '/getting-started/upgrading-0.7' },
@@ -232,6 +233,7 @@ export default defineConfigWithTheme<ThemeConfig>({
             ? { text: 'Docs for the latest release', link: LATEST_URL }
             : { text: 'Docs for the next release (@next)', link: NEXT_URL },
           { text: 'Upcoming changes', link: '/getting-started/upgrading-next' },
+          { text: 'Upgrading to 0.10', link: '/getting-started/upgrading-0.10' },
           { text: 'Upgrading to 0.9', link: '/getting-started/upgrading-0.9' },
           { text: 'Upgrading to 0.8', link: '/getting-started/upgrading-0.8' },
           { text: 'Upgrading to 0.7', link: '/getting-started/upgrading-0.7' },

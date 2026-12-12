@@ -1,11 +1,11 @@
 ---
 title: MeghORM
-description: Megh's built-in, type-safe ORM on Kysely. Installing a driver, connecting, and where to find models, queries, relations, migrations and seeding.
+description: Megh's type-safe ORM on Kysely, the @meghjs/orm package. Installing it and a driver, connecting, and where to find models, queries, relations, migrations and seeding.
 ---
 
 # MeghORM
 
-`@meghjs/core` includes its own ORM. You describe tables with decorators, and
+Megh has its own ORM, in the `@meghjs/orm` package. You describe tables with decorators, and
 column names, value types and loaded relations are checked by TypeScript. Use
 it through models, or as a query builder when you need SQL-level control.
 
@@ -23,21 +23,33 @@ These pages cover everything the ORM does, so you don't need another library's d
 
 ## Installation
 
-The ORM ships with `@meghjs/core`. Install only the driver for your database:
+Install `@meghjs/orm` and the driver for your database:
 
 ::: code-group
 ```sh [PostgreSQL]
-npm i pg
+npm i @meghjs/orm pg
 ```
 ```sh [MySQL]
-npm i mysql2
+npm i @meghjs/orm mysql2
 ```
 ```sh [SQLite]
-npm i better-sqlite3
+npm i @meghjs/orm better-sqlite3
 ```
 ```sh [SQL Server]
-npm i tedious tarn
+npm i @meghjs/orm tedious tarn
 ```
+:::
+
+`@meghjs/orm` is released with `@meghjs/core`: install the same version of
+both. It is a Megh plugin that registers itself, so once it is installed the
+app has `useMeghORM()`. (With `autoloadPlugins: false`, pass it yourself:
+`Megh.createApplication({ autoloadPlugins: false, plugins: [ormPlugin] })`,
+with `ormPlugin` from `@meghjs/orm`.)
+
+::: info Before 0.10
+The ORM shipped inside `@meghjs/core` until 0.10. `megh upgrade` moves your
+imports to `@meghjs/orm` and installs it: see
+[Upgrading to 0.10](/getting-started/upgrading-0.10#the-orm-is-its-own-package).
 :::
 
 ## Connecting

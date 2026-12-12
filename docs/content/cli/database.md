@@ -101,7 +101,7 @@ npx megh db:seed
 (`UserSeeder` and `user_seeder` both become `user.seeder.ts`):
 
 ```ts [src/database/seeders/roles.seeder.ts]
-import { defineSeeder } from '@meghjs/core';
+import { defineSeeder } from '@meghjs/orm';
 import { Role } from '../../models/role.model';
 
 export default defineSeeder({
@@ -139,7 +139,7 @@ npx megh make:factory user
 value for each, picked from the column's name and type:
 
 ```ts [src/database/factories/user.factory.ts]
-import { defineFactory } from "@meghjs/core";
+import { defineFactory } from "@meghjs/orm";
 import { User } from "../../models/user.model";
 import { RoleFactory } from "./role.factory";
 

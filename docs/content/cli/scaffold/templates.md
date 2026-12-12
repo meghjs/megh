@@ -27,7 +27,7 @@ npx megh templates --json
 For `make:model Product --template ecommerce/product`:
 
 ```ts [src/database/migrations/20261110093000_create_products_table.ts]
-import { defineMigration } from "@meghjs/core";
+import { defineMigration } from "@meghjs/orm";
 
 export default defineMigration({
   async up(schema) {
