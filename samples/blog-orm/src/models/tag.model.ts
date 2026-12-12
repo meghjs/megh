@@ -1,4 +1,4 @@
-import { Model, belongsToMany } from "@meghjs/core";
+import { Model, belongsToMany } from "@meghjs/orm";
 import { Post } from "./post.model";
 
 // Columns read from the migrations (the table is created in 20261102125000_create_tags_table.ts).

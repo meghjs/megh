@@ -1,4 +1,4 @@
-import type { Row } from "@meghjs/core";
+import { type Row } from "@meghjs/orm";
 import type { Permission } from "../models/permission.model";
 import { SUPER_ROLE, type Role } from "../models/role.model";
 import type { User } from "../models/user.model";

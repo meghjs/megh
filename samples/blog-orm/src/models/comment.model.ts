@@ -1,4 +1,4 @@
-import { Model, belongsTo } from "@meghjs/core";
+import { Model, belongsTo } from "@meghjs/orm";
 import { Post } from "./post.model";
 import { User } from "./user.model";
 

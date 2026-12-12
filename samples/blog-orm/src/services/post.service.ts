@@ -1,4 +1,5 @@
-import { AppService, Model, type Row } from '@meghjs/core';
+import { AppService } from '@meghjs/core';
+import { Model, type Row } from '@meghjs/orm';
 import type { CreateCommentDto, CreatePostDto, FeedQuery, ListPostsQuery, UpdatePostDto } from '../dtos/blog.dto';
 import { Post, byAuthor, drafts, published, tagged } from '../models/post.model';
 import { Tag } from '../models/tag.model';

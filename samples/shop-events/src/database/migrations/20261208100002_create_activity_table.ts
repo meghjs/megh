@@ -1,4 +1,4 @@
-import { defineMigration } from "@meghjs/core";
+import { defineMigration } from "@meghjs/orm";
 
 /** What each listener, worker, queue and task did, and on which process: the dashboard's feed. */
 export default defineMigration({

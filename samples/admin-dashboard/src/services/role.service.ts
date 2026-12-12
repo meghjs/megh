@@ -1,4 +1,5 @@
-import { AppService, Model } from "@meghjs/core";
+import { AppService } from "@meghjs/core";
+import { Model } from "@meghjs/orm";
 import type { RoleForm } from "../dtos/role.dto";
 import { Role } from "../models/role.model";
 

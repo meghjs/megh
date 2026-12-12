@@ -1,4 +1,4 @@
-import { defineMigration } from "@meghjs/core";
+import { defineMigration } from "@meghjs/orm";
 
 export default defineMigration({
   async up(schema) {

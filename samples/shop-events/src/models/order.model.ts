@@ -1,4 +1,4 @@
-import { Model, belongsTo } from "@meghjs/core";
+import { Model, belongsTo } from "@meghjs/orm";
 import { Product } from "./product.model";
 
 export type OrderStatus = "placed" | "reserved" | "confirmed" | "rejected";

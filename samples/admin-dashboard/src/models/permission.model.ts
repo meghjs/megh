@@ -1,4 +1,4 @@
-import { Model, belongsToMany } from "@meghjs/core";
+import { Model, belongsToMany } from "@meghjs/orm";
 import { Role } from "./role.model";
 
 // Columns read from 20261202120000_create_permissions_table.ts.

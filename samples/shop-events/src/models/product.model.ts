@@ -1,4 +1,4 @@
-import { Model } from "@meghjs/core";
+import { Model } from "@meghjs/orm";
 
 export class Product extends Model {
   static readonly table = "products";
