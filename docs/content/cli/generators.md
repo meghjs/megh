@@ -346,7 +346,9 @@ npx megh make:model Product --template ecommerce/product
 npx megh make:resource Ticket --fields "title,body,status:in(open|closed),user_id:cascade"
 ```
 
-### Syncing a model
+### Syncing a model {#syncing-a-model}
+
+<span id="updating-a-model"></span>
 
 After a migration alters the table, bring the model up to date without
 regenerating it:

@@ -98,7 +98,9 @@ The logo appears only with `--info`; `-v`, `--help` and the other commands
 print without it. `--info` also shows the installed `@meghjs/core`,
 `@meghjs/data` and TypeScript versions when run inside an app.
 
-## Application (`megh new`)
+## Application (`megh new`) {#application}
+
+<span id="application-megh-new"></span>
 
 ```sh
 npx @meghjs/cli new myapi
@@ -183,7 +185,9 @@ npx @meghjs/cli new myapp --inertia react
 - Every new project also gets `AGENTS.md` and `CLAUDE.md` (`@AGENTS.md`) for
   coding agents (regenerate anytime with `npx megh make:agents [-f]`).
 
-## Add to a project (`megh add`)
+## Add to a project (`megh add`) {#add-to-a-project}
+
+<span id="add-to-a-project-megh-add"></span>
 
 Start plain and add frontend layers later without moving existing code:
 
@@ -325,7 +329,9 @@ npx megh feature:list --json
 | `feature:list` | `features` | `*.feature.ts` | feature, prefix, version, controllers, tasks, workers |
 | `agent:list` | `agents` | `*.agent.ts` | agent name, class, model, queue |
 
-## Upgrade (`megh upgrade`)
+## Upgrade (`megh upgrade`) {#upgrade}
+
+<span id="upgrade-megh-upgrade"></span>
 
 ```sh
 npx megh upgrade                 # to the latest release
@@ -362,7 +368,9 @@ megh self-update --tag next
 Updates a globally installed `megh` using the package manager that installed it
 (`npm`, `pnpm`, `yarn`, or `bun`).
 
-## Hashing a value (`megh make:hash`)
+## Hashing a value (`megh make:hash`) {#hashing-a-value}
+
+<span id="hashing-a-value-megh-make-hash"></span>
 
 ```sh
 megh make:hash < password.txt

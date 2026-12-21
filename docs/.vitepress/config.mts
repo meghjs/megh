@@ -1,5 +1,6 @@
 import { defineConfigWithTheme, type DefaultTheme } from 'vitepress';
 import { writeLlmsFiles } from './llms';
+import { checkHtmlAnchors } from './check-anchors';
 import { BASE, CHANNEL, LATEST_URL, NEXT_URL } from './channel';
 
 const description = 'A TypeScript-first web framework built on Fastify.';
@@ -176,6 +177,7 @@ type ThemeConfig = DefaultTheme.Config & { channel: typeof CHANNEL; latestUrl: s
 export default defineConfigWithTheme<ThemeConfig>({
   // llms.txt, llms-full.txt and a .md copy of each page, for coding agents.
   buildEnd(site) {
+    checkHtmlAnchors(site.outDir, site.site.base);
     writeLlmsFiles({
       sidebar,
       srcDir: site.srcDir,
