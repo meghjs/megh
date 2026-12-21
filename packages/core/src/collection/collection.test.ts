@@ -142,6 +142,31 @@ describe("Collection", () => {
     });
   });
 
+  describe("updates with undefined fields", () => {
+    type Item = { id: number; title: string | null; done?: boolean };
+    const make = () => Collection.from<Item>([{ id: 1, title: "a" }]);
+    const patch = { title: undefined, done: true };
+    const expected = { id: 1, title: "a", done: true };
+
+    it("update(), updateAt() and updateBy() leave them unchanged", () => {
+      const a = make();
+      a.update((x) => x.id === 1, patch);
+      expect(a.find()).toEqual([expected]);
+      const b = make();
+      b.updateAt(0, patch);
+      expect(b.find()).toEqual([expected]);
+      const c = make();
+      c.updateBy({ id: 1 }, patch);
+      expect(c.find()).toEqual([expected]);
+    });
+
+    it("null still clears a field", () => {
+      const items = make();
+      items.update((x) => x.id === 1, { title: null });
+      expect(items.find()).toEqual([{ id: 1, title: null }]);
+    });
+  });
+
   describe("findAsync()", () => {
     it("should resolve to all items when no predicate is given", async () => {
       const result = await collection.findAsync();

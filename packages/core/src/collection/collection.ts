@@ -128,6 +128,18 @@ export interface BasicCollection<T> {
   ): Promise<T | undefined>;
 }
 
+/**
+ * `item` with `patch` applied. Fields the patch holds as `undefined` are left
+ * alone: a DTO instance carries its missing optional fields that way. Use
+ * `null` to clear a field.
+ */
+function patched<T>(item: T, patch: Partial<T>): T {
+  const given = Object.entries(patch).filter(
+    ([, value]) => value !== undefined,
+  );
+  return { ...item, ...Object.fromEntries(given) };
+}
+
 class BasicCollectionImpl<T> implements BasicCollection<T> {
   private items: T[];
 
@@ -237,11 +249,15 @@ class BasicCollectionImpl<T> implements BasicCollection<T> {
     this.items.push(...items);
   }
 
+  /**
+   * Merge `updater` into the first item matching `predicate`. Fields set to
+   * `undefined` are left unchanged.
+   */
   update(predicate: (item: T) => boolean, updater: Partial<T>): void {
     const item = this.items.find(predicate);
     if (item) {
       const index = this.items.indexOf(item)!;
-      this.items[index] = { ...item, ...updater };
+      this.items[index] = patched(item, updater);
     } else {
       throw new NotFoundException("Item not found");
     }
@@ -250,7 +266,7 @@ class BasicCollectionImpl<T> implements BasicCollection<T> {
   updateAt(index: number, updater: Partial<T>): void {
     const item = this.items.at(index);
     if (item) {
-      this.items[index] = { ...item, ...updater };
+      this.items[index] = patched(item, updater);
     } else {
       throw new NotFoundException("Index out of range.");
     }
@@ -270,10 +286,7 @@ class BasicCollectionImpl<T> implements BasicCollection<T> {
       throw new NotFoundException("Item not found");
     }
 
-    this.items[index] = {
-      ...this.items[index],
-      ...updater,
-    };
+    this.items[index] = patched(this.items[index], updater);
   }
 
   updateAll(predicate: (item: T) => boolean, updater: (item: T) => T): void {
