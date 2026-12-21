@@ -314,11 +314,29 @@ class BasicCollectionImpl<T> implements BasicCollection<T> {
   deleteAll(predicate: (item: T) => boolean): void {
     this.items = this.items.filter((item) => !predicate(item));
   }
-  max<K extends keyof T>(key: K & string): number {
+
+  /**
+   * The largest value of `key`. An empty collection gives `fallback`, or
+   * `undefined` without one: `max("id", 0) + 1` is the next id.
+   */
+  max<K extends keyof T>(key: K & string): number | undefined;
+  max<K extends keyof T>(key: K & string, fallback: number): number;
+  max<K extends keyof T>(
+    key: K & string,
+    fallback?: number,
+  ): number | undefined {
+    if (this.items.length === 0) return fallback;
     return Math.max(...this.items.map((item) => item[key] as number));
   }
 
-  min<K extends keyof T>(key: K & string): number {
+  /** The smallest value of `key`; an empty collection works as in `max()`. */
+  min<K extends keyof T>(key: K & string): number | undefined;
+  min<K extends keyof T>(key: K & string, fallback: number): number;
+  min<K extends keyof T>(
+    key: K & string,
+    fallback?: number,
+  ): number | undefined {
+    if (this.items.length === 0) return fallback;
     return Math.min(...this.items.map((item) => item[key] as number));
   }
 

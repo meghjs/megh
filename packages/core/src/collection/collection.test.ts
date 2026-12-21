@@ -122,9 +122,23 @@ describe("Collection", () => {
       expect(collection.min("id")).toBe(1);
     });
 
-    it("should return Infinity for an empty collection", () => {
+    it("should return undefined, or the fallback, for an empty collection", () => {
       collection.clear();
-      expect(collection.min("id")).toBe(Infinity);
+      expect(collection.min("id")).toBeUndefined();
+      expect(collection.min("id", 0)).toBe(0);
+    });
+  });
+
+  describe("max()", () => {
+    it("should return the largest value, ignoring the fallback", () => {
+      expect(collection.max("id")).toBe(3);
+      expect(collection.max("id", 100)).toBe(3);
+    });
+
+    it("should return undefined, or the fallback, for an empty collection", () => {
+      collection.clear();
+      expect(collection.max("id")).toBeUndefined();
+      expect(collection.max("id", 0) + 1).toBe(1);
     });
   });
 
