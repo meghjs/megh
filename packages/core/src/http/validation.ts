@@ -6,6 +6,7 @@
  */
 
 import { BadRequestException } from "../common/exceptions";
+import { parseDecimal } from "../common/utils/numeric";
 
 type BaseRule = {
   /** Defaults to `true`. `required: false` behaves like `optional: true`. */
@@ -112,8 +113,8 @@ export class Validator {
         const n =
           typeof value === "number"
             ? value
-            : typeof value === "string" && value.trim() !== ""
-              ? Number(value)
+            : typeof value === "string"
+              ? parseDecimal(value)
               : NaN;
         if (!Number.isFinite(n)) return typeError();
         obj[name] = n;

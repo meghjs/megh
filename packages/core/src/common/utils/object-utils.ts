@@ -5,6 +5,7 @@
  * @url https://github.com/xtareq
  */
 import { Constructor } from "./common-utils";
+import { parseDecimal } from "./numeric";
 import { shapeAs, toInstanceOf } from "../../validator/serialize";
 
 export function pick<T extends object>(obj: T, paths: string[]): Partial<T> {
@@ -115,7 +116,7 @@ export function autoCast(value: any, typeHint?: any, schema?: any): any {
   const trimmed = value.trim();
 
   if (scalar === "number") {
-    const n = trimmed === "" ? NaN : Number(trimmed);
+    const n = parseDecimal(value);
     return Number.isNaN(n) ? value : n;
   }
 
@@ -134,9 +135,8 @@ export function autoCast(value: any, typeHint?: any, schema?: any): any {
   if (trimmed.toLowerCase() === "true") return true;
   if (trimmed.toLowerCase() === "false") return false;
 
-  if (trimmed !== "" && !isNaN(Number(trimmed))) {
-    return Number(trimmed);
-  }
+  const n = parseDecimal(trimmed);
+  if (!Number.isNaN(n)) return n;
 
   if (
     (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
