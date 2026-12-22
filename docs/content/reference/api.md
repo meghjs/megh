@@ -910,6 +910,7 @@ Guide: [File uploads](/advanced/file-uploads).
 | `FileStorage` | class | Saves uploaded files under a root directory (`<cwd>/public` by default) with an upload policy. Injectable. |
 | `UploadFileFromRequest` | function | `UploadFileFromRequest(req: IRequest, options?)`. Save the request's file. Options: `saveAs?`, `dest?`, `preserveFilename?`, `allowedExtensions?`. |
 | `MultipartFile` | type | An uploaded file from `@fastify/multipart`. |
+| `UploadRejectedError` | class | Thrown by `save` / `saveAll` for a file the client has to change. `statusCode` is 415, 413 or 400. |
 | `FileStorageInterface` | interface | `transform`, `save`, `saveAll`, `remove`. |
 | `FileStorageOptions` | interface | `UploadPolicy` plus `baseDir?`. |
 | `UploadPolicy` | interface | `{ allowedExtensions?, allowedMimeTypes?, maxFileSize? }`. `allowedExtensions` defaults to `DEFAULT_ALLOWED_UPLOAD_EXTENSIONS`; `maxFileSize` defaults to 50 MB. |
