@@ -741,6 +741,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
         "",
         "The spec is written next to the file it tests, e.g. for src/services/user.service.ts:",
         "  megh make:test user.service     (or UserService, or --type service user)",
+        "  megh make:test src/services/user.service.ts",
         "A resource service or controller (from make:resource) gets a test for each method;",
         "other files a test that creates the class, and a todo for each of its methods.",
         "A name that matches no file, e.g. `megh make:test checkout`, gets a starter spec in",

@@ -1150,6 +1150,7 @@ export type MakeTestOptions = Omit<MakeBaseOptions, "notest"> & {
  * resource service or controller gets tests for each of its methods; other
  * files get a test that creates the class and a todo per method. A name that
  * matches no file (`make:test checkout`) gets a starter spec in src/tests/.
+ * A path (`make:test src/shop/catalog.service.ts`) names the file directly.
  */
 export function makeTest(name: string, opts: MakeTestOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
@@ -1158,6 +1159,13 @@ export function makeTest(name: string, opts: MakeTestOptions = {}): string {
   const type = opts.type?.toLowerCase();
   if (type !== undefined && !isTestKind(type)) {
     throw new CliError(`Unknown --type "${opts.type}". Use one of: ${Object.keys(TEST_KINDS).join(", ")}.`);
+  }
+
+  const pathTarget = sourceAtPath(projectRoot, opts.cwd ?? process.cwd(), name);
+  if (pathTarget) {
+    const suffix = path.basename(pathTarget).match(/\.(\w+)\.ts$/)?.[1]?.toLowerCase();
+    const fromFile = suffix === undefined ? "class" : isTestKind(suffix) ? suffix : undefined;
+    return write(specFileFor(pathTarget), specForExisting(pathTarget, type ?? fromFile), opts.force, "Test", projectRoot);
   }
 
   // `user.service` names the kind after a dot, `UserService` as its last word.
@@ -1210,6 +1218,26 @@ export function makeTest(name: string, opts: MakeTestOptions = {}): string {
     return write(file, renderBlankSpec(titleOf(n.base)), opts.force, "Test", projectRoot);
   }
   return write(specFileFor(target), specForExisting(target, kind), opts.force, "Test", projectRoot);
+}
+
+/**
+ * The file `name` points to when it is a path (`src/shop/catalog.service.ts`,
+ * with or without `.ts`) rather than a name. A path ending in `.ts` must exist.
+ */
+function sourceAtPath(projectRoot: string, cwd: string, name: string): string | undefined {
+  const isPath = /\.ts$/i.test(name);
+  if (!isPath && !/[\\/]/.test(name)) return undefined;
+  const given = isPath ? name : `${name}.ts`;
+  const file = [path.resolve(cwd, given), path.resolve(projectRoot, given), path.resolve(projectRoot, "src", given)].find(
+    (f) => fs.existsSync(f) && fs.statSync(f).isFile(),
+  );
+  if (!isPath && !file) return undefined;
+  if (!file) {
+    throw new CliError(`There is no ${name} to test. Give the path of an existing file, or a name such as user.service.`);
+  }
+  if (/\.(spec|test|d)\.ts$/i.test(file)) throw new CliError(`${relPath(projectRoot, file)} is not a file to write a test for.`);
+  if (path.relative(projectRoot, file).startsWith("..")) throw new CliError(`${name} is outside the project.`);
+  return file;
 }
 
 /**

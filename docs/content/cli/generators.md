@@ -751,6 +751,7 @@ npx megh make:test UserController      # src/controllers/user.controller.spec.ts
 npx megh make:test user --type service # the same as user.service
 npx megh m:t price-calculator          # finds src/**/price-calculator.ts
 npx megh m:t checkout                  # nothing matches: src/tests/checkout.spec.ts
+npx megh make:test src/shop/catalog.service.ts  # a path: src/shop/catalog.service.spec.ts
 ```
 
 The kind comes from the name (`user.service`, `UserService`) or `--type`
@@ -781,5 +782,5 @@ describe('PriceCalculator', () => {
 });
 ```
 
-A name that matches no file gets a starter spec in `src/tests/`. An existing
+A path that ends in `.ts` must exist. A name that matches no file gets a starter spec in `src/tests/`. An existing
 spec is not replaced without `-f`.

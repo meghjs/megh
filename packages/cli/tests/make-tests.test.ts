@@ -222,6 +222,27 @@ describe("make:model", () => {
 });
 
 describe("make:test", () => {
+  it("takes the path of a file (#267)", () => {
+    const write = (rel: string, source: string) => {
+      fs.mkdirSync(path.dirname(file(rel)), { recursive: true });
+      fs.writeFileSync(file(rel), source);
+    };
+    write("src/shop/catalog.service.ts", "export class CatalogService {\n  list() {}\n}\n");
+    write("src/shop/tax.ts", "export function tax() {}\n");
+    const spec = file("src", "shop", "catalog.service.spec.ts");
+    expect(makeTest("src/shop/catalog.service.ts", { cwd: tmp })).toBe(spec);
+    expect(fs.readFileSync(spec, "utf8")).toContain("import { CatalogService } from './catalog.service';");
+    // With backslashes, without .ts, and relative to the current folder.
+    for (const [name, cwd] of [["src\\shop\\catalog.service.ts", tmp], ["src/shop/catalog.service", tmp], ["catalog.service.ts", file("src", "shop")]]) {
+      if (name.includes("\\") && path.sep !== "\\") continue;
+      expect(makeTest(name, { cwd, force: true })).toBe(spec);
+    }
+    expect(makeTest("src/shop/tax.ts", { cwd: tmp })).toBe(file("src", "shop", "tax.spec.ts"));
+    expect(() => makeTest("src/shop/nope.service.ts", { cwd: tmp })).toThrow(/There is no src\/shop\/nope\.service\.ts to test/);
+    expect(() => makeTest("src/shop/tax.spec.ts", { cwd: tmp })).toThrow(/not a file to write a test for/);
+    expect(exists("src", "tests")).toBe(false);
+  });
+
   it("finds the file from user.service, UserService or --type", () => {
     makeService("user", { cwd: tmp, notest: true });
     const spec = file("src", "services", "user.service.spec.ts");
