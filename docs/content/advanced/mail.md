@@ -360,7 +360,8 @@ creating a queue.
 ## Testing
 
 `Mailer.fake()` records mail instead of sending it, and gives you assertions.
-The mailable is still built, so a broken one fails the test.
+The mailable is still built, so a broken one fails the test. A sender isn't
+needed: without `MEGH_MAIL_FROM_ADDRESS` the fake uses `fake@example.com`.
 
 ```ts
 import { Mailer } from '@meghjs/core';

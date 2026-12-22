@@ -178,7 +178,7 @@ export class Mailer {
     const message = await buildMessage(
       mailable,
       recipients,
-      config.from,
+      Mailer.senderFor(config),
       config.attachments,
     );
     if (Mailer.current) {
@@ -200,7 +200,7 @@ export class Mailer {
     const message = await buildMessage(
       mailable,
       recipients,
-      config.from,
+      Mailer.senderFor(config),
       config.attachments,
     );
     if (Mailer.current) {
@@ -238,6 +238,13 @@ export class Mailer {
     return transport.send(message);
   }
 
+  /** The default sender. A fake sends nothing, so it doesn't need a real one. */
+  private static senderFor(
+    config: ResolvedMailConfig,
+  ): MailAddressLike | undefined {
+    return config.from ?? (Mailer.current ? FAKE_SENDER : undefined);
+  }
+
   private static resolve(mailerName: string | undefined): {
     name: string;
     config: ResolvedMailConfig;
@@ -252,6 +259,9 @@ export class Mailer {
     return { name, config };
   }
 }
+
+/** Where faked mail comes from when no sender is configured. */
+const FAKE_SENDER = "fake@example.com";
 
 function createTransport(
   name: string,
