@@ -150,6 +150,37 @@ export function registerInFeature(
 }
 
 /**
+ * Add a controller to the `app.useControllers([...])` list in src/app.ts.
+ * Nothing changes when the app scans for controllers; when the list can't be
+ * found, the line to add is printed.
+ */
+export function registerControllerInApp(projectRoot: string, className: string, file: string) {
+  const appFile = path.join(projectRoot, "src", "app.ts");
+  const hint = () => log.info(`  Register it in your app: app.useControllers([..., ${className}])`);
+  if (!fs.existsSync(appFile)) return hint();
+  let source = readLf(appFile);
+  if (/\.useControllers\s*\(\s*\{[^}]*auto\s*:\s*true/.test(source)) {
+    log.info("  src/app.ts finds it with useControllers({ auto: true }).");
+    return;
+  }
+  const from = importPath(appFile, file, isEsmProject(projectRoot));
+  const list = /\.useControllers\s*\(\s*\[([^\]]*)\]/.exec(source);
+  const named = new RegExp(`\\b${className}\\b`);
+  const imported = source.includes(`"${from}"`) || source.includes(`'${from}'`);
+  if (imported && list && named.test(list[1])) return;
+  // No list to add to, or the name already means something else there
+  // (UserController and admin/UserController).
+  if (!list || named.test(source)) return hint();
+
+  const items = list[1].replace(/,\s*$/, "").trimEnd();
+  const updated = items.trim() ? `${items}, ${className}` : className;
+  source =
+    source.slice(0, list.index) + list[0].replace(`[${list[1]}]`, () => `[${updated}]`) + source.slice(list.index + list[0].length);
+  source = addImport(source, `import { ${className} } from ${quoted(source, from)};`);
+  update(projectRoot, appFile, source);
+}
+
+/**
  * Add the feature to src/app.ts: to an `app.useFeatures([...])` list, or a
  * new call before `app.useControllers(`, the first `app.map…` route or
  * `export default app`. Nothing changes when the app already scans for

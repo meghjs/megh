@@ -35,15 +35,13 @@ npx megh sc:auth --strategy jwt --social google,github -y
 | `--permissions` / `--no-permissions` | Roles grant permissions |
 | `--social <providers>` | Social sign-in, comma-separated: `google`, `github`, `microsoft`, `apple`, `facebook`, `x`, `discord`, `linkedin` |
 | `-f`, `--force` | Overwrite the generated auth files |
+| `--skip-install` | Add the packages to `package.json` without installing them (or set `MEGH_SKIP_INSTALL=1`) |
 | `-y`, `--yes` | Don't prompt |
 
-JWTs use [jsonwebtoken](https://github.com/auth0/node-jsonwebtoken), which the
-command tells you to install:
-
-```sh
-npm install jsonwebtoken
-npm install -D @types/jsonwebtoken
-```
+JWTs use [jsonwebtoken](https://github.com/auth0/node-jsonwebtoken), and social
+sign-in uses [`@meghjs/oauth`](/advanced/oauth). The command adds what you need
+to `package.json` and installs it with your package manager. With
+`--skip-install` it only edits `package.json`.
 
 Then create the tables and the roles:
 
@@ -167,7 +165,6 @@ them.
 
 ```sh
 npx megh sc:auth --strategy jwt --social google,github -y
-npm install
 ```
 
 Then fill in each provider's keys in `.env`, and register the callback URL

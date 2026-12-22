@@ -197,9 +197,9 @@ done
 
 # ── 3. Generators on top of the default app ──────────────────────────────────
 dir="$WORK/smoke-app"
-step "smoke-app: megh sc:auth --social github -y"
+step "smoke-app: megh sc:auth --social github --skip-install -y"
 GEN_LOG="$WORK/generators.log"
-(cd "$dir" && megh sc:auth --social github -y) 2>&1 | tee "$GEN_LOG"
+(cd "$dir" && megh sc:auth --social github --skip-install -y) 2>&1 | tee "$GEN_LOG"
 [ "${PIPESTATUS[0]}" = 0 ] || fail "smoke-app: megh sc:auth failed"
 # The app won't start without the provider's keys: fill them in, as a user would.
 sed -i.bak -e 's/^GITHUB_CLIENT_ID=$/GITHUB_CLIENT_ID=smoke-client/' -e 's/^GITHUB_CLIENT_SECRET=$/GITHUB_CLIENT_SECRET=smoke-secret/' "$dir/.env" && rm -f "$dir/.env.bak"
@@ -212,9 +212,9 @@ step "smoke-app: megh make:resource product"
 (cd "$dir" && megh make:resource product -y --fields "name,price:money") 2>&1 | tee -a "$GEN_LOG"
 [ "${PIPESTATUS[0]}" = 0 ] || fail "smoke-app: megh make:resource product failed"
 # The generators print "Install: npm install <pkg>" for packages the new code
-# needs (e.g. jsonwebtoken); run those, as a user following the output would.
+# needs; run those, as a user following the output would.
 # @meghjs/orm isn't on npm in this version yet: install the packed one.
-grep -o 'Install: npm install .*' "$GEN_LOG" | sed 's/^Install: //' | sed "s#@meghjs/orm#../tarballs/$ORM_TGZ#" | while read -r cmd; do
+{ grep -o 'Install: npm install .*' "$GEN_LOG" || true; } | sed 's/^Install: //' | sed "s#@meghjs/orm#../tarballs/$ORM_TGZ#" | while read -r cmd; do
   step "smoke-app: $cmd"
   (cd "$dir" && eval "$cmd --no-audit --no-fund") || fail "smoke-app: $cmd failed"
 done

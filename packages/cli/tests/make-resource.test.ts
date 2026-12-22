@@ -533,3 +533,45 @@ describe("make:resource access control", () => {
     });
   });
 });
+
+describe("make:resource registers its controller in src/app.ts", () => {
+  const app = (body: string, imports = "") =>
+    writeFile("src/app.ts", `import { Megh } from '@meghjs/core';\n${imports}\nconst app = Megh.createApplication();\n\n${body}\n\nexport default app;\n`);
+  const make = () => makeResource("user", { cwd: tmp, notest: true, force: true });
+  const HOME = "import { HomeController } from './controllers/home.controller';\n";
+  const hinted = () => vi.mocked(console.log).mock.calls.some(([line]) => String(line).includes("Register it in your app"));
+
+  beforeEach(usersMigration);
+
+  it("adds the import and the list entry, once", () => {
+    app("app.useControllers([HomeController]);", HOME);
+    make();
+    make();
+    const source = read("src/app.ts");
+    expect(source).toContain("app.useControllers([HomeController, UserController]);");
+    expect(source.match(/import \{ UserController \} from '\.\/controllers\/user\.controller';/g)).toHaveLength(1);
+    expect(hinted()).toBe(false);
+  });
+
+  it("leaves an app that scans for controllers alone", () => {
+    app("app.useControllers({ auto: true });");
+    const before = read("src/app.ts");
+    make();
+    expect(read("src/app.ts")).toBe(before);
+    expect(hinted()).toBe(false);
+  });
+
+  it("prints the line when there is no list, or the name is another controller's", () => {
+    app("app.mapGet('/', () => 'hi');");
+    make();
+    expect(read("src/app.ts")).not.toContain("UserController");
+    expect(hinted()).toBe(true);
+
+    vi.mocked(console.log).mockClear();
+    app("app.useControllers([UserController]);", "import { UserController } from './controllers/admin/user.controller';\n");
+    const before = read("src/app.ts");
+    make();
+    expect(read("src/app.ts")).toBe(before);
+    expect(hinted()).toBe(true);
+  });
+});
