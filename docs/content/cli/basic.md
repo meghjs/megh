@@ -329,6 +329,12 @@ npx megh feature:list --json
 | `feature:list` | `features` | `*.feature.ts` | feature, prefix, version, controllers, tasks, workers |
 | `agent:list` | `agents` | `*.agent.ts` | agent name, class, model, queue |
 
+`route:list` shows the full path: the [feature](/cli/generators#feature)
+prefix, the global prefix and the version prefix are included when `src/app.ts`
+sets them with literal values. A route versioned another way (by header, for
+example) has its version in the `VERSION` column. Two handlers for the same
+method, path and version are reported as a conflict.
+
 ## Upgrade (`megh upgrade`) {#upgrade}
 
 <span id="upgrade-megh-upgrade"></span>

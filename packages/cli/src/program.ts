@@ -341,7 +341,10 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
       "\nBy default the sources are compiled with SWC to .megh/route-list and each\n" +
         "*.controller.ts is loaded in a child process to read Megh's route metadata, so\n" +
         "@meghjs/core must be installed. --static needs no dependencies but only understands\n" +
-        "string-literal paths.",
+        "string-literal paths.\n\n" +
+        "Paths include the prefix and version of the feature a controller belongs to, and\n" +
+        "setGlobalPrefix() and useVersioning() from src/app.ts when their values are literals.\n" +
+        "Routes declared twice are listed as warnings (\"duplicate\": true with --json).",
     )
     .action((o) => {
       routeList({ cwd: cwd(), json: o.json, static: o.static });

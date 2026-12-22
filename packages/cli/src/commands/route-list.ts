@@ -3,10 +3,14 @@ import fs from "fs";
 import path from "path";
 import { SwcCompiler } from "../compiler";
 import { CliError } from "../errors";
+import { stripComments } from "../generators/migration-schema";
 import { meghDir, projectLayout } from "../utils/entry";
 import { loadModuleWorkerSnippet, projectModuleFormat } from "../utils/module-format";
-import { c } from "../utils/log";
+import { c, log } from "../utils/log";
 import { requireProjectRoot } from "../utils/project";
+import { appRouting, featureOf, joinRoute, mountRoute, scanFeatures, type Mount } from "./route-mounts";
+
+export { joinRoute };
 
 /**
  * How a route is protected:
@@ -25,7 +29,13 @@ export type Route = {
   file: string;
   auth: RouteAuth;
   tool?: RouteTool;
+  /** API version, once the app calls `useVersioning()`. */
+  version?: string;
+  /** Another route has the same method, path and version. */
+  duplicate?: true;
 };
+/** A controller's route before its feature and src/app.ts place it. */
+export type ControllerRoute = Omit<Route, "version" | "duplicate"> & { versions?: string[] };
 
 /** Same default as @meghjs/ai: `OrderController.findOne` → `order_find_one`. */
 export function defaultToolName(controller: string, handler: string): string {
@@ -39,19 +49,29 @@ export function defaultToolName(controller: string, handler: string): string {
 }
 export type RouteListOptions = { cwd?: string; json?: boolean; static?: boolean };
 
-export function joinRoute(...parts: string[]): string {
-  const joined = "/" + parts.join("/");
-  const normalized = joined.replace(/\/{2,}/g, "/");
-  return normalized.length > 1 ? normalized.replace(/\/$/, "") : normalized;
-}
-
-function controllerFiles(srcDir: string): string[] {
+function filesNamed(srcDir: string, suffix: string): string[] {
   if (!fs.existsSync(srcDir)) return [];
   return fs
     .readdirSync(srcDir, { withFileTypes: true, recursive: true })
-    .filter((e) => e.isFile() && e.name.endsWith(".controller.ts"))
+    .filter((e) => e.isFile() && e.name.endsWith(suffix))
     .map((e) => path.join((e as any).parentPath ?? (e as any).path, e.name))
     .sort();
+}
+
+/** Place each controller route under its feature, the global prefix and its versions. */
+function placeRoutes(srcDir: string, found: { route: ControllerRoute; mount?: Mount }[]): Route[] {
+  const app = appRouting(srcDir);
+  const routes = found.flatMap(({ route: { versions, ...route }, mount }) =>
+    mountRoute({ path: route.path, versions }, mount, app).map((at): Route => ({ ...route, ...at })),
+  );
+  const seen = new Map<string, Route>();
+  for (const route of routes) {
+    const key = `${route.method} ${route.path} ${route.version ?? ""}`;
+    const first = seen.get(key);
+    if (first) first.duplicate = route.duplicate = true;
+    else seen.set(key, route);
+  }
+  return routes;
 }
 
 // ── Runtime: compile, require, read Megh's route metadata ───────────────
@@ -62,7 +82,8 @@ const MARKER = "__MEGH_ROUTES__";
  * Runs in a child process (so the app's import side effects cannot affect the
  * CLI). Loads each compiled controller (CommonJS or ESM) and reads the metadata
  * written by `@Controller` (symbol "icontroller:options") and `@Get`/`@Post`/...
- * ("route:method", "route:path").
+ * ("route:method", "route:path"). The *.feature.ts files are loaded first, to
+ * know which feature each controller belongs to.
  */
 const buildWorker = (isEsm: boolean) => `
 ${loadModuleWorkerSnippet(isEsm)}
@@ -70,7 +91,24 @@ ${loadModuleWorkerSnippet(isEsm)}
 const files = JSON.parse(process.argv[process.argv.length - 1]);
 const out = [];
 const errors = [];
-for (const [src, compiled] of files) {
+const features = [];
+let core;
+try { core = require(require.resolve("@meghjs/core", { paths: [process.cwd()] })); } catch {}
+const inFolder = (file, dir) =>
+  require("path").resolve(file).startsWith(require("path").resolve(dir) + require("path").sep);
+for (const [src, compiled] of files.features) {
+  let mod;
+  try { mod = await __meghLoadModule(compiled); } catch (e) { errors.push(src + ": " + (e && e.message || e)); continue; }
+  for (const value of Object.values(mod)) {
+    if (core && core.isFeature && core.isFeature(value) && !features.includes(value)) features.push(value);
+  }
+}
+const mountOf = (cls, src) => {
+  const f = features.find((x) => x.controllers.includes(cls))
+    || features.find((x) => (x.controllerScans || []).some((dir) => inFolder(src, dir)));
+  return f ? { prefix: f.prefix || "", version: f.version } : undefined;
+};
+for (const [src, compiled] of files.controllers) {
   let mod;
   try { mod = await __meghLoadModule(compiled); } catch (e) { errors.push(src + ": " + (e && e.message || e)); continue; }
   if (typeof Reflect.getOwnMetadataKeys !== "function") {
@@ -112,7 +150,11 @@ for (const [src, compiled] of files) {
         (k) => typeof k === "symbol" && k.description === "megh:tool");
       const t = toolKey ? Reflect.getMetadata(toolKey, proto, name) : undefined;
       const tool = t ? { name: t.name, description: t.description, confirm: t.confirm === true } : undefined;
-      out.push({ controllerPath: meta.path || "/", method, path: Reflect.getMetadata("route:path", proto, name) || "/",
+      const versionKey = Symbol.for("megh:version");
+      const versions = Reflect.getMetadata(versionKey, proto, name)
+        || Reflect.getMetadata(versionKey, value) || (meta.options && meta.options.version);
+      out.push({ mount: mountOf(value, src), versions: versions === undefined ? undefined : [].concat(versions),
+        controllerPath: meta.path || "/", method, path: Reflect.getMetadata("route:path", proto, name) || "/",
         controller: value.name, handler: name, file: src, auth, tool });
     }
   }
@@ -133,8 +175,10 @@ export function runtimeRoutes(root: string): Route[] {
     const list = [...failures].map(([f, e]) => `${path.relative(root, f)}: ${e.split("\n")[0]}`).join("\n  ");
     throw new CliError(`Compilation failed:\n  ${list}`);
   }
-  const files = controllerFiles(layout.srcDir).map((f) => [path.relative(root, f), compiler.outFileFor(f)]);
-  if (!files.length) return [];
+  const compiled = (suffix: string) =>
+    filesNamed(layout.srcDir, suffix).map((f) => [path.relative(root, f), compiler.outFileFor(f)]);
+  const files = { controllers: compiled(".controller.ts"), features: compiled(".feature.ts") };
+  if (!files.controllers.length) return [];
 
   const result = spawnSync(process.execPath, ["-e", buildWorker(format === "esm"), JSON.stringify(files)], {
     cwd: root,
@@ -150,13 +194,14 @@ export function runtimeRoutes(root: string): Route[] {
   if (errors.length) {
     throw new CliError(`Could not load controllers:\n  ${errors.join("\n  ")}\nTry --static to scan the source instead.`);
   }
-  return routes.map((r: any) => ({
+  const found = routes.map((r: any) => ({ mount: r.mount, route: {
     method: String(r.method).toUpperCase(),
     path: joinRoute(r.controllerPath, r.path),
     controller: r.controller,
     handler: r.handler,
     file: r.file.split(path.sep).join("/"),
     auth: r.auth ?? "default",
+    ...(r.versions && { versions: r.versions }),
     ...(r.tool && {
       tool: {
         name: r.tool.name ?? defaultToolName(r.controller, r.handler),
@@ -164,7 +209,8 @@ export function runtimeRoutes(root: string): Route[] {
         confirm: r.tool.confirm,
       },
     }),
-  }));
+  } }));
+  return placeRoutes(layout.srcDir, found);
 }
 
 // ── Static: scan decorators in the source ─────────────────────────────────
@@ -192,6 +238,41 @@ function trailingDecorators(text: string): string {
   return kept.join("\n");
 }
 
+/** Index of the `)` matching the `(` at `open`, skipping strings, or -1. */
+function closingParen(text: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "'" || ch === '"' || ch === "`") {
+      for (i++; i < text.length && text[i] !== ch; i++) if (text[i] === "\\") i++;
+    } else if (ch === "(") depth++;
+    else if (ch === ")" && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/** The method declared after `from`, past its other decorators and comments. `end` is after its `(`. */
+function handlerAfter(text: string, from: number): { name: string; end: number } | undefined {
+  let at = from;
+  for (;;) {
+    const skip = text.slice(at).match(/^(?:\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/|(?:public|private|protected|async|override)\s+)/);
+    if (skip) {
+      at += skip[0].length;
+      continue;
+    }
+    const decorator = text.slice(at).match(/^@[\w$.]+\s*/);
+    if (!decorator) break;
+    at += decorator[0].length;
+    if (text[at] === "(") {
+      const end = closingParen(text, at);
+      if (end === -1) return undefined;
+      at = end + 1;
+    }
+  }
+  const name = text.slice(at).match(/^([A-Za-z_$][\w$]*)\s*(?:<[^(]*>)?\s*\(/);
+  return name ? { name: name[1], end: at + name[0].length } : undefined;
+}
+
 /** `authorized[:name]` or `public` from the decorators in `text`, if any. */
 function scanAuth(text: string): RouteAuth | undefined {
   const authorized = text.match(/@Authorized\s*\(([^)]*)\)/);
@@ -201,6 +282,13 @@ function scanAuth(text: string): RouteAuth | undefined {
     return name ? `authorized:${name}` : "authorized";
   }
   return /@Public\s*\(/.test(text) ? "public" : undefined;
+}
+
+/** The versions in an `@Version("1")` or `@Version(["1", "2"])` in `text`. */
+function scanVersions(text: string): string[] | undefined {
+  const m = text.match(/@Version\s*\(([^)]*)\)/);
+  const found = m ? [...m[1].matchAll(/(['"`])([^'"`]+)\1/g)].map((x) => x[2]) : [];
+  return found.length ? found : undefined;
 }
 
 /** An `@Tool({...})` in `text`, with its string-literal name and description. */
@@ -223,8 +311,10 @@ function scanTool(text: string, controller: string, handler: string): RouteTool 
 }
 
 /** Scan `@Controller` classes and their `@Get`/`@Post`/... methods without running any code. */
-export function scanRoutes(source: string, file: string): Route[] {
-  const routes: Route[] = [];
+export function scanRoutes(text: string, file: string): ControllerRoute[] {
+  // A comment may name a decorator, as the one on generated controllers does.
+  const source = stripComments(text);
+  const routes: ControllerRoute[] = [];
   const ctrlRe = /@Controller\b(?:\s*\(([^)]*)\))?[\s\S]*?\bclass\s+([A-Za-z_$][\w$]*)/g;
   const ctrls = [...source.matchAll(ctrlRe)];
   ctrls.forEach((m, i) => {
@@ -233,24 +323,39 @@ export function scanRoutes(source: string, file: string): Route[] {
     const body = source.slice(start, end);
     const base = decoratorPath(m[1]);
     // The class's decorators: the lines above @Controller, and up to `class X`.
-    const classAuth = scanAuth(trailingDecorators(source.slice(0, m.index!)) + m[0]);
-    const methodRe =
-      /@(Get|Post|Put|Patch|Delete|Options|All)\s*\(([^)]*)\)[\s\S]*?(?<![@\w$])([A-Za-z_$][\w$]*)\s*\(/g;
+    const classDecorators = trailingDecorators(source.slice(0, m.index!)) + m[0];
+    const classAuth = scanAuth(classDecorators);
+    const option = m[1]?.match(/\bversion\s*:\s*(\[[^\]]*\]|(['"`])[^'"`]*\2)/);
+    const classVersions = scanVersions(classDecorators) ?? (option ? scanVersions(`@Version(${option[1]})`) : undefined);
     let prevEnd = 0;
-    for (const r of body.matchAll(methodRe)) {
+    for (const m2 of body.matchAll(/@(Get|Post|Put|Patch|Delete|Options|All)\s*(?=\()/g)) {
+      const open = m2.index! + m2[0].length;
+      const argsEnd = closingParen(body, open);
+      const handler = argsEnd === -1 ? undefined : handlerAfter(body, argsEnd + 1);
+      if (!handler) continue;
+      const r = {
+        index: m2.index!,
+        method: m2[1],
+        args: body.slice(open + 1, argsEnd),
+        handler: handler.name,
+        text: body.slice(m2.index!, handler.end),
+      };
       // The method's decorators: the lines above @Get, and up to its name.
-      const own = scanAuth(trailingDecorators(body.slice(0, r.index!)) + r[0]);
+      const decorators = trailingDecorators(body.slice(0, r.index)) + r.text;
+      const own = scanAuth(decorators);
+      const versions = scanVersions(decorators) ?? classVersions;
       const auth: RouteAuth = own ?? classAuth ?? "default";
       // From the previous handler to this one: @Tool({...}) often spans lines.
-      const tool = scanTool(body.slice(prevEnd, r.index! + r[0].length), m[2], r[3]);
-      prevEnd = r.index! + r[0].length;
+      const tool = scanTool(body.slice(prevEnd, r.index + r.text.length), m[2], r.handler);
+      prevEnd = r.index + r.text.length;
       routes.push({
-        method: r[1].toUpperCase(),
-        path: joinRoute(base, decoratorPath(r[2])),
+        method: r.method.toUpperCase(),
+        path: joinRoute(base, decoratorPath(r.args)),
         controller: m[2],
-        handler: r[3],
+        handler: r.handler,
         file,
         auth,
+        ...(versions && { versions }),
         ...(tool && { tool }),
       });
     }
@@ -260,9 +365,14 @@ export function scanRoutes(source: string, file: string): Route[] {
 
 export function staticRoutes(root: string): Route[] {
   const layout = projectLayout(root);
-  return controllerFiles(layout.srcDir).flatMap((f) =>
-    scanRoutes(fs.readFileSync(f, "utf8"), path.relative(root, f).split(path.sep).join("/")),
+  const features = filesNamed(layout.srcDir, ".feature.ts").flatMap((f) => scanFeatures(fs.readFileSync(f, "utf8"), f));
+  const found = filesNamed(layout.srcDir, ".controller.ts").flatMap((f) =>
+    scanRoutes(fs.readFileSync(f, "utf8"), path.relative(root, f).split(path.sep).join("/")).map((route) => ({
+      route,
+      mount: featureOf(features, route.controller, f, root),
+    })),
   );
+  return placeRoutes(layout.srcDir, found);
 }
 
 // ── Command ───────────────────────────────────────────────────────────────
@@ -271,17 +381,35 @@ export function formatRoutes(routes: Route[]): string {
   if (!routes.length) return "No routes found.";
   // The TOOL column only appears when the app has @Tool routes (@meghjs/ai).
   const tools = routes.some((r) => r.tool);
+  // So does VERSION, when the app calls useVersioning().
+  const versions = routes.some((r) => r.version);
   const rows = routes.map((r) => [
     r.method,
     r.path,
+    ...(versions ? [r.version ?? ""] : []),
     r.auth,
     `${r.controller}.${r.handler}`,
     ...(tools ? [r.tool ? r.tool.name + (r.tool.confirm ? " (confirm)" : "") : ""] : []),
   ]);
-  const head = ["METHOD", "PATH", "AUTH", "HANDLER", ...(tools ? ["TOOL"] : [])];
+  const head = ["METHOD", "PATH", ...(versions ? ["VERSION"] : []), "AUTH", "HANDLER", ...(tools ? ["TOOL"] : [])];
   const widths = head.map((h, i) => Math.max(h.length, ...rows.map((row) => row[i].length)));
   const fmt = (row: string[]) => row.map((cell, i) => cell.padEnd(widths[i])).join("  ").trimEnd();
   return [c.bold(fmt(head)), ...rows.map(fmt)].join("\n");
+}
+
+/** Clashing routes, and settings in src/app.ts the listed paths leave out. */
+export function routeWarnings(routes: Route[], srcDir: string): string[] {
+  const clashes = new Map<string, string[]>();
+  for (const r of routes.filter((x) => x.duplicate)) {
+    const key = `${r.method} ${r.path}${r.version ? ` (version ${r.version})` : ""}`;
+    clashes.set(key, [...(clashes.get(key) ?? []), `${r.controller}.${r.handler} (${r.file})`]);
+  }
+  return [
+    ...[...clashes].map(([key, handlers]) => `${key} is declared ${handlers.length} times: ${handlers.join(", ")}`),
+    ...appRouting(srcDir).unread.map(
+      (call) => `${call} in src/app.ts isn't given literal values, so the paths above leave it out.`,
+    ),
+  ];
 }
 
 export function routeList(opts: RouteListOptions = {}): Route[] {
@@ -290,5 +418,6 @@ export function routeList(opts: RouteListOptions = {}): Route[] {
     (a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method),
   );
   console.log(opts.json ? JSON.stringify(routes, null, 2) : formatRoutes(routes));
+  if (!opts.json) for (const warning of routeWarnings(routes, projectLayout(root).srcDir)) log.warn(warning);
   return routes;
 }

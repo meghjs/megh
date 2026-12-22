@@ -59,7 +59,7 @@ function upSource(source: string): string {
 }
 
 /** Drop `//` and `/* *\/` comments, keeping string contents intact. */
-function stripComments(source: string): string {
+export function stripComments(source: string): string {
   let out = "";
   for (let i = 0; i < source.length; i++) {
     const ch = source[i];
