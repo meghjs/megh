@@ -4,6 +4,7 @@ import path from "path";
 import { CliError } from "../errors";
 import { databasePaths } from "../commands/migrate";
 import { log } from "../utils/log";
+import { syncEnvTypes } from "../utils/env-types";
 import { requireProjectRoot, writeFileSafe } from "../utils/project";
 import { coreRange } from "../utils/stubs";
 import { adaptOrmImports } from "../utils/orm-imports";
@@ -463,6 +464,7 @@ function patchPackageJson(projectRoot: string, plan: AuthPlan): string[] {
   const indent = source.match(/^[ \t]+(?=")/m)?.[0] ?? "  ";
   fs.writeFileSync(file, `${JSON.stringify(pkg, null, indent)}\n`, "utf8");
   log.success(`Updated: package.json (${added.join(", ")})`);
+  syncEnvTypes(projectRoot);
   return added;
 }
 

@@ -1,5 +1,6 @@
 import path from "path";
 import { c, icon } from "../utils/log";
+import { ENV_TYPES_FILE, envTypesDrift, syncEnvTypes } from "../utils/env-types";
 import { findProjectRoot, installedVersion } from "../utils/project";
 import { moduleConfigMismatch, projectModuleFormat } from "../utils/module-format";
 import { cachedDistTags, newerVersion, UpdateCheckOptions } from "../utils/registry";
@@ -91,6 +92,17 @@ export function runChecks(cwd: string, nodeVersion = process.versions.node): Che
       });
     }
   }
+  const drift = envTypesDrift(root);
+  if (drift) {
+    checks.push({
+      name: ENV_TYPES_FILE,
+      status: "warn",
+      detail: [
+        drift.missing.length ? `doesn't load the types of ${drift.missing.join(", ")}` : "",
+        drift.extra.length ? `names ${drift.extra.join(", ")}, not in package.json` : "",
+      ].filter(Boolean).join("; "),
+    });
+  }
   return checks;
 }
 
@@ -112,8 +124,10 @@ export async function updateNotices(cwd: string, opts: UpdateCheckOptions = {}):
   return notices;
 }
 
-/** Print the checks and return the exit code: 1 if any check failed. */
+/** Print the checks, repair megh-env.d.ts, and return the exit code: 1 if any check failed. */
 export async function doctor(cwd = process.cwd(), updateCheck: UpdateCheckOptions = {}): Promise<number> {
+  const root = findProjectRoot(cwd);
+  if (root) syncEnvTypes(root);
   const checks = runChecks(cwd);
   const marks: Record<CheckStatus, string> = { ok: icon.success, warn: icon.warn, fail: icon.error };
   for (const check of checks) {

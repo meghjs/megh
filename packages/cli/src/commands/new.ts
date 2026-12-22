@@ -6,7 +6,7 @@ import { c, log } from "../utils/log";
 import { kebabCase, titleCase } from "../utils/names";
 import { renderEntrySeeder } from "../generators/make";
 import { cliVersion, coreRange, renderStub } from "../utils/stubs";
-import { ENV_TYPES_FILE, envTypesFile } from "../utils/env-types";
+import { ENV_TYPES_FILE, envTypesFile, pluginPackages } from "../utils/env-types";
 import { CLAUDE_MD, renderAgentsMd } from "../generators/agents";
 import { FRAMEWORKS, parseFramework, type InertiaFramework } from "../generators/inertia";
 import { addInertia, addViews } from "../generators/add";
@@ -700,10 +700,11 @@ function planFiles(appName: string, kind: ProjectKind, answers: Answers): Array<
     add("vitest.e2e.config.mts", renderStub("project/vitest-e2e.config.stub"));
   }
   add("src/serve.ts", renderStub("project/serve.stub"));
-  add("package.json", packageJson(appName, features, minimal, database, module, aiProvider));
+  const pkg = packageJson(appName, features, minimal, database, module, aiProvider);
+  add("package.json", pkg);
   if (pm === "pnpm") add("pnpm-workspace.yaml", pnpmWorkspace(features, database));
   add("tsconfig.json", renderStub("project/tsconfig.stub"));
-  add(ENV_TYPES_FILE, envTypesFile([]));
+  add(ENV_TYPES_FILE, envTypesFile(pluginPackages(JSON.parse(pkg))));
   add("tsconfig.build.json", renderStub("project/tsconfig.build.stub"));
   let gitignore = renderStub("project/gitignore.stub");
   let env = renderStub("project/env.stub");

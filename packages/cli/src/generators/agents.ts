@@ -99,7 +99,7 @@ export function renderAgentsMd(p: AgentsProfile): string {
     }
     line("- Tests sit next to the code: `home.controller.spec.ts` beside `home.controller.ts`.");
   }
-  line("- `megh-env.d.ts`: types added by Megh plugins. Don't edit it.");
+  line("- `megh-env.d.ts`: types added by Megh plugins. Don't edit it; `npx megh doctor` updates it after you add or remove one.");
   line();
   line("## Megh rules TypeScript won't catch");
   line();

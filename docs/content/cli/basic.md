@@ -22,7 +22,7 @@ npm i -g @meghjs/cli
 | `start` | | Run the compiled app in production (`NODE_ENV=production`, `--enable-source-maps`) |
 | `worker:run [workers...]` | `work` | Run queue workers in their own process, without the HTTP server |
 | `monit` | | Open a live dashboard for a running app: metrics, traces, logs, routes, services and health |
-| `doctor` | | Check Node.js, `@meghjs/core`, `reflect-metadata` and decorator settings |
+| `doctor` | | Check Node.js, `@meghjs/core`, `reflect-metadata` and decorator settings, and update `megh-env.d.ts` |
 | `upgrade [version]` | | Move the project to a new Megh version: bump packages, run codemods, list manual steps |
 | `self-update` | | Update the globally installed `megh` CLI |
 | `make:feature <name>` | `m:feat` | Create a feature in `src/features/<name>/` and register it in `src/app.ts` |
@@ -303,7 +303,8 @@ npx megh doctor
 Verifies Node.js (`>= 22`), project `package.json`, `@meghjs/core` (and
 major/minor version alignment with `@meghjs/cli`), `reflect-metadata`, and
 `tsconfig.json` (`experimentalDecorators` and `emitDecoratorMetadata`). Exits
-with code `1` if any check fails. Also checks npm at most once a day for newer
+with code `1` if any check fails. If `megh-env.d.ts` doesn't match the plugins
+in `package.json`, it is rewritten. Also checks npm at most once a day for newer
 Megh releases (`MEGH_NO_UPDATE_CHECK=1` disables this).
 
 ## Listing what the app declares

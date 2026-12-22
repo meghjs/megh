@@ -4,6 +4,7 @@ import path from "path";
 import { CliError } from "../errors";
 import { c, log } from "../utils/log";
 import { titleCase } from "../utils/names";
+import { syncEnvTypes } from "../utils/env-types";
 import { requireProjectRoot, writeFileSafe } from "../utils/project";
 import { renderStub } from "../utils/stubs";
 import { trackWrite } from "../utils/changes";
@@ -183,6 +184,7 @@ class Project {
 
   /** Next steps after a standalone `megh add`. */
   finish(steps: string[]) {
+    syncEnvTypes(this.root);
     if (this.quiet) return;
     const all = this.dependencyChange ? ["npm install", ...steps] : steps;
     if (!all.length) return;
