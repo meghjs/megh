@@ -9,10 +9,13 @@ import {
   makeController,
   makeDto,
   makeEvent,
+  makeGate,
   makeListener,
   makeMail,
   makeMiddleware,
   makeModel,
+  makeNotification,
+  makePolicy,
   makeQueue,
   makeResource,
   makeService,
@@ -187,6 +190,24 @@ describe("names that clash with a @meghjs/core decorator", () => {
   });
 });
 
+describe("make:notification, make:gate and make:policy (#269)", () => {
+  const text = (...p: string[]) => fs.readFileSync(file(...p), "utf8");
+
+  it("write the class or functions and a test", () => {
+    makeNotification("billing/InvoicePaid", { cwd: tmp });
+    expect(text("src", "notifications", "billing", "invoice-paid.notification.ts")).toContain(
+      "export class InvoicePaidNotification extends Notification {",
+    );
+    makeGate("EditPost", { cwd: tmp });
+    expect(text("src", "gates", "edit-post.gate.ts")).toContain("app.defineGate('edit-post', editPost);");
+    makePolicy("BlogPost", { cwd: tmp });
+    expect(text("src", "policies", "blog-post.policy.ts")).toContain("app.defineGate('update-blog-post', blogPostPolicy.update);");
+    for (const spec of ["notifications/billing/invoice-paid.notification", "gates/edit-post.gate", "policies/blog-post.policy"]) {
+      expect(text("src", ...`${spec}.spec.ts`.split("/"))).not.toMatch(/\{(Base|name|ClassName|import|varName|Title)\}/);
+    }
+  });
+});
+
 describe("make:class", () => {
   it("writes a plain class and its test, also as m:cls", async () => {
     expect(await runCli(["m:cls", "admin/PriceList"], { cwd: tmp })).toBe(0);
@@ -212,6 +233,15 @@ describe("make:model", () => {
     expect(await runCli(["make:model", "tag", "--typeorm"], { cwd: tmp })).toBe(0);
     expect(read("src", "models", "tag.model.ts")).toContain("@Entity");
     expect(() => makeModel("x", { cwd: tmp, orm: true, typeorm: true })).toThrow(/not both/);
+  });
+
+  it("writes a Megh ORM model by default when the project uses @meghjs/orm (#269)", async () => {
+    fs.writeFileSync(file("package.json"), JSON.stringify({ name: "x", dependencies: { "@meghjs/orm": "^0.10.0" } }));
+    expect(await runCli(["make:model", "user", "--yes"], { cwd: tmp })).toBe(0);
+    expect(fs.readFileSync(file("src", "models", "user.model.ts"), "utf8")).toContain("extends Model");
+    makeModel("money", { cwd: tmp, plain: true });
+    expect(fs.readFileSync(file("src", "models", "money.model.ts"), "utf8")).not.toContain("extends Model");
+    expect(() => makeModel("x", { cwd: tmp, orm: true, plain: true })).toThrow(/--plain/);
   });
 
   it("refuses to build a resource on a plain class", () => {

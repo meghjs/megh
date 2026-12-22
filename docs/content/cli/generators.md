@@ -205,7 +205,7 @@ Nested names go inside each type folder: `megh m:r admin/user` writes
 
 If the model is a [TypeORM](/advanced/database) entity instead, the service
 uses its repository and no DTOs are generated. A model that is a plain class
-(`make:model` without `--orm`) has no table, so the command stops and says to
+(`make:model --plain`) has no table, so the command stops and says to
 regenerate it with `make:model user --orm --force`.
 
 The controller is added to the `app.useControllers([...])` list in
@@ -259,18 +259,19 @@ npx megh make:service user -m user -r --typeorm
 ## Model
 
 ```sh
-# Plain class
+# Megh ORM model, in a project with @meghjs/orm
 npx megh make:model user
+npx megh make:model user --table app_users   # table name other than "users"
 
-# Megh ORM model
-npx megh make:model user --orm
-npx megh make:model user --orm --table app_users   # table name other than "users"
+# Plain class
+npx megh make:model user --plain
 
 # TypeORM entity (with @meghjs/data)
 npx megh m:m user --typeorm
 ```
 
-Without a flag, `make:model` writes a plain class, not mapped to a table:
+When `package.json` lists `@meghjs/orm`, `make:model` writes a Megh ORM model.
+Otherwise, or with `--plain`, it writes a plain class, not mapped to a table:
 
 ```ts [src/models/user.model.ts]
 export class User {
@@ -287,13 +288,11 @@ export class User {
 If a migration already creates the table, the command says so and suggests
 `--orm`.
 
-::: warning Before 0.6.5
-`make:model user` wrote a Megh ORM model, and `--orm` made a TypeORM entity.
-Now `--orm` means Megh ORM and `--typeorm` means TypeORM, on `make:model`,
-`make:controller` and `make:service`.
+::: warning 0.6.5 to 0.10
+`make:model user` always wrote a plain class; a Megh ORM model needed `--orm`.
 :::
 
-With `--orm`, `make:model` writes a [Megh ORM](/advanced/orm) model. It looks for the
+For a [Megh ORM](/advanced/orm) model, `make:model` looks for the
 model's table (by default the plural snake_case name: `User` → `users`,
 `BlogPost` → `blog_posts`) in your migrations. If one creates it, the model
 gets a decorated field for every column, with its type, nullability and
@@ -505,15 +504,16 @@ npx megh make:listener SendWelcomeEmail --event UserCreated
 extending `MeghEvent`, with a `UserCreatedPayload` type to fill in.
 
 `make:listener` writes `src/listeners/send-welcome-email.listener.ts`: a
-`SendWelcomeEmailListener` typed to the event, marked `@AppService` so it can
-inject services. With `--event` (`-e`), the event is created too if it doesn't
-exist yet; without it, the listener takes any `MeghEvent`.
+`SendWelcomeEmailListener` registered for the event with `@Listener`, which
+also lets it inject services. With `--event` (`-e`), the event is created too
+if it doesn't exist yet. Without it, the listener is an `@AppService` typed to
+any `MeghEvent`: replace that with `@Listener(YourEvent)`.
 
 ```ts [src/listeners/send-welcome-email.listener.ts]
-import { AppService, MeghEventListener } from '@meghjs/core';
+import { Listener, MeghEventListener } from '@meghjs/core';
 import { UserCreatedEvent } from '../events/user-created.event';
 
-@AppService
+@Listener(UserCreatedEvent)
 export class SendWelcomeEmailListener extends MeghEventListener<UserCreatedEvent> {
   async handler(event: UserCreatedEvent): Promise<void> {
     // event.payload is the data; event.name and event.timestamp are set for you.
@@ -521,14 +521,43 @@ export class SendWelcomeEmailListener extends MeghEventListener<UserCreatedEvent
 }
 ```
 
-Listeners are registered by hand, once at startup. The command prints the line
-to add to `src/app.ts`:
+`@Listener` registers the class once its file is loaded. The command prints the
+line to add to `src/app.ts`:
 
 ```ts
-EventRegistry.getInstance().register(UserCreatedEvent, MeghContainer.get(SendWelcomeEmailListener));
+import './listeners/send-welcome-email.listener';
 ```
 
 See [Events](/advanced/events).
+
+## Notifications
+
+```sh
+npx megh make:notification InvoicePaid
+```
+
+Writes `src/notifications/invoice-paid.notification.ts`: an
+`InvoicePaidNotification` that goes out by mail, its `InvoicePaidMail`, and a
+spec that uses `Notifier.fake()`. See [Notifications](/advanced/notifications).
+
+## Gates and policies
+
+```sh
+npx megh make:gate EditPost    # src/gates/edit-post.gate.ts
+npx megh make:policy Post      # src/policies/post.policy.ts
+```
+
+`make:gate` writes one check and a function that defines it. `make:policy`
+writes the checks of one model as four gates: `view-post`, `create-post`,
+`update-post` and `delete-post`. Both start by comparing the user's `id` with
+the record's `user_id`; change that to your rule. The command prints the line
+to add to `src/app.ts`:
+
+```ts
+registerPostPolicy(app);
+```
+
+See [Gates](/core-concept/gates).
 
 ## Queues and workers
 
@@ -755,7 +784,8 @@ npx megh make:test src/shop/catalog.service.ts  # a path: src/shop/catalog.servi
 ```
 
 The kind comes from the name (`user.service`, `UserService`) or `--type`
-(`service`, `controller`, `config`, `middleware`, `mail`, `event`, `listener`,
+(`service`, `controller`, `config`, `middleware`, `mail`, `notification`, `gate`,
+`policy`, `event`, `listener`,
 `queue`, `worker`, `task`, `dto`, `model` or `class`). Without one, it looks
 for a file of that name anywhere under `src/`, and asks you to be more specific
 when several match.

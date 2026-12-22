@@ -1,0 +1,36 @@
+import { Mailable, Notification } from '@meghjs/core';
+
+export class {Base}Mail extends Mailable {
+  envelope() {
+    return { subject: '{Title}' };
+  }
+
+  content() {
+    return { html: '<p>{Title}</p>', text: '{Title}' };
+  }
+}
+
+/**
+ * The "{Title}" notification. The recipient needs a
+ * `routeNotificationFor(channel)` method that returns its address.
+ *
+ * @example
+ * constructor(private readonly notifier: Notifier) {}
+ *
+ * await this.notifier.send(user, new {ClassName}());
+ */
+export class {ClassName} extends Notification {
+  /** The channels it goes out on: 'mail', 'broadcast' (Socket.IO), or both. */
+  via() {
+    return ['mail'] as const;
+  }
+
+  toMail() {
+    return new {Base}Mail();
+  }
+
+  // For the 'broadcast' channel:
+  // toBroadcast() {
+  //   return { data: { id: 1 } };
+  // }
+}

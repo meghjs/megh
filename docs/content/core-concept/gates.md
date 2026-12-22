@@ -185,6 +185,31 @@ app.gate.forUser(user).allows('edit-post', post);
 await app.gate.forUser(user).allowsAsync('manage-team', team.id);
 ```
 
+## Policies
+
+A policy is the set of gates for one model. `npx megh make:policy Post` writes
+one to `src/policies/post.policy.ts`, with a spec:
+
+```ts
+export const postPolicy = {
+  view: (_user: Actor, _post: PostRecord): boolean => true,
+  create: (_user: Actor): boolean => true,
+  update: (user: Actor, post: PostRecord): boolean => user.id === post.user_id,
+  delete: (user: Actor, post: PostRecord): boolean => user.id === post.user_id,
+};
+
+export function registerPostPolicy(app: MeghApplication): void {
+  app.defineGate('view-post', postPolicy.view);
+  app.defineGate('create-post', postPolicy.create);
+  app.defineGate('update-post', postPolicy.update);
+  app.defineGate('delete-post', postPolicy.delete);
+}
+```
+
+Call `registerPostPolicy(app)` in `src/app.ts`, then check
+`gate.authorize('update-post', post)`. For a single gate, use
+`npx megh make:gate EditPost`.
+
 ## Testing gates
 
 Test gates directly with `app.gate.forUser(...)` or inside a simulated request

@@ -21,6 +21,9 @@ import {
   makeEvent,
   makeListener,
   makeMail,
+  makeNotification,
+  makeGate,
+  makePolicy,
   makeQueue,
   makeTask,
   makeAgent,
@@ -512,8 +515,9 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
 
   make("make:model", ["m:m"], "Create a model in src/models/<name>.model.ts: a plain class, a Megh ORM model or a TypeORM entity", false)
     .option("-t, --table <table>", "Table name (default: plural snake_case name, e.g. blog_posts)")
-    .option("--orm", "Generate a Megh ORM model, with columns read from its migrations")
+    .option("--orm", "Generate a Megh ORM model, with columns read from its migrations (default when @meghjs/orm is in package.json)")
     .option("--typeorm", "Generate a TypeORM entity")
+    .option("--plain", "Generate a plain class, also in a project that uses @meghjs/orm")
     .option("--root <dir>", "Folder under src/ to write to (also -rt)")
     .option("--template [ref]", "Create the table from a template, e.g. ecommerce/product (no value: pick one)")
     .option("--fields <list>", 'Columns to add or replace, e.g. "title,price:money,status:in(draft|live)"')
@@ -521,8 +525,9 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
     .option("--no-deps", "With --template/--fields: don't create the tables foreign keys point to")
     .addHelpText(
       "after",
-      "\nWithout --orm or --typeorm the model is a plain class, not mapped to a table.\n" +
-        "With --orm its columns come from the migration that creates its table (placeholders\n" +
+      "\nIn a project with @meghjs/orm the model is a Megh ORM model. In others it is a plain\n" +
+        "class, not mapped to a table, unless you pass --orm or --typeorm.\n" +
+        "An ORM model's columns come from the migration that creates its table (placeholders\n" +
         "when there is none). --template and --fields always build a Megh ORM model.\n" +
         TEMPLATE_HELP,
     )
@@ -533,7 +538,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
         return;
       }
       await review(o, () =>
-        makeModel(name, { cwd: cwd(), force: o.force, table: o.table, orm: o.orm, typeorm: o.typeorm, root: o.root }),
+        makeModel(name, { cwd: cwd(), force: o.force, table: o.table, orm: o.orm, typeorm: o.typeorm, plain: o.plain, root: o.root }),
       );
     });
 
@@ -649,6 +654,27 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
       await review(o, () => makeMail(name, { cwd: cwd(), ...o }));
     });
 
+  make("make:notification", ["m:n"], "Create a notification in src/notifications/<name>.notification.ts")
+    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
+    .action(async (name: string, o) => {
+      await review(o, () => makeNotification(name, { cwd: cwd(), ...o }));
+    });
+
+  make("make:gate", ["m:g"], "Create a gate (one permission check) in src/gates/<name>.gate.ts")
+    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
+    .action(async (name: string, o) => {
+      await review(o, () => makeGate(name, { cwd: cwd(), ...o }));
+    });
+
+  make("make:policy", ["m:pol"], "Create a policy (view, create, update and delete gates for a model) in src/policies/<name>.policy.ts")
+    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
+    .action(async (name: string, o) => {
+      await review(o, () => makePolicy(name, { cwd: cwd(), ...o }));
+    });
+
   make("make:event", ["m:ev"], "Create an event in src/events/<name>.event.ts")
     .option("--root <dir>", "Folder under src/ to write to (also -rt)")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
@@ -732,7 +758,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
   make("make:test", ["m:t", "m:test"], "Create a unit test (<name>.spec.ts) for an existing file", false)
     .option(
       "--type <kind>",
-      "What to test: service, controller, config, middleware, mail, event, listener, queue, worker, task, dto, model or class (default: from the name)",
+      "What to test: service, controller, config, middleware, mail, notification, gate, policy, event, listener, queue, worker, task, dto, model or class (default: from the name)",
     )
     .option("--root <dir>", "Folder under src/ the file is in (also -rt)")
     .addHelpText(

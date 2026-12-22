@@ -53,6 +53,8 @@ A `create_<table>_table` name gives a create-table migration, and
 `add_<x>_to_<table>_table` an alter-table one; `--create <table>` and
 `--table <table>` choose explicitly.
 
+The timestamp is in UTC, and always later than the newest migration's.
+
 The `migrate` commands connect the way `app.useMeghORM()` does, from
 `DATABASE_URL` (or the `DB_*` variables) in the environment or `.env`. Set
 `megh.migrations` in `package.json` to use another folder. See

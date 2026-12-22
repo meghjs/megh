@@ -74,7 +74,7 @@ describe("db:seed", () => {
     vi.spyOn(console, "error").mockImplementation((m) => void err.push(String(m)));
 
     fs.writeFileSync(
-      makeMigration("create_roles_table", { cwd: root, now: new Date(2026, 0, 1) }),
+      makeMigration("create_roles_table", { cwd: root, now: new Date(Date.UTC(2026, 0, 1)) }),
       `import { defineMigration } from "@meghjs/orm";
 
 export default defineMigration({

@@ -15,6 +15,9 @@ on one or more channels. Megh has two channels:
 
 ## Writing a notification
 
+`npx megh make:notification InvoicePaid` writes one, with a spec, to
+`src/notifications/`.
+
 Extend `Notification`. `via()` returns the channels; add `toMail()` and/or
 `toBroadcast()` for the channels it returns.
 

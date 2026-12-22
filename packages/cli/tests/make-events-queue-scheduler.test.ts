@@ -54,14 +54,14 @@ describe("make:listener", () => {
   it("types the listener to --event and creates the event when missing", () => {
     makeListener("admin/SendWelcomeEmail", { cwd: tmp, event: "UserCreated" });
     const listener = read("src", "listeners", "admin", "send-welcome-email.listener.ts");
-    expect(listener).toContain("import { AppService, MeghEventListener } from '@meghjs/core';");
+    expect(listener).toContain("import { Listener, MeghEventListener } from '@meghjs/core';");
     expect(listener).toContain("import { UserCreatedEvent } from '../../events/user-created.event';");
-    expect(listener).toContain("@AppService\nexport class SendWelcomeEmailListener extends MeghEventListener<UserCreatedEvent> {");
+    expect(listener).toContain("@Listener(UserCreatedEvent)\nexport class SendWelcomeEmailListener extends MeghEventListener<UserCreatedEvent> {");
     expect(listener).toContain("async handler(event: UserCreatedEvent): Promise<void> {");
     expect(listener).not.toMatch(/\{(Imports|ClassName|EventClass)\}/);
     expect(exists("src", "events", "user-created.event.ts")).toBe(true);
     expect(logged()).toContain(
-      "EventRegistry.getInstance().register(UserCreatedEvent, MeghContainer.get(SendWelcomeEmailListener));",
+      "Load it in src/app.ts, so @Listener registers it: import './listeners/admin/send-welcome-email.listener';",
     );
   });
 
@@ -78,6 +78,7 @@ describe("make:listener", () => {
     const listener = read("src", "listeners", "log-everything.listener.ts");
     expect(listener).toContain("import { AppService, MeghEvent, MeghEventListener } from '@meghjs/core';");
     expect(listener).toContain("extends MeghEventListener<MeghEvent>");
+    expect(logged()).toContain("@Listener(YourEvent) in place of @AppService");
     expect(exists("src", "events")).toBe(false);
   });
 
@@ -90,7 +91,7 @@ describe("make:listener", () => {
   it("skips the registration hint once src/app.ts registers it", () => {
     writeApp("registry.register(UserCreatedEvent, MeghContainer.get(AuditListener));\n");
     makeListener("Audit", { cwd: tmp, event: "UserCreated" });
-    expect(logged()).not.toContain("Register it once");
+    expect(logged()).not.toContain("Load it in src/app.ts");
   });
 });
 

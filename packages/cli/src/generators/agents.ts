@@ -66,7 +66,7 @@ export function renderAgentsMd(p: AgentsProfile): string {
   line(
     "Generate code instead of writing it by hand, so it follows Megh's conventions: " +
       "`npx megh make:controller`, `make:service`, `make:dto`, `make:middleware`, `make:config`, " +
-      "`make:event`, `make:listener`, `make:queue`, `make:task`, `make:mail`" +
+      "`make:event`, `make:listener`, `make:queue`, `make:task`, `make:mail`, `make:notification`, `make:gate`, `make:policy`" +
       (p.orm ? ", `make:model`, `make:resource` (DTOs, service and controller for a model), `make:seeder`, `make:factory`" : "") +
       (p.mvc ? ", `make:view`" : "") +
       (p.inertia ? ", `make:page` (an Inertia page in frontend/pages)" : "") +

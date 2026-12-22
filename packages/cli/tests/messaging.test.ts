@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatDeadLetters, messagingFailedAct } from "../src/commands/messaging";
 import { makeMessaging } from "../src/generators/make";
 
-const NOW = new Date(2026, 10, 28, 9, 30, 5);
+const NOW = new Date(Date.UTC(2026, 10, 28, 9, 30, 5));
 
 describe("make:messaging", () => {
   let tmp: string;
@@ -34,10 +34,10 @@ describe("make:messaging", () => {
 
   it("refuses a second one unless forced", () => {
     makeMessaging({ cwd: tmp, now: NOW });
-    expect(() => makeMessaging({ cwd: tmp, now: new Date(2026, 10, 29) })).toThrow(
+    expect(() => makeMessaging({ cwd: tmp, now: new Date(Date.UTC(2026, 10, 29)) })).toThrow(
       /already have a migration: src\/database\/migrations\/20261128093005_create_messaging_tables\.ts/,
     );
-    expect(() => makeMessaging({ cwd: tmp, now: new Date(2026, 10, 29), force: true })).not.toThrow();
+    expect(() => makeMessaging({ cwd: tmp, now: new Date(Date.UTC(2026, 10, 29)), force: true })).not.toThrow();
   });
 });
 

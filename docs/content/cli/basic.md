@@ -26,7 +26,7 @@ npm i -g @meghjs/cli
 | `upgrade [version]` | | Move the project to a new Megh version: bump packages, run codemods, list manual steps |
 | `self-update` | | Update the globally installed `megh` CLI |
 | `make:feature <name>` | `m:feat` | Create a feature in `src/features/<name>/` and register it in `src/app.ts` |
-| `make:model <name>` | `m:m` | Create a model: plain class, MeghORM model (`--orm`), or TypeORM entity (`--typeorm`) |
+| `make:model <name>` | `m:m` | Create a model: MeghORM model (the default with `@meghjs/orm`), plain class (`--plain`), or TypeORM entity (`--typeorm`) |
 | `sync:model <name>` | `s:m`, `update:model`, `u:m` | Sync a model's columns with its migrations, keeping relations and methods |
 | `make:resource <name>` | `m:r`, `m:res` | Create a REST resource for a model: DTOs, CRUD service, controller and specs |
 | `make:controller <name>` | `m:c` | Create a controller in `src/controllers/` (or `--feature`) |
@@ -34,6 +34,9 @@ npm i -g @meghjs/cli
 | `make:config <name>` | `m:cnf`, `m:cfg` | Create an `@AppConfig` class in `src/config/` |
 | `make:middleware <name>` | `m:mlwr`, `m:mdlr` | Create a middleware in `src/middlewares/` |
 | `make:mail <name>` | `m:mail` | Create a `Mailable` in `src/mail/` |
+| `make:notification <name>` | `m:n` | Create a notification in `src/notifications/` |
+| `make:gate <name>` | `m:g` | Create a gate in `src/gates/` |
+| `make:policy <name>` | `m:pol` | Create the view, create, update and delete gates of a model in `src/policies/` |
 | `make:event <name>` | `m:ev` | Create an event in `src/events/` |
 | `make:listener <name>` | `m:lsn` | Create an event listener in `src/listeners/` (`--event` to type it) |
 | `make:queue <name>` | `m:q` | Create a queue with a job handler in `src/queues/` |

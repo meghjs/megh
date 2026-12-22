@@ -3,9 +3,10 @@ import path from "path";
 import { CliError } from "../errors";
 import { log } from "../utils/log";
 import { kebabCase, pascalCase, resolveName, snakeCase, words, type ResolvedName } from "../utils/names";
-import { installedVersion, requireProjectRoot, writeFileSafe } from "../utils/project";
+import { installedVersion, readPackageJson, requireProjectRoot, writeFileSafe } from "../utils/project";
 import { adaptOrmImports } from "../utils/orm-imports";
 import { trackWrite } from "../utils/changes";
+import { isEsmProject } from "../utils/module-format";
 import { renderStub } from "../utils/stubs";
 import { resolveCoreNameClashes } from "../utils/clashes";
 import { databasePaths } from "../commands/migrate";
@@ -44,8 +45,10 @@ export type MakeBaseOptions = {
 export type MakeModelOptions = Omit<MakeBaseOptions, "notest"> & {
   /** Generate a Megh ORM model, with columns read from its migration. */
   orm?: boolean;
-  /** Generate a TypeORM entity. Without `orm` or `typeorm`, the model is a plain class. */
+  /** Generate a TypeORM entity. */
   typeorm?: boolean;
+  /** Generate a plain class, also when the project uses `@meghjs/orm`. */
+  plain?: boolean;
   /** Table name. Defaults to the plural snake_case model name, e.g. `blog_posts`. */
   table?: string;
 };
@@ -67,6 +70,9 @@ const DEFAULT_DIRS = {
   middleware: "middlewares",
   dto: "dtos",
   mail: "mail",
+  notification: "notifications",
+  gate: "gates",
+  policy: "policies",
   event: "events",
   listener: "listeners",
   queue: "queues",
@@ -154,15 +160,24 @@ function writeTest(
   return writeSpec(specFileFor(file), render(), opts.force, projectRoot);
 }
 
-/** `--orm` and `--typeorm` pick different ORMs. */
-function checkOrmFlags(opts: { orm?: boolean; typeorm?: boolean }) {
+/** Whether package.json lists `@meghjs/orm`. */
+function usesOrm(projectRoot: string): boolean {
+  const pkg = readPackageJson(projectRoot);
+  return Boolean(pkg.dependencies?.["@meghjs/orm"] ?? pkg.devDependencies?.["@meghjs/orm"]);
+}
+
+/** `--orm`, `--typeorm` and `--plain` exclude each other. */
+function checkOrmFlags(opts: { orm?: boolean; typeorm?: boolean; plain?: boolean }) {
+  if (opts.plain && (opts.orm || opts.typeorm)) throw new CliError("--plain makes a model without an ORM: leave out --orm and --typeorm.");
   if (opts.orm && opts.typeorm) throw new CliError("Pass --orm (Megh ORM) or --typeorm (TypeORM), not both.");
 }
 
 /**
- * Create a model: a plain class by default; with `orm`, a Megh ORM model whose
+ * Create a model. With `orm` (the default when the project depends on
+ * `@meghjs/orm`), a Megh ORM model whose
  * columns come from the migration that creates its table (placeholders when
- * there is none); with `typeorm`, a TypeORM entity.
+ * there is none); with `typeorm`, a TypeORM entity; otherwise, or with
+ * `plain`, a plain class.
  */
 export function makeModel(name: string, opts: MakeModelOptions = {}): string {
   checkOrmFlags(opts);
@@ -170,6 +185,7 @@ export function makeModel(name: string, opts: MakeModelOptions = {}): string {
   const n = resolveName(name, "Model");
   const file = path.join(targetDir(projectRoot, "model", n, opts.root), `${n.fileBase}.model.ts`);
   if (opts.typeorm) return write(file, renderEntityModel(n.base), opts.force, "Model", projectRoot);
+  const orm = opts.orm ?? (!opts.plain && usesOrm(projectRoot));
 
   const { migrations } = databasePaths(projectRoot);
   const rel = (p: string) => path.relative(projectRoot, p).split(path.sep).join("/");
@@ -178,7 +194,7 @@ export function makeModel(name: string, opts: MakeModelOptions = {}): string {
   const schema = readMigrationSchema(migrations);
   const table = candidates.map((t) => schema.get(t)).find((t) => t !== undefined);
 
-  if (!opts.orm) {
+  if (!orm) {
     write(file, renderStub("models/class-model.stub", { Model: n.base }), opts.force, "Model", projectRoot);
     log.info(
       table
@@ -815,6 +831,47 @@ export function makeMail(name: string, opts: MakeBaseOptions = {}): string {
   return file;
 }
 
+/** A notification in src/notifications/<name>.notification.ts: `make:notification InvoicePaid`. */
+export function makeNotification(name: string, opts: MakeBaseOptions = {}): string {
+  const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
+  const n = inFeature(projectRoot, resolveName(name, "Notification"), opts.feature);
+  const file = path.join(targetDir(projectRoot, "notification", n, opts.root), `${n.fileBase}.notification.ts`);
+  const vars = { ClassName: n.className, Base: n.base, Title: titleOf(n.base) };
+  write(file, renderStub("notifications/notification.stub", vars), opts.force, "Notification", projectRoot);
+  writeTest(file, () => renderSpec("notification", file, vars), opts, projectRoot);
+  if (!usesMail(projectRoot)) {
+    log.info("  Turn mail on in src/app.ts with app.useMail(), and set MEGH_MAIL_* in .env.");
+  }
+  return file;
+}
+
+/** A gate in src/gates/<name>.gate.ts: `make:gate EditPost` defines `edit-post`. */
+export function makeGate(name: string, opts: MakeBaseOptions = {}): string {
+  return makeGates("gate", "Gate", name, opts);
+}
+
+/**
+ * The gates of one model in src/policies/<name>.policy.ts: `make:policy Post`
+ * defines `view-post`, `create-post`, `update-post` and `delete-post`.
+ */
+export function makePolicy(name: string, opts: MakeBaseOptions = {}): string {
+  return makeGates("policy", "Policy", name, opts);
+}
+
+function makeGates(kind: "gate" | "policy", suffix: "Gate" | "Policy", name: string, opts: MakeBaseOptions): string {
+  const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
+  const n = inFeature(projectRoot, resolveName(name, suffix), opts.feature);
+  const file = path.join(targetDir(projectRoot, kind, n, opts.root), `${n.fileBase}.${kind}.ts`);
+  const vars = { Base: n.base, varName: n.varName, name: kebabCase(n.base), Title: titleOf(n.base).toLowerCase() };
+  write(file, renderStub(`security/${kind}.stub`, vars), opts.force, suffix, projectRoot);
+  writeTest(file, () => renderSpec(kind, file, vars), opts, projectRoot);
+  const register = `register${n.base}${suffix}`;
+  if (!appMentions(projectRoot, register)) {
+    log.info(`  Register it in src/app.ts, before app.run(): ${register}(app);`);
+  }
+  return file;
+}
+
 /** Whether src/app.ts already calls useMail(). */
 function usesMail(projectRoot: string) {
   return /\.useMail\(/.test(appSource(projectRoot));
@@ -865,7 +922,8 @@ export type MakeListenerOptions = MakeBaseOptions & {
 
 /**
  * A listener in src/listeners/<name>.listener.ts. With `event`, it is typed to
- * that event, which is created first if it doesn't exist.
+ * that event and registered for it with `@Listener`; the event is created
+ * first if it doesn't exist.
  */
 export function makeListener(name: string, opts: MakeListenerOptions = {}): string {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
@@ -878,6 +936,7 @@ export function makeListener(name: string, opts: MakeListenerOptions = {}): stri
 
   let eventClass = "MeghEvent";
   let imports = "import { AppService, MeghEvent, MeghEventListener } from '@meghjs/core';";
+  let decorator = "@AppService // replace with @Listener(YourEvent), which also registers the class";
   let event: { className: string; file: string } | undefined;
   if (opts.event) {
     const e = resolveName(opts.event, "Event");
@@ -887,23 +946,31 @@ export function makeListener(name: string, opts: MakeListenerOptions = {}): stri
     }
     event = { className: e.className, file: evFile };
     eventClass = e.className;
+    decorator = `@Listener(${e.className})`;
     imports =
-      "import { AppService, MeghEventListener } from '@meghjs/core';\n" +
+      "import { Listener, MeghEventListener } from '@meghjs/core';\n" +
       `import { ${e.className} } from '${importPath(file, evFile)}';`;
   }
 
   write(
     file,
-    renderStub("listeners/listener.stub", { Imports: imports, ClassName: n.className, EventClass: eventClass }),
+    renderStub("listeners/listener.stub", {
+      Imports: imports,
+      Decorator: decorator,
+      ClassName: n.className,
+      EventClass: eventClass,
+    }),
     opts.force,
     "Listener",
     projectRoot,
   );
   writeTest(file, () => renderListenerSpec(n.className, file, event), opts, projectRoot);
   if (!appMentions(projectRoot, n.className)) {
+    const app = path.join(projectRoot, "src", "app.ts");
+    const from = importPath(app, file) + (isEsmProject(projectRoot) ? ".js" : "");
     log.info(
-      "  Register it once at startup, e.g. in src/app.ts:\n" +
-        `    EventRegistry.getInstance().register(${eventClass}, MeghContainer.get(${n.className}));`,
+      (event ? "" : "  Name the event it handles with @Listener(YourEvent) in place of @AppService.\n") +
+        `  Load it in src/app.ts, so @Listener registers it: import '${from}';`,
     );
   }
   return file;
@@ -1132,6 +1199,9 @@ const TEST_KINDS = {
   task: { kind: "task", suffix: "task", command: "make:task" },
   agent: { kind: "agent", suffix: "agent", command: "make:agent" },
   dto: { kind: "dto", suffix: "dto", command: "make:dto" },
+  notification: { kind: "notification", suffix: "notification", command: "make:notification" },
+  gate: { kind: "gate", suffix: "gate", command: "make:gate" },
+  policy: { kind: "policy", suffix: "policy", command: "make:policy" },
   model: { kind: "model", suffix: "model", command: "make:model" },
   class: { kind: "class", suffix: "", command: "make:class" },
 } as const satisfies Record<string, { kind: Kind; suffix: string; command: string }>;
@@ -1354,13 +1424,35 @@ export type MakeMigrationOptions = Pick<MakeBaseOptions, "cwd" | "force"> & {
   now?: Date;
 };
 
-/** `YYYYMMDDHHmmss` in local time: migrations run in file-name order. */
+/** `YYYYMMDDHHmmss` in UTC, like the times `migrate:status` prints. Migrations run in file-name order. */
 export function migrationTimestamp(date = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return (
-    `${date.getFullYear()}${p(date.getMonth() + 1)}${p(date.getDate())}` +
-    `${p(date.getHours())}${p(date.getMinutes())}${p(date.getSeconds())}`
+    `${date.getUTCFullYear()}${p(date.getUTCMonth() + 1)}${p(date.getUTCDate())}` +
+    `${p(date.getUTCHours())}${p(date.getUTCMinutes())}${p(date.getUTCSeconds())}`
   );
+}
+
+/**
+ * `now`, or one second after the newest migration if that is later: an
+ * earlier run may have numbered its migrations a few seconds ahead, or named
+ * them in local time, as the CLI used to, and migrations run in file-name order.
+ */
+export function firstFreeTimestamp(folder: string, now: Date): Date {
+  const stamps = fs.existsSync(folder)
+    ? fs.readdirSync(folder).flatMap((f) => f.match(/^(\d{14})_/)?.[1] ?? [])
+    : [];
+  const latest = stamps.sort().pop();
+  if (!latest) return now;
+  const [y, mo, d, h, mi, s] = [0, 4, 6, 8, 10, 12].map((i, k) => Number(latest.slice(i, k === 0 ? 4 : i + 2)));
+  const next = new Date(Date.UTC(y, mo - 1, d, h, mi, s + 1));
+  return next > now ? next : now;
+}
+
+/** The file for a new migration, after the existing ones. The same name in the same second is the same file. */
+function newMigrationFile(folder: string, name: string, now = new Date()): string {
+  const fileAt = (date: Date) => path.join(folder, `${migrationTimestamp(date)}_${name}.ts`);
+  return fs.existsSync(fileAt(now)) ? fileAt(now) : fileAt(firstFreeTimestamp(folder, now));
 }
 
 /**
@@ -1387,7 +1479,7 @@ export function makeMigration(name: string, opts: MakeMigrationOptions = {}): st
       ? renderStub("migrations/alter-table.stub", { table: alterTable })
       : renderStub("migrations/migration.stub");
 
-  const file = path.join(migrations, `${migrationTimestamp(opts.now)}_${snake}.ts`);
+  const file = newMigrationFile(migrations, snake, opts.now);
   return write(file, content, opts.force, "Migration", projectRoot);
 }
 
@@ -1420,7 +1512,7 @@ export function makeMessaging(opts: MakeMessagingOptions = {}): string {
     "});",
     "",
   ].join("\n");
-  const file = path.join(migrations, `${migrationTimestamp(opts.now)}_create_messaging_tables.ts`);
+  const file = newMigrationFile(migrations, "create_messaging_tables", opts.now);
   const written = write(file, content, opts.force, "Migration", projectRoot);
   log.info("  Run it with: megh migrate. Then turn the outbox on: app.useMessaging({ outbox: true }).");
   return written;
