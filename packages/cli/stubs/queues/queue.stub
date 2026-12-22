@@ -18,9 +18,10 @@ export type {Base}Payload = {
  */
 @Queue({
   name: '{QueueName}',
-  // Redis defaults to 127.0.0.1:6379. To change it:
-  // adapter: { connection: { host: 'redis.internal', port: 6379 } },
-  // To run jobs without Redis (tests, local dev), set MEGH_QUEUE_DRIVER=memory.
+  // Jobs stay in this process's memory by default. In production, set
+  // MEGH_QUEUE_TRANSPORT=redis (or rabbitmq) in .env, or choose it here:
+  // transport: 'redis',
+  // redis: { url: process.env.MEGH_REDIS_URL },
 })
 export class {ClassName} extends MeghQueue<{Base}Payload> {
   constructor() {

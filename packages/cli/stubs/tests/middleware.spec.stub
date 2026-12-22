@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { MeghTest, type IRequest } from '@meghjs/core';
+import { MeghTest, requestContext, type IRequest } from '@meghjs/core';
 import { {ClassName} } from '{import}';
 
 describe('{ClassName}', () => {
@@ -16,6 +16,9 @@ describe('{ClassName}', () => {
   it('passes the request on', async () => {
     const req = { headers: {} } as IRequest;
 
-    await expect(middleware.invoke(req)).resolves.toBe(req);
+    // Inside a request, so the middleware can use requestContext.
+    await requestContext.run(async () => {
+      await expect(middleware.invoke(req)).resolves.toBe(req);
+    });
   });
 });

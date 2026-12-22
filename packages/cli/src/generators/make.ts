@@ -120,7 +120,7 @@ export function generatedFiles(projectRoot: string, name: string) {
 }
 
 /** A relative module specifier from `fromFile` to `toFile` (without extension), always using `/`. */
-function importPath(fromFile: string, toFile: string): string {
+export function importPath(fromFile: string, toFile: string): string {
   let rel = path.relative(path.dirname(fromFile), toFile).replace(/\.ts$/, "").split(path.sep).join("/");
   if (!rel.startsWith(".")) rel = "./" + rel;
   return rel;

@@ -9,8 +9,8 @@ describe('{ClassName}', () => {
     expect(task).toBeDefined();
   });
 
-  it('runs', async () => {
-    // Replace with what a run should do.
-    await expect(task.run()).resolves.toBeUndefined();
-  });
+  // Call `await task.run()` and check what it did. A task that uses the
+  // database needs one here: connect a test database, or spy on the model
+  // or service it calls.
+  it.todo('does its work');
 });

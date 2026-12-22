@@ -7,6 +7,7 @@ import { pascalCase, resolveName, snakeCase } from "../utils/names";
 import { requireProjectRoot, writeFileSafe } from "../utils/project";
 import { firstFreeTimestamp, generatedFiles, makeFactory, makeModel, makeResource, migrationTimestamp, type AccessOptions } from "./make";
 import { readMigrationSchema } from "./migration-schema";
+import { addRelations } from "./model-relations";
 import { pluralize } from "./orm-model";
 import { mergeFields, type FieldDef } from "../templates/fields";
 import {
@@ -238,6 +239,7 @@ export async function scaffold(projectRoot: string, requested: Target[], opts: S
       makeFactory(t.model, { cwd, force: opts.force && t.requested });
     }
   }
+  addRelations(projectRoot, result.models);
   if (result.migrations.length) log.info("  Create the tables with: megh migrate");
   return result;
 }
