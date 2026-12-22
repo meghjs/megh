@@ -11,7 +11,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * **cli:** create apps with Vitest 5 and the CLI as a dev dependency ([0f5a156](https://github.com/meghjs/megh/commit/0f5a156dfd31fe62809fa372e64a3f9bda3d6c9b)), closes [#251](https://github.com/meghjs/megh/issues/251)
 * **cli:** generate relations for foreign keys and correct the templates ([f46b924](https://github.com/meghjs/megh/commit/f46b92449da8763991f5b61d66268fa1e5cd9ffc)), closes [#259](https://github.com/meghjs/megh/issues/259)
 * **cli:** install sc:auth's packages and register make:resource's controller ([8151bc2](https://github.com/meghjs/megh/commit/8151bc275aa22d8199e17b9d4dec378608d4fd6a)), closes [#253](https://github.com/meghjs/megh/issues/253)
-* **cli:** keep megh-env.d.ts in line with the installed plugins ([988e53e](https://github.com/meghjs/megh/commit/988e53e6cb36ef225b68034b18b9bfbd5fc365a7)), closes [megh-env](https://github.com/me/issues/env) [#265](https://github.com/meghjs/megh/issues/265)
+* **cli:** keep megh-env.d.ts in line with the installed plugins ([988e53e](https://github.com/meghjs/megh/commit/988e53e6cb36ef225b68034b18b9bfbd5fc365a7)), closes [#265](https://github.com/meghjs/megh/issues/265)
 * **cli:** show full paths and duplicates in route:list ([656b8e0](https://github.com/meghjs/megh/commit/656b8e020f92d190c8d0c42f6f55df053ad0914c)), closes [#266](https://github.com/meghjs/megh/issues/266)
 * **core:** accept only plain decimals for number parameters ([cd618ae](https://github.com/meghjs/megh/commit/cd618ae862a8b3e31133e5bab0371282fba5470c)), closes [#257](https://github.com/meghjs/megh/issues/257)
 * **core:** answer a rejected upload with 415, 413 or 400 instead of 500 ([0c63eaa](https://github.com/meghjs/megh/commit/0c63eaa0516def3d7a8094c286c0e23def70c899)), closes [#256](https://github.com/meghjs/megh/issues/256)
@@ -492,7 +492,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 # [0.5.0](https://github.com/meghjs/megh/compare/v0.4.1...v0.5.0) (2026-11-01)
 
-* refactor!: rename Avleon to Megh ([e4239e0](https://github.com/meghjs/megh/commit/e4239e0b838b78115df655ccf8a25a5cb4c0c27a)), closes [megh-env](https://github.com/me/issues/env) [x-megh-request-body](https://github.com/x-me/issues/request-body)
+* refactor!: rename Avleon to Megh ([e4239e0](https://github.com/meghjs/megh/commit/e4239e0b838b78115df655ccf8a25a5cb4c0c27a))
 
 ### BREAKING CHANGES
 
