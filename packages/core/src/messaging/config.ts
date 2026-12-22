@@ -1,3 +1,4 @@
+import { isProduction } from "../common/utils/environment";
 import {
   MemoryTransport,
   type MemoryTransportOptions,
@@ -78,9 +79,7 @@ export const DEFAULT_RETRY: Required<RetryPolicy> = {
 
 export const DEFAULT_DEDUPE_WINDOW = 24 * 60 * 60 * 1000;
 
-export function isProduction(): boolean {
-  return process.env.NODE_ENV === "production";
-}
+export { isProduction };
 
 /** Build the transport and fill in defaults from config, then env. */
 export function resolveMessagingConfig(

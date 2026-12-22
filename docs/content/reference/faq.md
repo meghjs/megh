@@ -140,13 +140,14 @@ npm 10 can't resolve the optional peer dependencies of Vitest 4.1 and later
 npm install -g npm@11
 ```
 
-or pin Vitest to 4.0 in `package.json`, as new projects do:
+or move to Vitest 5, as new projects do (Vitest 4.0 also installs, but has
+[known vulnerabilities](https://github.com/meghjs/megh/issues/251)):
 
 ```json [package.json]
 {
   "devDependencies": {
-    "vitest": "~4.0.18",
-    "@vitest/coverage-v8": "~4.0.18"
+    "vitest": "^5.1.2",
+    "@vitest/coverage-v8": "^5.1.2"
   }
 }
 ```

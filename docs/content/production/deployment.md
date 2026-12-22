@@ -37,7 +37,16 @@ any assets yourself.
 ## Starting
 
 ```bash
-npx megh start      # or: npm start
+npm start           # node --enable-source-maps dist/serve.js
+npx megh start      # the same, through the CLI
+```
+
+New projects have `@meghjs/cli` in `devDependencies`, so `npm start` runs Node
+directly and works after `npm ci --omit=dev`. Move the CLI to `dependencies` if
+you run `megh start`, `megh migrate` or `megh worker:run` in production:
+
+```bash
+npm install @meghjs/cli
 ```
 
 `megh start` runs the compiled entry with `node --enable-source-maps`. It sets
@@ -196,7 +205,8 @@ example as a release step, a Kubernetes `Job` or an init container.
 
 In the runtime image, run the built migrations with `megh migrate
 --compiled`. It loads the `.js` files from `dist/` (the tsconfig `outDir`),
-so it needs `@meghjs/cli` installed but not the sources or a writable
+so it needs `@meghjs/cli` in `dependencies` (new projects have it in
+`devDependencies`) but not the sources or a writable
 project folder. Without a `src/` folder this is the default, so plain
 `megh migrate` works there too. Set `DATABASE_URL`. See
 [Database Commands](/cli/database).

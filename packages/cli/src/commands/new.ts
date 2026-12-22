@@ -95,11 +95,10 @@ const DEP_VERSIONS: Record<string, string> = {
   tarn: "^3.0.2",
   typescript: "^5.7.2",
   "@types/node": "^22.20.5",
-  // Vitest 4.1+ can't be installed with npm 10 (Node 22's default): npm
-  // crashes on its optional peers ("reading 'edgesOut'", #206). 4.0 installs
-  // on npm 10 and 11.
-  vitest: "~4.0.18",
-  "@vitest/coverage-v8": "~4.0.18",
+  // Not 4.x: npm 10 (Node 22's default) can't install 4.1+ (it crashes on the
+  // optional peers, #206), and 4.0 has known vulnerabilities (#251).
+  vitest: "^5.1.2",
+  "@vitest/coverage-v8": "^5.1.2",
   "unplugin-swc": "^2.0.0",
   "@swc/core": "^1.16.20",
   "@faker-js/faker": "^10.6.0",
@@ -379,7 +378,6 @@ export function packageJson(
   const v = cliVersion();
   const deps: Record<string, string> = {
     "@meghjs/core": coreRange(),
-    "@meghjs/cli": `^${v}`,
   };
   const pick = (...names: string[]) => names.forEach((n) => (deps[n] = DEP_VERSIONS[n]));
   // DTO decorators (IsString, Type, …) come from @meghjs/core.
@@ -400,7 +398,7 @@ export function packageJson(
   // app.useMcp() serves the tools with the MCP SDK.
   if (features.includes("mcp")) pick("@modelcontextprotocol/sdk");
 
-  const devDeps: Record<string, string> = {};
+  const devDeps: Record<string, string> = { "@meghjs/cli": `^${v}` };
   const pickDev = (...names: string[]) => names.forEach((n) => (devDeps[n] = DEP_VERSIONS[n]));
   pickDev("@types/node", "typescript");
   if (!minimal) pickDev("@swc/core", "@vitest/coverage-v8", "unplugin-swc", "vitest");
@@ -412,7 +410,8 @@ export function packageJson(
   const scripts: Record<string, string> = {
     "start:dev": "megh serve",
     build: "megh build",
-    start: "megh start",
+    // Not `megh start`: the CLI isn't there after `npm ci --omit=dev`.
+    start: "node --enable-source-maps dist/serve.js",
   };
   if (!minimal) {
     Object.assign(scripts, {
@@ -432,7 +431,7 @@ export function packageJson(
     main: "dist/serve.js",
     scripts,
     keywords: ["megh", "nodejs", "typescript"],
-    engines: { node: ">=22" },
+    engines: { node: ">=22.12" },
     dependencies: sortKeys(deps),
     devDependencies: sortKeys(devDeps),
   };

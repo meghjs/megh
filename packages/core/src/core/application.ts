@@ -4,6 +4,7 @@
  * @email xtrinsic96@gmail.com
  * @url https://github.com/xtareq
  */
+import { isProduction } from "../common/utils/environment";
 import Fastify, {
   FastifyInstance,
   FastifyPluginAsync,
@@ -1119,7 +1120,7 @@ export class MeghApplication implements IMeghApplication {
       },
       options,
     );
-    if (!monitor.hasToken && process.env.NODE_ENV === "production") {
+    if (!monitor.hasToken && isProduction()) {
       throw new SystemUseError(
         "[Megh] useMonitor() needs a token in production. Set MEGH_MONITOR_TOKEN or pass { token }.",
       );

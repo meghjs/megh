@@ -303,6 +303,9 @@ npx megh build
 npx megh worker:run --build
 ```
 
+This needs `@meghjs/cli` in `dependencies`; new projects have it in
+`devDependencies`. Move it with `npm install @meghjs/cli`.
+
 The worker and the app must share a transport: a worker in its own process
 only sees jobs on `redis`, `messaging` or `rabbitmq`. On `memory` it logs a
 warning, since jobs added by the app never reach it.

@@ -1,3 +1,4 @@
+import { isProduction } from "../common/utils/environment";
 import { createHash } from "crypto";
 import fs from "fs";
 import path from "path";
@@ -89,7 +90,7 @@ export class Vite {
    */
   hot(): string | null {
     // A hot file left behind must never point production pages at a dev server.
-    if (process.env.NODE_ENV === "production") return null;
+    if (isProduction()) return null;
     let stat: fs.Stats;
     try {
       stat = fs.statSync(this.hotPath);
