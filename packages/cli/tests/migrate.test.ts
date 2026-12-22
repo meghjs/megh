@@ -6,7 +6,7 @@ import { databasePaths, formatStatus } from "../src/commands/migrate";
 import { makeMigration, migrationTimestamp } from "../src/generators/make";
 import { runCli } from "../src/program";
 
-const NOW = new Date(2026, 10, 1, 9, 30, 5); // local time
+const NOW = new Date(Date.UTC(2026, 10, 1, 9, 30, 5));
 
 describe("make:migration", () => {
   let tmp: string;
@@ -54,7 +54,7 @@ describe("make:migration", () => {
 
   it("--create / --table override the guess; other names are blank", () => {
     expect(read(makeMigration("users", { cwd: tmp, now: NOW, create: "people" }))).toContain('schema.create("people"');
-    expect(read(makeMigration("add_index", { cwd: tmp, now: new Date(2026, 10, 1, 9, 31), table: "users" }))).toContain(
+    expect(read(makeMigration("add_index", { cwd: tmp, now: new Date(Date.UTC(2026, 10, 1, 9, 31)), table: "users" }))).toContain(
       'schema.table("users"',
     );
     const blank = read(makeMigration("seed_roles", { cwd: tmp, now: NOW }));
@@ -68,6 +68,13 @@ describe("make:migration", () => {
     const file = makeMigration("create_users_table", { cwd: tmp, now: NOW });
     expect(file).toBe(path.join(tmp, "db", "migrations", "20261101093005_create_users_table.ts"));
     expect(() => makeMigration("create_users_table", { cwd: tmp, now: NOW })).toThrow(/already exists/);
+  });
+
+  it("numbers a new migration after the newest one", () => {
+    // As the CLI named files before UTC, east of Greenwich: hours ahead.
+    fs.mkdirSync(databasePaths(tmp).migrations, { recursive: true });
+    fs.writeFileSync(path.join(databasePaths(tmp).migrations, "20261101173005_create_a_table.ts"), "");
+    expect(path.basename(makeMigration("create_b_table", { cwd: tmp, now: NOW }))).toBe("20261101173006_create_b_table.ts");
   });
 
   it("formatStatus", () => {
@@ -128,8 +135,8 @@ describe("migrate commands", () => {
   };
 
   it("migrate, migrate:status, migrate:rollback, migrate:refresh, migrate:reset", async () => {
-    makeMigration("create_users_table", { cwd: root, now: new Date(2026, 0, 1) });
-    makeMigration("create_posts_table", { cwd: root, now: new Date(2026, 0, 2) });
+    makeMigration("create_users_table", { cwd: root, now: new Date(Date.UTC(2026, 0, 1)) });
+    makeMigration("create_posts_table", { cwd: root, now: new Date(Date.UTC(2026, 0, 2)) });
 
     expect(await runCli(["migrate"], { cwd: root })).toBe(0);
     expect(tables()).toEqual(["posts", "users"]);
@@ -165,8 +172,8 @@ describe("migrate commands", () => {
   });
 
   it("reports a failing migration and what ran before it", async () => {
-    makeMigration("create_users_table", { cwd: root, now: new Date(2026, 0, 1) });
-    const bad = makeMigration("break_things", { cwd: root, now: new Date(2026, 0, 2) });
+    makeMigration("create_users_table", { cwd: root, now: new Date(Date.UTC(2026, 0, 1)) });
+    const bad = makeMigration("break_things", { cwd: root, now: new Date(Date.UTC(2026, 0, 2)) });
     fs.writeFileSync(bad, 'export async function up() { throw new Error("boom"); }\n');
 
     expect(await runCli(["migrate"], { cwd: root })).toBe(1);
@@ -189,7 +196,7 @@ describe("migrate commands", () => {
         "});",
       ].join("\n"),
     );
-    makeMigration("create_users_table", { cwd: root, now: new Date(2026, 0, 1) });
+    makeMigration("create_users_table", { cwd: root, now: new Date(Date.UTC(2026, 0, 1)) });
 
     expect(await runCli(["migrate"], { cwd: root })).toBe(0);
     expect(tables()).toEqual(["users"]);
@@ -237,7 +244,7 @@ describe("migrate commands", () => {
       path.join(root, "package.json"),
       JSON.stringify({ name: "app", megh: { database: { dialect: "sqlite", database: path.join(root, "db.sqlite") } } }),
     );
-    makeMigration("create_users_table", { cwd: root, now: new Date(2026, 0, 1) });
+    makeMigration("create_users_table", { cwd: root, now: new Date(Date.UTC(2026, 0, 1)) });
 
     expect(await runCli(["migrate"], { cwd: root })).toBe(0);
     expect(tables()).toEqual(["users"]);

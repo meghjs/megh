@@ -1,0 +1,24 @@
+import type { MeghApplication } from '@meghjs/core';
+
+/** The fields the check reads. Pass your models: they only need to have these. */
+type Actor = { id: number };
+type Resource = { user_id: number };
+
+/**
+ * Whether the user may {Title}. Guests are refused before this runs.
+ * Return a promise if it needs the database, and check it with
+ * `gate.authorizeAsync()`.
+ */
+export function {varName}(user: Actor, resource: Resource): boolean {
+  return user.id === resource.user_id;
+}
+
+/**
+ * Call it in src/app.ts: `register{Base}Gate(app)`. Then, in a controller:
+ *
+ * @example
+ * gate.authorize('{name}', resource); // 401 or 403 when denied
+ */
+export function register{Base}Gate(app: MeghApplication): void {
+  app.defineGate('{name}', {varName});
+}

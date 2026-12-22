@@ -11,6 +11,7 @@ import {
   normalizeQueryDeep,
   validateOrThrow,
   transformAndValidate,
+  collapseMissing,
   formatValidationMessage,
 } from "../common/helpers";
 import { Container } from "../di";
@@ -231,8 +232,10 @@ function buildRouteSchema(
  */
 function validationError(
   errors: { path: string; constraints: Record<string, string> }[],
+  value: unknown,
 ) {
-  return new ValidationErrorException(formatValidationMessage(errors), errors);
+  const issues = collapseMissing(errors, value);
+  return new ValidationErrorException(formatValidationMessage(issues), issues);
 }
 
 /**
@@ -1287,7 +1290,8 @@ export class MeghRouter {
                   let result: any = _validate(args[_idx]);
                   if (result && typeof result.then === "function")
                     result = await result;
-                  if (result.errors) throw validationError(result.errors);
+                  if (result.errors)
+                    throw validationError(result.errors, result.value);
                   args[_idx] = result.value;
                 }
               }
@@ -1307,7 +1311,7 @@ export class MeghRouter {
                         queryMeta.dataType,
                         args[queryMeta.index],
                       ));
-                    if (errors) throw validationError(errors);
+                    if (errors) throw validationError(errors, value);
                     args[queryMeta.index] = value;
                   }
                   if (queryMeta.required) {
@@ -1335,7 +1339,7 @@ export class MeghRouter {
                         bodyMeta.dataType,
                         args[bodyMeta.index],
                       ));
-                    if (errors) throw validationError(errors);
+                    if (errors) throw validationError(errors, value);
                     args[bodyMeta.index] = value;
                   }
                 }

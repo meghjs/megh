@@ -39,6 +39,7 @@ a paginate method, `update()` or `delete()` is called.
 | `whereIn`, `whereNotIn`, `orWhereIn` | A list, or a subquery ([below](#subqueries)) |
 | `whereNull`, `whereNotNull`, `orWhereNull`, `orWhereNotNull` | |
 | `whereBetween('age', [18, 65])`, `whereNotBetween` | Both ends included |
+| `whereContains('title', term)`, `whereStartsWith`, `orWhereContains`, `orWhereStartsWith` | Search text, taken literally ([below](#search-and-sort-from-a-request)) |
 | `whereColumn('updated_at', '>', 'created_at')` | Compare two columns |
 | `whereRaw('lower(email) = ?', [email])`, `orWhereRaw` | SQL with `?` placeholders |
 | `whereExists(query)`, `whereNotExists(query)` | |
@@ -65,7 +66,7 @@ optional filter from a request:
 
 ```ts
 await Post.query()
-  .when(search, (q, term) => q.where('title', 'like', `%${term}%`))
+  .when(search, (q, term) => q.whereContains('title', term))
   .when(authorId, (q, id) => q.where('user_id', id))
   .get();
 ```
@@ -96,6 +97,36 @@ await Post.query().oldest('id').get();
 The third argument puts NULLs `'first'` or `'last'` on every database. It is
 written as `case when … is null`, because MySQL and SQL Server have no
 `NULLS FIRST` / `NULLS LAST`.
+
+### Search and sort from a request
+
+A search term goes in `whereContains()` or `whereStartsWith()`. With
+`where('title', 'like', ...)`, a `%` or `_` typed by the user is a wildcard, so
+searching for `%` returns every row.
+
+A sort column goes through `sortBy()` with the columns a client may use:
+
+```ts
+export class ListPostsQuery {
+  @IsOptional() @IsString() @MaxLength(100)
+  search?: string;
+
+  @IsOptional() @IsString() @MaxLength(50)
+  sort?: string; // title, -views, -views,title
+}
+
+await Post.query()
+  .when(query.search, (q, term) => q.whereContains('title', term))
+  .sortBy(query.sort, ['title', 'views'], '-id')
+  .paginate(query);
+```
+
+`-` in front of a column sorts descending. The last argument applies when there
+is no `sort`. A column outside the list is a **400**; passed to `orderBy()`, it
+would be a database error and a 500.
+
+Limit the length in the DTO: databases refuse very long `LIKE` patterns (SQLite
+stops at 50,000 bytes).
 
 ### Selecting, grouping and joining
 

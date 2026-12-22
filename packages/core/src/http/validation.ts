@@ -5,7 +5,12 @@
  * @url https://github.com/xtareq
  */
 
-import { BadRequestException } from "../common/exceptions";
+import { parseDecimal } from "../common/utils/numeric";
+import {
+  formatValidationMessage,
+  type RequestValidationIssue,
+} from "../common/utils/validation-utils";
+import { ValidationErrorException } from "../errors/http-exceptions";
 
 type BaseRule = {
   /** Defaults to `true`. `required: false` behaves like `optional: true`. */
@@ -112,8 +117,8 @@ export class Validator {
         const n =
           typeof value === "number"
             ? value
-            : typeof value === "string" && value.trim() !== ""
-              ? Number(value)
+            : typeof value === "string"
+              ? parseDecimal(value)
               : NaN;
         if (!Number.isFinite(n)) return typeError();
         obj[name] = n;
@@ -165,6 +170,25 @@ const parseBoolean = (val: any): boolean => {
   return false;
 };
 
+/**
+ * The 400 for failed path, query or header rules: the same body as a failed
+ * DTO, with each constraint keyed by its name in `errors`.
+ */
+export function ruleValidationError(
+  issues: ValidatorIssue[],
+): ValidationErrorException {
+  const errors: RequestValidationIssue[] = issues.map(
+    ({ path, location, constraints }) => ({
+      path,
+      ...(location ? { location } : {}),
+      constraints: Object.fromEntries(
+        constraints.map((c) => [c.constraint, c.message]),
+      ),
+    }),
+  );
+  return new ValidationErrorException(formatValidationMessage(errors), errors);
+}
+
 export function validateOrThrow<T extends {}>(
   obj: T,
   rules: ValidationProps,
@@ -174,7 +198,7 @@ export function validateOrThrow<T extends {}>(
   const errors = valid.validate(obj);
 
   if (errors[0].length > 0) {
-    throw new BadRequestException(errors[0]);
+    throw ruleValidationError(errors[0]);
   }
 
   return errors[1];

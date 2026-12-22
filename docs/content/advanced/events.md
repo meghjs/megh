@@ -185,6 +185,13 @@ A listener that throws is logged and does not stop the other listeners for that
 event. With `queue: true`, the failure is retried according to `retry`.
 :::
 
+::: warning Errors don't reach the caller
+Because of that, `dispatch()` succeeds even when a listener failed, and a mail
+sent from a listener can fail with only a log line to show for it. In tests,
+check the listener's effect or call its `handler()` directly. When the request
+must fail with it, call the service instead of dispatching an event.
+:::
+
 ### Listener registry
 
 - Listeners are keyed by the event **class**, so two event classes with the same

@@ -82,10 +82,10 @@ Change the header or the generator, or turn request IDs off, when you
 create the app:
 
 ```ts
-MeghApplication.getApp({
+Megh.createApplication({
   requestId: { header: 'x-correlation-id', generate: () => nanoid() },
 });
-MeghApplication.getApp({ requestId: false });
+Megh.createApplication({ requestId: false });
 ```
 
 `server.genReqId` in the Fastify options overrides Megh's generator.

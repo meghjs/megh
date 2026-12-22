@@ -93,12 +93,14 @@ use_tarballs() {
 const fs = require("fs");
 const [file, core, cli, orm, oauth] = process.argv.slice(2);
 const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
-if (!pkg.dependencies?.["@meghjs/core"] || !pkg.dependencies?.["@meghjs/cli"]) {
+// `megh new` puts the CLI in devDependencies; the samples have it in dependencies.
+const cliIn = [pkg.dependencies, pkg.devDependencies].find((d) => d?.["@meghjs/cli"]);
+if (!pkg.dependencies?.["@meghjs/core"] || !cliIn) {
   console.error(`${file} does not depend on @meghjs/core and @meghjs/cli`);
   process.exit(1);
 }
 pkg.dependencies["@meghjs/core"] = core;
-pkg.dependencies["@meghjs/cli"] = cli;
+cliIn["@meghjs/cli"] = cli;
 if (pkg.dependencies["@meghjs/orm"]) pkg.dependencies["@meghjs/orm"] = orm;
 if (pkg.dependencies["@meghjs/oauth"]) pkg.dependencies["@meghjs/oauth"] = oauth;
 fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + "\n");

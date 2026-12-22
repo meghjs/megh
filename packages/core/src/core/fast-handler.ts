@@ -23,9 +23,12 @@ import {
   normalizeQueryDeep,
   scalarHint,
 } from "../common/utils/object-utils";
-import { validateOrThrow } from "../http/validation";
+import {
+  ruleValidationError,
+  validateOrThrow,
+  type ValidateOptions,
+} from "../http/validation";
 import { transformAndValidate } from "../common/utils/validation-utils";
-import { BadRequestException } from "../common/exceptions";
 import { SystemUseError } from "../common/exceptions/system-exception";
 import {
   ForbiddenException,
@@ -69,7 +72,7 @@ export type FastHandlerInput = {
   headerValidators?: Validator[];
   sendResult: (res: any, result: any, httpCode?: number) => any;
   /** Turns validator issues into the 400 the router throws. */
-  validationError: (errors: any) => Error;
+  validationError: (errors: any, value: unknown) => Error;
 };
 
 /** One entry of step 3 that needs the generic machinery. */
@@ -115,8 +118,8 @@ export function buildFastHandler(
       return session;
     },
     // The same 400s validateOrThrow gives for a string rule.
-    missing: (key: string, location: string) =>
-      new BadRequestException([
+    missing: (key: string, location: ValidateOptions["location"]) =>
+      ruleValidationError([
         {
           path: key,
           location,
@@ -125,8 +128,8 @@ export function buildFastHandler(
           ],
         },
       ]),
-    notString: (key: string, location: string) =>
-      new BadRequestException([
+    notString: (key: string, location: ValidateOptions["location"]) =>
+      ruleValidationError([
         {
           path: key,
           location,
@@ -396,7 +399,7 @@ function check(s, args, r) {
     env.validateOrThrow({ [s.key]: args[s.index] }, { [s.key]: { type: s.dataType } }, { location: "queryparam" });
     return;
   }
-  if (r.errors) throw env.validationError(r.errors);
+  if (r.errors) throw env.validationError(r.errors, r.value);
   args[s.index] = r.value;
 }
 async function stepsAsync(res, args, k, pending) {

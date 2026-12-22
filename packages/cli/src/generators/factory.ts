@@ -44,6 +44,9 @@ export function fakeValue(field: ResourceField, model: string): string | undefin
     if (has(name, /(^|_)age$/)) return "faker.number.int({ min: 18, max: 90 })";
     if (has(name, /year/)) return "faker.date.past({ years: 30 }).getFullYear()";
     if (has(name, /quantity|qty|count|stock/)) return "faker.number.int({ min: 0, max: 100 })";
+    if (has(name, /(^|_)(rating|stars?)$/)) return "faker.number.int({ min: 1, max: 5 })";
+    if (has(name, /percent|percentage|progress|score/)) return "faker.number.int({ min: 0, max: 100 })";
+    if (has(name, /(^|_)(position|priority|rank|level|order|sort_order)$/)) return "faker.number.int({ min: 1, max: 10 })";
     return "faker.number.int({ min: 1, max: 1000 })";
   }
 

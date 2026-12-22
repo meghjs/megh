@@ -6,6 +6,7 @@ import type { Codemod, ManualStep } from "../upgrade/codemod";
 import { runCodemods, sourceFiles } from "../upgrade/codemod";
 import type { DependencyChange } from "../upgrade/registry";
 import { codemodsBetween, DEPENDENCY_CHANGES, dependencyChangesBetween, CODEMODS } from "../upgrade/registry";
+import { syncEnvTypes } from "../utils/env-types";
 import { trackWrite, withReview } from "../utils/changes";
 import { c, icon, log } from "../utils/log";
 import {
@@ -273,6 +274,7 @@ export async function upgrade(opts: UpgradeOptions): Promise<number> {
         );
       }
     }
+    syncEnvTypes(root);
   }
 
   printManualSteps(result.manual, root);

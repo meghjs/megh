@@ -6,7 +6,7 @@ import { c, log } from "../utils/log";
 import { kebabCase, titleCase } from "../utils/names";
 import { renderEntrySeeder } from "../generators/make";
 import { cliVersion, coreRange, renderStub } from "../utils/stubs";
-import { ENV_TYPES_FILE, envTypesFile } from "../utils/env-types";
+import { ENV_TYPES_FILE, envTypesFile, pluginPackages } from "../utils/env-types";
 import { CLAUDE_MD, renderAgentsMd } from "../generators/agents";
 import { FRAMEWORKS, parseFramework, type InertiaFramework } from "../generators/inertia";
 import { addInertia, addViews } from "../generators/add";
@@ -95,11 +95,10 @@ const DEP_VERSIONS: Record<string, string> = {
   tarn: "^3.0.2",
   typescript: "^5.7.2",
   "@types/node": "^22.20.5",
-  // Vitest 4.1+ can't be installed with npm 10 (Node 22's default): npm
-  // crashes on its optional peers ("reading 'edgesOut'", #206). 4.0 installs
-  // on npm 10 and 11.
-  vitest: "~4.0.18",
-  "@vitest/coverage-v8": "~4.0.18",
+  // Not 4.x: npm 10 (Node 22's default) can't install 4.1+ (it crashes on the
+  // optional peers, #206), and 4.0 has known vulnerabilities (#251).
+  vitest: "^5.1.2",
+  "@vitest/coverage-v8": "^5.1.2",
   "unplugin-swc": "^2.0.0",
   "@swc/core": "^1.16.20",
   "@faker-js/faker": "^10.6.0",
@@ -379,7 +378,6 @@ export function packageJson(
   const v = cliVersion();
   const deps: Record<string, string> = {
     "@meghjs/core": coreRange(),
-    "@meghjs/cli": `^${v}`,
   };
   const pick = (...names: string[]) => names.forEach((n) => (deps[n] = DEP_VERSIONS[n]));
   // DTO decorators (IsString, Type, …) come from @meghjs/core.
@@ -400,7 +398,7 @@ export function packageJson(
   // app.useMcp() serves the tools with the MCP SDK.
   if (features.includes("mcp")) pick("@modelcontextprotocol/sdk");
 
-  const devDeps: Record<string, string> = {};
+  const devDeps: Record<string, string> = { "@meghjs/cli": `^${v}` };
   const pickDev = (...names: string[]) => names.forEach((n) => (devDeps[n] = DEP_VERSIONS[n]));
   pickDev("@types/node", "typescript");
   if (!minimal) pickDev("@swc/core", "@vitest/coverage-v8", "unplugin-swc", "vitest");
@@ -412,7 +410,8 @@ export function packageJson(
   const scripts: Record<string, string> = {
     "start:dev": "megh serve",
     build: "megh build",
-    start: "megh start",
+    // Not `megh start`: the CLI isn't there after `npm ci --omit=dev`.
+    start: "node --enable-source-maps dist/serve.js",
   };
   if (!minimal) {
     Object.assign(scripts, {
@@ -432,7 +431,7 @@ export function packageJson(
     main: "dist/serve.js",
     scripts,
     keywords: ["megh", "nodejs", "typescript"],
-    engines: { node: ">=22" },
+    engines: { node: ">=22.12" },
     dependencies: sortKeys(deps),
     devDependencies: sortKeys(devDeps),
   };
@@ -700,10 +699,11 @@ function planFiles(appName: string, kind: ProjectKind, answers: Answers): Array<
     add("vitest.e2e.config.mts", renderStub("project/vitest-e2e.config.stub"));
   }
   add("src/serve.ts", renderStub("project/serve.stub"));
-  add("package.json", packageJson(appName, features, minimal, database, module, aiProvider));
+  const pkg = packageJson(appName, features, minimal, database, module, aiProvider);
+  add("package.json", pkg);
   if (pm === "pnpm") add("pnpm-workspace.yaml", pnpmWorkspace(features, database));
   add("tsconfig.json", renderStub("project/tsconfig.stub"));
-  add(ENV_TYPES_FILE, envTypesFile([]));
+  add(ENV_TYPES_FILE, envTypesFile(pluginPackages(JSON.parse(pkg))));
   add("tsconfig.build.json", renderStub("project/tsconfig.build.stub"));
   let gitignore = renderStub("project/gitignore.stub");
   let env = renderStub("project/env.stub");

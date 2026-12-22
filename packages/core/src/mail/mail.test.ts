@@ -644,6 +644,30 @@ describe("queued mail", () => {
   });
 });
 
+describe("Mailer.fake without a sender", () => {
+  afterEach(() => Mailer.restore());
+
+  it("records mail when no from address is configured", async () => {
+    vi.stubEnv("MEGH_MAIL_FROM_ADDRESS", "");
+    Mailer.configure({ default: "array" });
+    class Alert extends Mailable {
+      content() {
+        return { text: "x" };
+      }
+    }
+    const mailer = new Mailer();
+    await expect(mailer.to("a@x.io").send(new Alert())).rejects.toThrow(
+      /has no sender/,
+    );
+    const mail = Mailer.fake();
+    await mailer.to("a@x.io").send(new Alert());
+    await mailer.to("a@x.io").queue(new Alert());
+    mail.assertSent(Alert);
+    mail.assertQueued(Alert);
+    vi.unstubAllEnvs();
+  });
+});
+
 describe("Mailer.fake with queued mail", () => {
   it("records queued mail without a queue", async () => {
     configure();

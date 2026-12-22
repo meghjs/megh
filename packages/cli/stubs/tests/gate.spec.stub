@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest';
+import { Megh } from '@meghjs/core';
+import { register{Base}Gate } from '{import}';
+
+describe('{name} gate', () => {
+  const app = Megh.createApplication();
+  register{Base}Gate(app);
+  const resource = { user_id: 1 };
+
+  it('allows the owner', () => {
+    expect(app.gate.forUser({ id: 1 }).allows('{name}', resource)).toBe(true);
+  });
+
+  it('refuses everyone else', () => {
+    expect(app.gate.forUser({ id: 2 }).allows('{name}', resource)).toBe(false);
+    expect(app.gate.forUser(null).allows('{name}', resource)).toBe(false);
+  });
+});

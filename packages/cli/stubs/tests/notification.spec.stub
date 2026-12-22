@@ -1,0 +1,20 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { Notifier } from '@meghjs/core';
+import { {ClassName} } from '{import}';
+
+describe('{ClassName}', () => {
+  afterEach(() => Notifier.restore());
+
+  it('goes out by mail', async () => {
+    const user = { routeNotificationFor: () => 'user@example.com' };
+    const sent = Notifier.fake();
+
+    await new Notifier().send(user, new {ClassName}());
+
+    sent.assertSentTo(user, {ClassName});
+  });
+
+  it('has a subject', () => {
+    expect(new {ClassName}().toMail().envelope()).toEqual({ subject: '{Title}' });
+  });
+});

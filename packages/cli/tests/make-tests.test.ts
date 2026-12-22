@@ -9,10 +9,13 @@ import {
   makeController,
   makeDto,
   makeEvent,
+  makeGate,
   makeListener,
   makeMail,
   makeMiddleware,
   makeModel,
+  makeNotification,
+  makePolicy,
   makeQueue,
   makeResource,
   makeService,
@@ -187,6 +190,24 @@ describe("names that clash with a @meghjs/core decorator", () => {
   });
 });
 
+describe("make:notification, make:gate and make:policy (#269)", () => {
+  const text = (...p: string[]) => fs.readFileSync(file(...p), "utf8");
+
+  it("write the class or functions and a test", () => {
+    makeNotification("billing/InvoicePaid", { cwd: tmp });
+    expect(text("src", "notifications", "billing", "invoice-paid.notification.ts")).toContain(
+      "export class InvoicePaidNotification extends Notification {",
+    );
+    makeGate("EditPost", { cwd: tmp });
+    expect(text("src", "gates", "edit-post.gate.ts")).toContain("app.defineGate('edit-post', editPost);");
+    makePolicy("BlogPost", { cwd: tmp });
+    expect(text("src", "policies", "blog-post.policy.ts")).toContain("app.defineGate('update-blog-post', blogPostPolicy.update);");
+    for (const spec of ["notifications/billing/invoice-paid.notification", "gates/edit-post.gate", "policies/blog-post.policy"]) {
+      expect(text("src", ...`${spec}.spec.ts`.split("/"))).not.toMatch(/\{(Base|name|ClassName|import|varName|Title)\}/);
+    }
+  });
+});
+
 describe("make:class", () => {
   it("writes a plain class and its test, also as m:cls", async () => {
     expect(await runCli(["m:cls", "admin/PriceList"], { cwd: tmp })).toBe(0);
@@ -214,6 +235,15 @@ describe("make:model", () => {
     expect(() => makeModel("x", { cwd: tmp, orm: true, typeorm: true })).toThrow(/not both/);
   });
 
+  it("writes a Megh ORM model by default when the project uses @meghjs/orm (#269)", async () => {
+    fs.writeFileSync(file("package.json"), JSON.stringify({ name: "x", dependencies: { "@meghjs/orm": "^0.10.0" } }));
+    expect(await runCli(["make:model", "user", "--yes"], { cwd: tmp })).toBe(0);
+    expect(fs.readFileSync(file("src", "models", "user.model.ts"), "utf8")).toContain("extends Model");
+    makeModel("money", { cwd: tmp, plain: true });
+    expect(fs.readFileSync(file("src", "models", "money.model.ts"), "utf8")).not.toContain("extends Model");
+    expect(() => makeModel("x", { cwd: tmp, orm: true, plain: true })).toThrow(/--plain/);
+  });
+
   it("refuses to build a resource on a plain class", () => {
     write("src/database/migrations/20260101000000_create_users_table.ts", CREATE_USERS);
     makeModel("user", { cwd: tmp });
@@ -222,6 +252,27 @@ describe("make:model", () => {
 });
 
 describe("make:test", () => {
+  it("takes the path of a file (#267)", () => {
+    const write = (rel: string, source: string) => {
+      fs.mkdirSync(path.dirname(file(rel)), { recursive: true });
+      fs.writeFileSync(file(rel), source);
+    };
+    write("src/shop/catalog.service.ts", "export class CatalogService {\n  list() {}\n}\n");
+    write("src/shop/tax.ts", "export function tax() {}\n");
+    const spec = file("src", "shop", "catalog.service.spec.ts");
+    expect(makeTest("src/shop/catalog.service.ts", { cwd: tmp })).toBe(spec);
+    expect(fs.readFileSync(spec, "utf8")).toContain("import { CatalogService } from './catalog.service';");
+    // With backslashes, without .ts, and relative to the current folder.
+    for (const [name, cwd] of [["src\\shop\\catalog.service.ts", tmp], ["src/shop/catalog.service", tmp], ["catalog.service.ts", file("src", "shop")]]) {
+      if (name.includes("\\") && path.sep !== "\\") continue;
+      expect(makeTest(name, { cwd, force: true })).toBe(spec);
+    }
+    expect(makeTest("src/shop/tax.ts", { cwd: tmp })).toBe(file("src", "shop", "tax.spec.ts"));
+    expect(() => makeTest("src/shop/nope.service.ts", { cwd: tmp })).toThrow(/There is no src\/shop\/nope\.service\.ts to test/);
+    expect(() => makeTest("src/shop/tax.spec.ts", { cwd: tmp })).toThrow(/not a file to write a test for/);
+    expect(exists("src", "tests")).toBe(false);
+  });
+
   it("finds the file from user.service, UserService or --type", () => {
     makeService("user", { cwd: tmp, notest: true });
     const spec = file("src", "services", "user.service.spec.ts");

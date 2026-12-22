@@ -9,13 +9,11 @@ import { Container } from "../di";
 import { constructWith, ContainerResetOptions } from "../di/container";
 import { Constructor } from "../common/helpers";
 import {
-  MeghApplicationOptions,
   TestApplication,
   TestAppOptions,
   TestStartOptions,
 } from "./interfaces";
 import { InjectOptions } from "fastify";
-import { MeghFeature } from "./feature";
 
 export class MeghTest {
   /**
@@ -104,27 +102,5 @@ export class MeghTest {
    */
   static clean(options: ContainerResetOptions = {}) {
     Container.reset(options);
-  }
-}
-
-export class Megh {
-  /**
-   * A feature: controllers, middleware, tasks and hooks grouped under one
-   * name, added to an app with `app.useFeatures()`.
-   *
-   *   const users = Megh.createFeature("users");
-   *   users.usePrefix("/users").useControllers([UsersController]);
-   *   export default users;
-   */
-  static createFeature(name: string) {
-    return new MeghFeature(name);
-  }
-  static createApplication(options?: MeghApplicationOptions) {
-    const app = MeghApplication.getApp(options);
-    return app;
-  }
-  static createTestApplication(options: TestAppOptions) {
-    const app = MeghTest.createTestApplication(options);
-    return app;
   }
 }

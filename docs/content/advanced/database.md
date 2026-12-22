@@ -26,7 +26,8 @@ npm i @meghjs/data knex pg
 `@meghjs/data` is a [plugin](/advanced/plugins): once it is installed,
 `app.useTypeORM()` and `app.useKnex()` are available, with no import needed. Projects
 created with `megh new` load its types through the generated
-`megh-env.d.ts`. In other projects, add that file yourself and include it in
+`megh-env.d.ts`; after `npm install @meghjs/data`, run `npx megh doctor` to
+update it. In other projects, add that file yourself and include it in
 `tsconfig.json`:
 
 ```ts [megh-env.d.ts]

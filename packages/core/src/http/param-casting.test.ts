@@ -17,6 +17,11 @@ class CastController {
     return { id, idType: typeof id };
   }
 
+  @Get("/page")
+  page(@Query("n") n: number) {
+    return { n };
+  }
+
   @Get("/bool")
   bool(@Query("flag") flag: boolean) {
     return { flag, flagType: typeof flag };
@@ -69,6 +74,53 @@ describe("path and query casting by declared type", () => {
   it("rejects a non-numeric number param", async () => {
     const res = await get("/cast/num/abc");
     expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({
+      code: 400,
+      status: "Error",
+      message: "id must be type number",
+      errors: [
+        {
+          path: "id",
+          location: "param",
+          constraints: { type: "id must be type number" },
+        },
+      ],
+    });
+  });
+
+  it("answers a missing string query with the same shape", async () => {
+    const res = await get("/cast/str/42");
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({
+      code: 400,
+      status: "Error",
+      message: "tag is required",
+      errors: [
+        {
+          path: "tag",
+          location: "queryparam",
+          constraints: { required: "tag is required" },
+        },
+      ],
+    });
+  });
+
+  it.each(["0x10", "1e3", "%207", "7%20", "%2B7", "0b1", "Infinity", "1."])(
+    "rejects %s as a number",
+    async (value) => {
+      expect((await get(`/cast/num/${value}`)).statusCode).toBe(400);
+      expect((await get(`/cast/page?n=${value}`)).statusCode).toBe(400);
+    },
+  );
+
+  it.each([
+    ["-7", -7],
+    ["1.5", 1.5],
+    ["007", 7],
+    ["0", 0],
+  ])("accepts %s as a number", async (value, n) => {
+    expect((await get(`/cast/num/${value}`)).json().id).toBe(n);
+    expect((await get(`/cast/page?n=${value}`)).json()).toEqual({ n });
   });
 
   it("casts a boolean query", async () => {

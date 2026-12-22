@@ -22,11 +22,11 @@ npm i -g @meghjs/cli
 | `start` | | Run the compiled app in production (`NODE_ENV=production`, `--enable-source-maps`) |
 | `worker:run [workers...]` | `work` | Run queue workers in their own process, without the HTTP server |
 | `monit` | | Open a live dashboard for a running app: metrics, traces, logs, routes, services and health |
-| `doctor` | | Check Node.js, `@meghjs/core`, `reflect-metadata` and decorator settings |
+| `doctor` | | Check Node.js, `@meghjs/core`, `reflect-metadata` and decorator settings, and update `megh-env.d.ts` |
 | `upgrade [version]` | | Move the project to a new Megh version: bump packages, run codemods, list manual steps |
 | `self-update` | | Update the globally installed `megh` CLI |
 | `make:feature <name>` | `m:feat` | Create a feature in `src/features/<name>/` and register it in `src/app.ts` |
-| `make:model <name>` | `m:m` | Create a model: plain class, MeghORM model (`--orm`), or TypeORM entity (`--typeorm`) |
+| `make:model <name>` | `m:m` | Create a model: MeghORM model (the default with `@meghjs/orm`), plain class (`--plain`), or TypeORM entity (`--typeorm`) |
 | `sync:model <name>` | `s:m`, `update:model`, `u:m` | Sync a model's columns with its migrations, keeping relations and methods |
 | `make:resource <name>` | `m:r`, `m:res` | Create a REST resource for a model: DTOs, CRUD service, controller and specs |
 | `make:controller <name>` | `m:c` | Create a controller in `src/controllers/` (or `--feature`) |
@@ -34,6 +34,9 @@ npm i -g @meghjs/cli
 | `make:config <name>` | `m:cnf`, `m:cfg` | Create an `@AppConfig` class in `src/config/` |
 | `make:middleware <name>` | `m:mlwr`, `m:mdlr` | Create a middleware in `src/middlewares/` |
 | `make:mail <name>` | `m:mail` | Create a `Mailable` in `src/mail/` |
+| `make:notification <name>` | `m:n` | Create a notification in `src/notifications/` |
+| `make:gate <name>` | `m:g` | Create a gate in `src/gates/` |
+| `make:policy <name>` | `m:pol` | Create the view, create, update and delete gates of a model in `src/policies/` |
 | `make:event <name>` | `m:ev` | Create an event in `src/events/` |
 | `make:listener <name>` | `m:lsn` | Create an event listener in `src/listeners/` (`--event` to type it) |
 | `make:queue <name>` | `m:q` | Create a queue with a job handler in `src/queues/` |
@@ -303,7 +306,8 @@ npx megh doctor
 Verifies Node.js (`>= 22`), project `package.json`, `@meghjs/core` (and
 major/minor version alignment with `@meghjs/cli`), `reflect-metadata`, and
 `tsconfig.json` (`experimentalDecorators` and `emitDecoratorMetadata`). Exits
-with code `1` if any check fails. Also checks npm at most once a day for newer
+with code `1` if any check fails. If `megh-env.d.ts` doesn't match the plugins
+in `package.json`, it is rewritten. Also checks npm at most once a day for newer
 Megh releases (`MEGH_NO_UPDATE_CHECK=1` disables this).
 
 ## Listing what the app declares
@@ -328,6 +332,12 @@ npx megh feature:list --json
 | `task:list` | `tasks` | `*.task.ts` | `@Cron`, `@Interval`, `@Timeout` methods, schedule, timezone, flags |
 | `feature:list` | `features` | `*.feature.ts` | feature, prefix, version, controllers, tasks, workers |
 | `agent:list` | `agents` | `*.agent.ts` | agent name, class, model, queue |
+
+`route:list` shows the full path: the [feature](/cli/generators#feature)
+prefix, the global prefix and the version prefix are included when `src/app.ts`
+sets them with literal values. A route versioned another way (by header, for
+example) has its version in the `VERSION` column. Two handlers for the same
+method, path and version are reported as a conflict.
 
 ## Upgrade (`megh upgrade`) {#upgrade}
 

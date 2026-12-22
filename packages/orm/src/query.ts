@@ -27,6 +27,7 @@ import {
 } from "./casts";
 import { getConnection } from "./connection";
 import { rawSql } from "./db";
+import { likeTerm, parseSort } from "./user-input";
 import { kysely } from "./engine";
 import { applyPaging } from "./paging";
 import { columnName, propertyName, toColumns } from "./naming";
@@ -531,6 +532,36 @@ export class ModelQuery<
     );
   }
 
+  /**
+   * Rows whose `column` contains `term`. Unlike `where(column, "like", …)`,
+   * `%` and `_` in the term match themselves, so use this for a search box.
+   * Upper and lower case count as `LIKE` counts them on your database.
+   */
+  whereContains(column: ColumnRef<M>, term: string): this {
+    return this.push(false, (_eb, ctx) =>
+      likeTerm(this.ref(column, ctx), term, "contains"),
+    );
+  }
+
+  orWhereContains(column: ColumnRef<M>, term: string): this {
+    return this.push(true, (_eb, ctx) =>
+      likeTerm(this.ref(column, ctx), term, "contains"),
+    );
+  }
+
+  /** Rows whose `column` starts with `term`, taken literally. See {@link whereContains}. */
+  whereStartsWith(column: ColumnRef<M>, term: string): this {
+    return this.push(false, (_eb, ctx) =>
+      likeTerm(this.ref(column, ctx), term, "startsWith"),
+    );
+  }
+
+  orWhereStartsWith(column: ColumnRef<M>, term: string): this {
+    return this.push(true, (_eb, ctx) =>
+      likeTerm(this.ref(column, ctx), term, "startsWith"),
+    );
+  }
+
   /** Compare two columns: `whereColumn("updated_at", ">", "created_at")`. */
   whereColumn(
     left: ColumnRef<M>,
@@ -733,7 +764,7 @@ export class ModelQuery<
 
   /**
    * Apply `then` when `value` is truthy, else `otherwise`:
-   * `query.when(search, (q, term) => q.where("title", "like", `%${term}%`))`.
+   * `query.when(search, (q, term) => q.whereContains("title", term))`.
    */
   when<V>(
     value: V,
@@ -766,6 +797,22 @@ export class ModelQuery<
       }
       return qb.orderBy(name, direction);
     });
+    return this;
+  }
+
+  /**
+   * Order by what the client asked for: `sortBy(query.sort, ["price", "name"], "-id")`.
+   * `sort` is a column, `-column` for descending, or several with commas.
+   * Without it, `fallback` applies. A column not in `allowed` is a 400.
+   */
+  sortBy(
+    sort: string | null | undefined,
+    allowed: readonly ColumnRef<M>[],
+    fallback?: string,
+  ): this {
+    for (const { column, direction } of parseSort(sort, allowed, fallback)) {
+      this.orderBy(column as ColumnRef<M>, direction);
+    }
     return this;
   }
 

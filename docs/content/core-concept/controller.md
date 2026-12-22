@@ -65,6 +65,9 @@ findOne(@Param('id') id: number) {
 }
 ```
 
+A `number` parameter takes plain decimals only: `42`, `-1`, `3.14`. Anything
+else (`abc`, `0x10`, `1e3`, an empty value) is answered with a 400.
+
 ## REST controller with a built-in collection
 
 `Collection` holds items in memory — useful for prototypes and tests, with no

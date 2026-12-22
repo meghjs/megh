@@ -36,8 +36,8 @@ Megh.createApplication(options?: MeghApplicationOptions): MeghApplication
 Megh.createTestApplication(options: TestAppOptions): TestApplication
 ```
 
-`Megh.createApplication()` returns the same instance every time it's called in
-a process.
+`Megh.createApplication()` returns a new application on every call, so one
+process can run several. To use the same app in other files, export it.
 
 `MeghApplicationOptions` fields:
 
@@ -130,7 +130,7 @@ and `useOpenApi(options: OpenApiOptions)`.
 | `getPlugins(): readonly string[]` | Names of the registered plugins, in registration order. |
 | `isDevelopment(): boolean` | `true` only when `NODE_ENV` is exactly `"development"`. |
 | `installErrorHandling()` | Internal. Installs the error and not-found handlers. `run()` calls it. |
-| `MeghApplication.getApp(options?)` | Static. Returns the shared instance, creating it on first call. Options passed to later calls are ignored, with a warning. `Megh.createApplication()` calls it. |
+| `MeghApplication.getApp(options?)` | Static. Returns the application `Megh.createApplication()` created last, or creates one if there is none. Options passed when one exists are ignored, with a warning. |
 | `MeghApplication.getInternalApp(options?)` | Static, deprecated, internal. Creates a new, unshared instance. |
 
 ### Application types

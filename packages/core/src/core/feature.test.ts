@@ -8,7 +8,8 @@ import os from "os";
 import path from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import { MeghApplication } from "./application";
-import { Megh, MeghTest } from "./testing";
+import { Megh } from "./megh";
+import { MeghTest } from "./testing";
 import { isFeature } from "./feature";
 import { Controller } from "../http/controller";
 import { Get } from "../http/route-methods";
@@ -316,7 +317,7 @@ describe("useFeatures({ auto: true })", () => {
   it("imports every feature exported under the folder", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "megh-features-"));
     const featureFile = path.join(dir, "ping.feature.ts");
-    const testing = path.resolve(__dirname, "testing.ts").replace(/\\/g, "/");
+    const megh = path.resolve(__dirname, "megh.ts").replace(/\\/g, "/");
     const controller = path
       .resolve(__dirname, "../http/controller.ts")
       .replace(/\\/g, "/");
@@ -325,7 +326,7 @@ describe("useFeatures({ auto: true })", () => {
       .replace(/\\/g, "/");
     fs.writeFileSync(
       featureFile,
-      `import { Megh } from "${testing}";
+      `import { Megh } from "${megh}";
 import { Controller } from "${controller}";
 import { Get } from "${routes}";
 // No decorator syntax: files outside the project aren't compiled with it.

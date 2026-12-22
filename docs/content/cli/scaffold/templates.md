@@ -90,6 +90,20 @@ npx megh make:model Product --template ecommerce/product --fields "barcode?:stri
 Every table gets an `id` and timestamps. Foreign keys to tables no migration
 creates are handled as with templates (`user_id` above brings in `users`).
 
+A new model gets a relation for each foreign key, and so does the model it
+points to:
+
+```ts
+// make:model Review --fields "rating:integer,product_id:cascade"
+@BelongsTo(() => Product)     // in review.model.ts
+product!: BelongsTo<Product>;
+
+@HasMany(() => Review)        // in product.model.ts
+reviews!: HasMany<Review>;
+```
+
+If the other table has no model, the command prints the relation to add.
+
 ## Field Spec
 
 A field is written `name[?][:type[(args)]][:modifier]...`, and a list is

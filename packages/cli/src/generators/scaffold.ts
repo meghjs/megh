@@ -5,8 +5,9 @@ import { databasePaths } from "../commands/migrate";
 import { log } from "../utils/log";
 import { pascalCase, resolveName, snakeCase } from "../utils/names";
 import { requireProjectRoot, writeFileSafe } from "../utils/project";
-import { generatedFiles, makeFactory, makeModel, makeResource, migrationTimestamp, type AccessOptions } from "./make";
+import { firstFreeTimestamp, generatedFiles, makeFactory, makeModel, makeResource, migrationTimestamp, type AccessOptions } from "./make";
 import { readMigrationSchema } from "./migration-schema";
+import { addRelations } from "./model-relations";
 import { pluralize } from "./orm-model";
 import { mergeFields, type FieldDef } from "../templates/fields";
 import {
@@ -121,22 +122,6 @@ function addDependencies(targets: Target[], domains: Domain[], existing: Set<str
     }
   }
   return [...unknown];
-}
-
-/**
- * `now`, or one second after the newest migration if that is later: an
- * earlier run may have numbered its migrations a few seconds ahead, and
- * migrations run in file-name order.
- */
-export function firstFreeTimestamp(folder: string, now: Date): Date {
-  const stamps = fs.existsSync(folder)
-    ? fs.readdirSync(folder).flatMap((f) => f.match(/^(\d{14})_/)?.[1] ?? [])
-    : [];
-  const latest = stamps.sort().pop();
-  if (!latest) return now;
-  const [y, mo, d, h, mi, s] = [0, 4, 6, 8, 10, 12].map((i, k) => Number(latest.slice(i, k === 0 ? 4 : i + 2)));
-  const next = new Date(y, mo - 1, d, h, mi, s + 1);
-  return next > now ? next : now;
 }
 
 /** Scaffold these tables (and their dependencies) in a project. */
@@ -254,6 +239,7 @@ export async function scaffold(projectRoot: string, requested: Target[], opts: S
       makeFactory(t.model, { cwd, force: opts.force && t.requested });
     }
   }
+  addRelations(projectRoot, result.models);
   if (result.migrations.length) log.info("  Create the tables with: megh migrate");
   return result;
 }

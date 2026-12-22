@@ -41,6 +41,18 @@ function statusOf(error: any): number | undefined {
     : undefined;
 }
 
+/** Whether the payload says more than `message` already does. */
+function hasDetails(error: BaseHttpException): boolean {
+  const { payload } = error;
+  if (payload === undefined) return false;
+  return !(
+    payload !== null &&
+    typeof payload === "object" &&
+    Object.keys(payload).length === 1 &&
+    payload.message === error.message
+  );
+}
+
 /**
  * The response Megh sends for `error` when no filter handles it.
  *
@@ -65,7 +77,7 @@ export function defaultErrorResponse(
     };
     if (error instanceof ValidationErrorException && error.errors) {
       body.errors = error.errors;
-    } else if (expose && error.payload !== undefined) {
+    } else if (expose && hasDetails(error)) {
       body.data = error.payload;
     }
     return { statusCode, headers: error.headers, body };

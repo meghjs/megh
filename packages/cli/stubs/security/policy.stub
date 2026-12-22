@@ -1,0 +1,27 @@
+import type { MeghApplication } from '@meghjs/core';
+
+/** The fields the checks read. Pass your models: they only need to have these. */
+type Actor = { id: number };
+type {Base}Record = { user_id: number };
+
+/** Who may do what with a {Title}. Guests are refused before a check runs. */
+export const {varName}Policy = {
+  view: (_user: Actor, _{varName}: {Base}Record): boolean => true,
+  create: (_user: Actor): boolean => true,
+  update: (user: Actor, {varName}: {Base}Record): boolean => user.id === {varName}.user_id,
+  delete: (user: Actor, {varName}: {Base}Record): boolean => user.id === {varName}.user_id,
+};
+
+/**
+ * Define the checks as gates. Call it in src/app.ts: `register{Base}Policy(app)`.
+ * Then, in a controller:
+ *
+ * @example
+ * gate.authorize('update-{name}', {varName}); // 401 or 403 when denied
+ */
+export function register{Base}Policy(app: MeghApplication): void {
+  app.defineGate('view-{name}', {varName}Policy.view);
+  app.defineGate('create-{name}', {varName}Policy.create);
+  app.defineGate('update-{name}', {varName}Policy.update);
+  app.defineGate('delete-{name}', {varName}Policy.delete);
+}

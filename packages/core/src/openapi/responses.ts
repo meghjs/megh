@@ -152,7 +152,7 @@ const ERROR_SCHEMA = {
 
 const VALIDATION_ERROR_SCHEMA = {
   type: "object",
-  description: "A request that failed DTO validation.",
+  description: "A request that failed validation.",
   properties: {
     code: { type: "integer", example: 400 },
     status: { type: "string", example: "Error" },
@@ -163,6 +163,11 @@ const VALIDATION_ERROR_SCHEMA = {
         type: "object",
         properties: {
           path: { type: "string", example: "email" },
+          location: {
+            type: "string",
+            description: "Set for path and query parameters.",
+            example: "param",
+          },
           constraints: {
             type: "object",
             additionalProperties: { type: "string" },

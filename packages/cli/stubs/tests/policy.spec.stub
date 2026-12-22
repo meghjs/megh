@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { Megh } from '@meghjs/core';
+import { register{Base}Policy } from '{import}';
+
+describe('{name} policy', () => {
+  const app = Megh.createApplication();
+  register{Base}Policy(app);
+  const owner = app.gate.forUser({ id: 1 });
+  const other = app.gate.forUser({ id: 2 });
+  const record = { user_id: 1 };
+
+  it('lets any signed-in user view and create', () => {
+    expect(other.allows('view-{name}', record)).toBe(true);
+    expect(other.allows('create-{name}')).toBe(true);
+    expect(app.gate.forUser(null).allows('view-{name}', record)).toBe(false);
+  });
+
+  it.each(['update-{name}', 'delete-{name}'])('lets only the owner %s', (name) => {
+    expect(owner.allows(name, record)).toBe(true);
+    expect(other.allows(name, record)).toBe(false);
+  });
+});
