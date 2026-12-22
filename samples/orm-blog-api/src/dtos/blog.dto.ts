@@ -105,6 +105,7 @@ export class ListPostsQuery extends PageQuery {
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   search?: string;
 }
 

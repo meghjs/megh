@@ -18,7 +18,7 @@ export class PostService {
     if (status === 'draft') posts.scope(drafts);
     if (query.tag) posts.scope(tagged, query.tag);
     if (query.author) posts.scope(byAuthor, query.author);
-    if (query.search) posts.where('title', 'like', `%${query.search}%`);
+    if (query.search) posts.whereContains('title', query.search);
     return posts.paginate(query);
   }
 

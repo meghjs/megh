@@ -215,3 +215,16 @@ describe("portable SQL", () => {
     );
   });
 });
+
+describe("whereContains", () => {
+  it.each(["postgres", "mysql", "mssql"] as const)(
+    "names its escape character on %s",
+    async (dialect) => {
+      const sql = fake(dialect);
+      await Book.query().whereContains("title", "50%").get();
+      await DB.table("books").whereStartsWith("title", "[x").get();
+      expect(sql[0]).toMatch(/where title like (\$1|\?|@1) escape '!'$/);
+      expect(sql[1]).toMatch(/where title like (\$1|\?|@1) escape '!'$/);
+    },
+  );
+});

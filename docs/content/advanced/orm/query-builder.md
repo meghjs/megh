@@ -36,6 +36,7 @@ Values are always sent as parameters, never written into the SQL.
 | `whereIn`, `whereNotIn`, `orWhereIn` | A list, or a subquery: `whereIn('id', DB.table('bans').select('user_id'))`. An empty list matches nothing (`whereIn`) or everything (`whereNotIn`) |
 | `whereExists(query)`, `whereNotExists(query)` | `whereExists(DB.table('bans').whereColumn('bans.user_id', '=', 'users.id'))` |
 | `whereNull`, `whereNotNull`, `orWhereNull`, `orWhereNotNull` | |
+| `whereContains(column, term)`, `whereStartsWith`, `orWhereContains`, `orWhereStartsWith` | Search text, with `%` and `_` taken literally |
 | `whereBetween`, `whereNotBetween` | `whereBetween('age', [18, 65])` |
 | `whereColumn('updated_at', '>', 'created_at')` | Compare two columns |
 | `whereRaw('lower(email) = ?', [email])`, `orWhereRaw` | SQL with `?` placeholders |
@@ -50,6 +51,7 @@ Values are always sent as parameters, never written into the SQL.
 |---|---|
 | `select('id', 'users.email as contact', 'orders.*')`, `selectRaw(sql, bindings?)`, `distinct()`, `distinctOn(...columns)` | Columns. All columns by default. `distinctOn` is PostgreSQL only |
 | `join(table, left, right)`, `join(table, left, op, right)`, `leftJoin`, `rightJoin` | `join('users', 'users.id', 'orders.user_id')` |
+| `sortBy(sort, allowed, fallback?)` | Order by a request's `sort`, limited to `allowed`. See [Queries](/advanced/orm/queries#search-and-sort-from-a-request) |
 | `orderBy(column, 'asc' \| 'desc', nulls?)`, `orderByDesc`, `orderByRaw`, `latest(column = 'created_at')`, `oldest` | `nulls`: `'first'` or `'last'`, on every database |
 | `union(query)`, `unionAll(query)` | Add another query's rows |
 | `withExpression(name, query)`, `withRecursiveExpression(name, anchor, recursive)` | Common table expressions, see **Trees and CTEs** below |

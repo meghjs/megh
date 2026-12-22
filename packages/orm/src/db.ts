@@ -26,6 +26,7 @@ import { bindable, isSqlite, usesAdapter } from "./casts";
 import { getConnection, runInTransaction } from "./connection";
 import { kysely } from "./engine";
 import { applyPaging } from "./paging";
+import { likeTerm, parseSort } from "./user-input";
 
 export type Operator =
   | "="
@@ -216,6 +217,28 @@ export class WhereClauses<Self> {
         ),
       ),
     );
+  }
+
+  /**
+   * Rows whose `column` contains `term`. Unlike `where(column, "like", …)`,
+   * `%` and `_` in the term match themselves, so use this for a search box.
+   * Upper and lower case count as `LIKE` counts them on your database.
+   */
+  whereContains(column: string, term: string): Self {
+    return this.push(false, () => likeTerm(column, term, "contains"));
+  }
+
+  orWhereContains(column: string, term: string): Self {
+    return this.push(true, () => likeTerm(column, term, "contains"));
+  }
+
+  /** Rows whose `column` starts with `term`, taken literally. See {@link whereContains}. */
+  whereStartsWith(column: string, term: string): Self {
+    return this.push(false, () => likeTerm(column, term, "startsWith"));
+  }
+
+  orWhereStartsWith(column: string, term: string): Self {
+    return this.push(true, () => likeTerm(column, term, "startsWith"));
   }
 
   /** Compare two columns: `whereColumn("updated_at", ">", "created_at")`. */
@@ -499,6 +522,22 @@ export class TableQuery<T extends Row = Row> extends WhereClauses<
 
   orderByDesc(column: string): this {
     return this.orderBy(column, "desc");
+  }
+
+  /**
+   * Order by what the client asked for: `sortBy(query.sort, ["price", "name"], "-id")`.
+   * `sort` is a column, `-column` for descending, or several with commas.
+   * Without it, `fallback` applies. A column not in `allowed` is a 400.
+   */
+  sortBy(
+    sort: string | null | undefined,
+    allowed: readonly string[],
+    fallback?: string,
+  ): this {
+    for (const { column, direction } of parseSort(sort, allowed, fallback)) {
+      this.orderBy(column, direction);
+    }
+    return this;
   }
 
   /** Order in SQL: `orderByRaw("random()")`. */
