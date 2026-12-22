@@ -15,8 +15,8 @@ Use matching versions:
 
 ```json [package.json]
 {
-  "dependencies": { "@meghjs/core": "0.10.1" },
-  "devDependencies": { "@meghjs/cli": "0.10.1" }
+  "dependencies": { "@meghjs/core": "0.10.2" },
+  "devDependencies": { "@meghjs/cli": "0.10.2" }
 }
 ```
 
