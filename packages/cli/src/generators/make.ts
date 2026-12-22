@@ -14,7 +14,7 @@ import { pluralRoute, pluralize, renderBlankOrmModel, renderOrmModel } from "./o
 import { ownerField, readModelSchema, renderResourceDto, type ResourceField, type ResourceSchema } from "./resource";
 import { syncModelSource, type ModelChanges } from "./sync-model";
 import { renderFactory, type ForeignKey } from "./factory";
-import { inFeature, registerInFeature, requireFeature } from "./feature";
+import { inFeature, registerControllerInApp, registerInFeature, requireFeature } from "./feature";
 import {
   renderBlankSpec,
   renderGenericSpec,
@@ -713,7 +713,7 @@ export type MakeResourceOptions = Pick<MakeBaseOptions, "cwd" | "force" | "notes
  * `make:resource user`: a REST resource for a model. The model is reused when
  * it exists, otherwise generated from the migration that creates its table;
  * then its DTOs, a service with the CRUD operations, and a controller exposing
- * them are written. Nothing is written if any of those files already exists
+ * them are written, and the controller is added to src/app.ts. Nothing is written if any of those files already exists
  * (unless `force`), or if the model's columns cannot be found.
  */
 export function makeResource(name: string, opts: MakeResourceOptions = {}): string[] {
@@ -770,7 +770,7 @@ export function makeResource(name: string, opts: MakeResourceOptions = {}): stri
   warnMissing(projectRoot, model);
   reportAccess(projectRoot, files.controller, access, opts.public === true);
   log.info(`  Routes: GET|POST /${route}, GET|PUT|DELETE /${route}/:id`);
-  log.info(`  Register it in your app: app.useControllers([..., ${controllerClass}])`);
+  registerControllerInApp(projectRoot, controllerClass, files.controller);
   return written;
 }
 

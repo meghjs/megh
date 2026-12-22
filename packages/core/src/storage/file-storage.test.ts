@@ -13,6 +13,9 @@ import path from "path";
 import { Readable } from "stream";
 import { FileStorage } from "./file-storage";
 import { SystemUseError } from "../common/exceptions/system-exception";
+import { defaultErrorResponse } from "../errors/error-handler";
+import { UploadRejectedError } from "./errors";
+import { Storage } from "./storage";
 import { NotFoundException } from "../common/exceptions/http-exceptions";
 import { MultipartFile } from "../http/multipart";
 
@@ -186,6 +189,61 @@ describe("FileStorage", () => {
         "from-disk",
       );
       expect(fs.existsSync(tmp)).toBe(false);
+    });
+
+    describe.each(["baseDir", "another disk"])("rejections, on %s", (where) => {
+      const png = { mimetype: "image/png" };
+      const options = () => {
+        if (where === "baseDir") return {};
+        Storage.fake("uploads");
+        return { disk: "uploads" };
+      };
+      const failure = async (file: any, extra = {}) =>
+        storage.save(file, { ...options(), ...extra }).then(
+          () => undefined,
+          (error: unknown) => error,
+        );
+
+      it.each<[string, number, () => any, object]>([
+        ["a disallowed extension", 415, () => makeFile("x.svg"), {}],
+        [
+          "a disallowed MIME type",
+          415,
+          () => makeFile("a.png"),
+          { allowedMimeTypes: ["image/*"] },
+        ],
+        [
+          "a file that is too large",
+          413,
+          () => makeFile("a.txt", Buffer.alloc(99)),
+          { maxFileSize: 10 },
+        ],
+        ["an unsafe filename", 400, () => makeFile("../a.txt"), {}],
+        ["a missing file", 400, () => undefined, {}],
+      ])("answers %s with %i", async (_name, status, file, extra) => {
+        const error = await failure(file(), extra);
+        expect(error).toBeInstanceOf(UploadRejectedError);
+        expect(error).toBeInstanceOf(SystemUseError);
+        const response = defaultErrorResponse(error, false);
+        expect(response.statusCode).toBe(status);
+        expect(response.body.message).toBe((error as Error).message);
+      });
+
+      it("keeps a bad saveAs a server error: it's the app's own", async () => {
+        for (const saveAs of ["index.html", "../a.txt"]) {
+          const error = await failure(makeFile("a.txt"), { saveAs });
+          expect(defaultErrorResponse(error, false).statusCode).toBe(500);
+        }
+      });
+
+      it("allows saveAs together with a MIME allowlist", async () => {
+        const saved = await storage.save(makeFile("a.png", "x", png), {
+          ...options(),
+          saveAs: "b.png",
+          allowedMimeTypes: ["image/*"],
+        });
+        expect(saved.filename).toBe("b.png");
+      });
     });
 
     it("throws when file type is not 'file'", async () => {

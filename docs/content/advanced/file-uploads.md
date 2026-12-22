@@ -74,10 +74,16 @@ Both paths are relative to `baseDir`, with the prefixes `/uploads/` and
 Every path, including `to`, is confined to `baseDir`. Paths that try to escape
 it, through `..` or a symlink, are rejected, both when saving and when reading.
 
-::: info
-In 0.3.0, a file that breaks these rules gives a 500 response, not 400
-or 413.
-:::
+A file that breaks these rules throws an `UploadRejectedError`. Let it through
+and the client gets:
+
+| Status | When |
+|--------|------|
+| 415 | The extension or MIME type isn't allowed |
+| 413 | The file is larger than `maxFileSize` |
+| 400 | No file was sent, or its filename is unsafe |
+
+A `saveAs` or `to` that breaks them is the app's own mistake, so it stays a 500.
 
 ## Configuring
 

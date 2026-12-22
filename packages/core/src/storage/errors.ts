@@ -10,6 +10,21 @@ export class StorageError extends SystemUseError {
 }
 
 /**
+ * An upload the client has to change: its type isn't allowed (415), it's too
+ * large (413), or it isn't a usable file (400). Answers with `statusCode`
+ * when a controller lets it through.
+ */
+export class UploadRejectedError extends SystemUseError {
+  constructor(
+    readonly statusCode: 400 | 413 | 415,
+    message: string,
+  ) {
+    super(message);
+    this.name = "UploadRejectedError";
+  }
+}
+
+/**
  * The file isn't on the disk. Extends `NotFoundException`, so a controller
  * that lets it through answers 404.
  */

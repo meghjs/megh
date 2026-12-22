@@ -4,7 +4,7 @@ import path from "path";
 import { CliError } from "../errors";
 import { databasePaths } from "../commands/migrate";
 import { log } from "../utils/log";
-import { installedVersion, requireProjectRoot, writeFileSafe } from "../utils/project";
+import { requireProjectRoot, writeFileSafe } from "../utils/project";
 import { coreRange } from "../utils/stubs";
 import { adaptOrmImports } from "../utils/orm-imports";
 import { formatGeneratedTs, isEsmProject, withJsExtensions } from "../utils/module-format";
@@ -16,6 +16,7 @@ import { parseFieldSpec, type FieldDef } from "../templates/fields";
 import { renderColumn } from "../templates/migration";
 import { cascadeEdges, limitCascadePaths } from "../templates/cascade";
 import { projectDialect, type Dialect } from "../utils/dialect";
+import { detectPackageManager, formatCommand, runCommand, type CommandLine, type Runner } from "../utils/package-manager";
 import {
   renderApiKeys,
   renderAuthController,
@@ -61,6 +62,13 @@ export type AuthOptions = {
   force?: boolean;
   /** Prompt when run in a terminal. */
   interactive?: boolean;
+  /**
+   * scaffold:auth only. Add the packages to package.json without installing
+   * them. Also enabled by the `MEGH_SKIP_INSTALL=1` environment variable.
+   */
+  skipInstall?: boolean;
+  /** Runs the install command (tests). */
+  run?: Runner;
   /** Clock for migration timestamps (tests). */
   now?: Date;
 };
@@ -430,18 +438,32 @@ function patchSocialEnv(projectRoot: string, plan: AuthPlan) {
   );
 }
 
-/** `@meghjs/oauth` in package.json, released with core. */
-function patchPackageJson(projectRoot: string) {
+/**
+ * Add the packages the generated code imports to package.json. Returns the
+ * names that were missing from it.
+ */
+function patchPackageJson(projectRoot: string, plan: AuthPlan): string[] {
   const file = path.join(projectRoot, "package.json");
-  if (!fs.existsSync(file)) return;
   const source = fs.readFileSync(file, "utf8");
   const pkg = JSON.parse(source) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
-  if (pkg.dependencies?.["@meghjs/oauth"] || pkg.devDependencies?.["@meghjs/oauth"]) return;
-  pkg.dependencies = { ...pkg.dependencies, "@meghjs/oauth": coreRange() };
-  pkg.dependencies = Object.fromEntries(Object.entries(pkg.dependencies).sort(([a], [b]) => a.localeCompare(b)));
+  const added: string[] = [];
+  const add = (key: "dependencies" | "devDependencies", name: string, range: string) => {
+    if (pkg.dependencies?.[name] || pkg.devDependencies?.[name]) return;
+    const next = { ...pkg[key], [name]: range };
+    pkg[key] = Object.fromEntries(Object.entries(next).sort(([a], [b]) => a.localeCompare(b)));
+    added.push(name);
+  };
+  if (usesJwt(plan)) {
+    add("dependencies", "jsonwebtoken", "^9.0.3");
+    add("devDependencies", "@types/jsonwebtoken", "^9.0.10");
+  }
+  // Released with core.
+  if (usesSocial(plan)) add("dependencies", "@meghjs/oauth", coreRange());
+  if (!added.length) return added;
   const indent = source.match(/^[ \t]+(?=")/m)?.[0] ?? "  ";
   fs.writeFileSync(file, `${JSON.stringify(pkg, null, indent)}\n`, "utf8");
-  log.success("Updated: package.json (@meghjs/oauth)");
+  log.success(`Updated: package.json (${added.join(", ")})`);
+  return added;
 }
 
 /**
@@ -608,7 +630,6 @@ async function generate(projectRoot: string, picked: AuthChoice, opts: AuthOptio
   if (plan.strategy) patchOpenApi(projectRoot, plan);
   if (usesSocial(plan)) {
     patchSocialEnv(projectRoot, plan);
-    patchPackageJson(projectRoot);
     warnSocialColumns(projectRoot, plan);
   }
   return plan;
@@ -631,13 +652,25 @@ function warnSocialColumns(projectRoot: string, plan: AuthPlan) {
 
 const modelName = (snake: string) => snake.replace(/(^|_)(\w)/g, (_, __, c: string) => c.toUpperCase());
 
-function warnPackages(projectRoot: string, plan: AuthPlan) {
-  const missing: string[] = [];
-  const missingDev: string[] = [];
-  if (usesJwt(plan) && !installedVersion("jsonwebtoken", projectRoot)) missing.push("jsonwebtoken");
-  if (usesJwt(plan) && !installedVersion("@types/jsonwebtoken", projectRoot)) missingDev.push("@types/jsonwebtoken");
-  if (missing.length) log.warn(`Install: npm install ${missing.join(" ")}`);
-  if (missingDev.length) log.warn(`Install: npm install -D ${missingDev.join(" ")}`);
+/** Install what was added to package.json. A failure is reported, not thrown: the files are written. */
+async function installPackages(projectRoot: string, added: string[], opts: AuthOptions) {
+  if (!added.length) return;
+  const cmd: CommandLine = { command: detectPackageManager(projectRoot), args: ["install"] };
+  const line = formatCommand(cmd);
+  if (opts.skipInstall || process.env.MEGH_SKIP_INSTALL === "1") {
+    log.warn(`Run ${line} before starting the app: it needs ${added.join(", ")}.`);
+    return;
+  }
+  log.section(`Installing ${added.join(", ")} (${cmd.command})`);
+  let problem: string | undefined;
+  try {
+    const code = await (opts.run ?? runCommand)(cmd, projectRoot);
+    if (code !== 0) problem = `exited with code ${code}`;
+  } catch (err) {
+    problem = err instanceof Error ? err.message : String(err);
+  }
+  if (problem) log.error(`Install failed: ${problem}. Run it yourself before starting the app: ${line}`);
+  else log.success("Dependencies installed");
 }
 
 /**
@@ -648,7 +681,7 @@ export async function scaffoldAuth(opts: AuthOptions = {}): Promise<AuthPlan> {
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const choice = await ask(opts, true, "none");
   const plan = await generate(projectRoot, choice, opts);
-  warnPackages(projectRoot, plan);
+  await installPackages(projectRoot, patchPackageJson(projectRoot, plan), opts);
   const signedIn = usesJwt(plan) ? "{ access_token, ... }" : "{ api_key, ... }";
 
   log.info(
@@ -665,8 +698,8 @@ export async function scaffoldAuth(opts: AuthOptions = {}): Promise<AuthPlan> {
             "    GET  /auth/:provider/callback → returnTo?code=<one-time code>",
             `    POST /auth/social/exchange { code, codeVerifier? } → ${signedIn}`,
             `    POST /auth/:provider/token { idToken | accessToken } → ${signedIn} (mobile apps)`,
-            `  Fill in the provider keys in .env (${plan.social.flatMap((n) => SOCIAL_PROVIDERS[n].env).join(", ")}),`,
-            "  then npm install.",
+            `  Fill in the provider keys in .env: ${plan.social.flatMap((n) => SOCIAL_PROVIDERS[n].env).join(", ")}.`,
+            "  Until then that provider is off in development and tests; in production the app won't start.",
           ]
         : []),
       `  Protect a route with @Authorized()${usesRoles(plan) ? ', or @Authorized({ roles: ["admin"] })' : ""}${plan.permissions ? ' / { permissions: ["users.manage"] }' : ""}.`,

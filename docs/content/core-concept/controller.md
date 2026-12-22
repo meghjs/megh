@@ -117,7 +117,7 @@ export class UsersController {
 
   @Post()
   create(@Body() createBody: Partial<User>) {
-    const lastId = this.users.max('id');
+    const lastId = this.users.max('id', 0); // 0 when there are no users
     return this.users.add({ ...createBody, id: lastId + 1 });
   }
 

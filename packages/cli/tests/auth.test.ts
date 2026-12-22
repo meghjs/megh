@@ -3,6 +3,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { runCli } from "../src/program";
+import { scaffoldAuth } from "../src/generators/auth";
 
 let tmp: string;
 const read = (...p: string[]) => fs.readFileSync(path.join(tmp, ...p), "utf8");
@@ -191,6 +192,50 @@ describe("scaffold:auth", () => {
   });
 });
 
+describe("scaffold:auth packages", () => {
+  const scaffoldWith = (run: (cmd: { command: string; args: string[] }, cwd: string) => Promise<number>, strategy = "jwt") =>
+    scaffoldAuth({ cwd: tmp, strategy, run });
+
+  beforeEach(() => {
+    vi.stubEnv("MEGH_SKIP_INSTALL", "");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("adds jsonwebtoken and its types to package.json, then installs with the project's package manager", async () => {
+    write("pnpm-lock.yaml", "");
+    const install = vi.fn(async () => {
+      // Already in package.json when the install starts.
+      const pkg = JSON.parse(read("package.json"));
+      expect(pkg.dependencies.jsonwebtoken).toMatch(/^\^9/);
+      expect(pkg.devDependencies["@types/jsonwebtoken"]).toMatch(/^\^9/);
+      return 0;
+    });
+    await scaffoldWith(install);
+    expect(install).toHaveBeenCalledExactlyOnceWith({ command: "pnpm", args: ["install"] }, tmp);
+  });
+
+  it("installs nothing when nothing is missing", async () => {
+    const install = vi.fn(async () => 0);
+    await scaffoldWith(install, "api-key");
+    expect(install).not.toHaveBeenCalled();
+    expect(JSON.parse(read("package.json"))).toEqual({ name: "x" });
+  });
+
+  it("keeps the files and says what to run when the install fails", async () => {
+    await scaffoldWith(async () => 1);
+    expect(exists("src/auth/jwt.ts")).toBe(true);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("npm install"));
+  });
+
+  it("--skip-install only edits package.json", async () => {
+    expect(await run("scaffold:auth", "--strategy", "jwt", "--skip-install", "-y")).toBe(0);
+    expect(JSON.parse(read("package.json")).dependencies.jsonwebtoken).toBeDefined();
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("Run npm install"));
+  });
+});
+
 describe("scaffold:auth --social", () => {
   const migration = (name: string) =>
     read("src/database/migrations", fs.readdirSync(path.join(tmp, "src/database/migrations")).find((f) => f.includes(name))!);
@@ -304,7 +349,7 @@ export default defineMigration({
     expect(exists("src/services/social-auth.service.ts")).toBe(false);
     expect(read("src/services/auth.service.ts")).toContain("  private async issue(user: Row<User>) {");
     expect(read("src/app.ts")).not.toContain("useOAuth");
-    expect(JSON.parse(read("package.json")).dependencies).toBeUndefined();
+    expect(JSON.parse(read("package.json")).dependencies).toEqual({ jsonwebtoken: expect.any(String) });
   });
 
   it("rejects unknown providers", async () => {

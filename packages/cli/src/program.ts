@@ -786,6 +786,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
     .option("--no-permissions", "Roles without permissions")
     .option("--social <providers>", `Social sign-in, comma-separated: ${SOCIAL_PROVIDER_NAMES.join(", ")} (needs @meghjs/oauth)`)
     .option("-f, --force", "Overwrite the generated auth files")
+    .option("--skip-install", "Add the packages to package.json without installing them (or set MEGH_SKIP_INSTALL=1)")
     .option("-y, --yes", "Don't prompt: use the options given and the defaults")
     .addHelpText(
       "after",
@@ -811,6 +812,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
         permissions: o.permissions,
         social: o.social,
         force: o.force,
+        skipInstall: o.skipInstall,
         interactive: !o.yes,
       });
     });

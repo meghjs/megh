@@ -1,6 +1,10 @@
 export * from "./file-storage";
 export * from "./types";
-export { StorageError, FileNotFoundException } from "./errors";
+export {
+  StorageError,
+  FileNotFoundException,
+  UploadRejectedError,
+} from "./errors";
 export { normalizeKey } from "./keys";
 export { Storage, DiskRef, InjectDisk, createDisk } from "./storage";
 export { LocalDisk } from "./disks/local-disk";

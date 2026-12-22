@@ -128,6 +128,12 @@ export interface OAuthProvider {
   readonly clientId: string | undefined;
   /** A string, or a function for secrets made per use (Apple's signed JWT). */
   readonly clientSecret: string | ((clientId: string) => string) | undefined;
+  /**
+   * Why the provider can't be used yet, such as keys missing from `.env`.
+   * `useOAuth()` then leaves it off in development and tests, and fails to
+   * start anywhere else.
+   */
+  readonly unconfigured?: string;
   /** Environment variables read when `clientId`/`clientSecret` aren't given. */
   readonly env?: { clientId?: string; clientSecret?: string };
   /** Required unless `oidc` is set (then discovery finds it). */

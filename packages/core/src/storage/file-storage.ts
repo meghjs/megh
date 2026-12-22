@@ -19,6 +19,7 @@ import {
   resolveWithin,
 } from "../common/utils/path-utils";
 import { LocalDisk } from "./disks/local-disk";
+import { UploadRejectedError } from "./errors";
 import { guessContentType, joinKey, normalizePrefix } from "./keys";
 import { Storage } from "./storage";
 import type { Disk } from "./types";
@@ -192,7 +193,7 @@ export class FileStorage implements FileStorageInterface {
     options?: SaveOptionsSingle,
   ): Promise<SavedFileInfo> {
     if (!f || f.type !== "file") {
-      throw new SystemUseError("Invalid file type");
+      throw new UploadRejectedError(400, "Invalid file type");
     }
     const target = this.onDisk(options?.disk);
     if (target instanceof FileStorage) {
@@ -259,10 +260,8 @@ export class FileStorage implements FileStorageInterface {
     const transform = options.transform ?? this.transformOptions;
     const originalFilename = f.filename;
 
-    this.validateFilename(originalFilename);
-    if (saveAs !== undefined) this.validateFilename(saveAs);
-    this.checkPolicy(originalFilename, f.mimetype, policy);
-    if (saveAs !== undefined) this.checkPolicy(saveAs, undefined, policy);
+    this.checkUpload(f, policy);
+    if (saveAs !== undefined) this.checkSaveAs(saveAs, policy);
 
     const isImage = !!transform && this.isImageFile(originalFilename);
     let filename: string;
@@ -298,7 +297,8 @@ export class FileStorage implements FileStorageInterface {
       const { size } = await fs.promises.stat(savedFile.filepath);
       if (size > policy.maxFileSize) {
         this.removeFileSync(savedFile.filepath);
-        throw new SystemUseError(
+        throw new UploadRejectedError(
+          413,
           `File ${originalFilename} exceeds the maximum size`,
         );
       }
@@ -316,7 +316,8 @@ export class FileStorage implements FileStorageInterface {
         size += chunk.length;
         if (size > policy.maxFileSize) {
           cb(
-            new SystemUseError(
+            new UploadRejectedError(
+              413,
               `File ${originalFilename} exceeds the maximum size`,
             ),
           );
@@ -337,7 +338,8 @@ export class FileStorage implements FileStorageInterface {
         await pipeline(source, limiter, out);
       }
       if ((f.file as any)?.truncated) {
-        throw new SystemUseError(
+        throw new UploadRejectedError(
+          413,
           `File ${originalFilename} exceeds the maximum size`,
         );
       }
@@ -405,16 +407,14 @@ export class FileStorage implements FileStorageInterface {
     saveAs?: string,
   ): Promise<SavedFileInfo> {
     if (!f || f.type !== "file") {
-      throw new SystemUseError("Invalid file type");
+      throw new UploadRejectedError(400, "Invalid file type");
     }
     const policy = this.effectivePolicy(options);
     const transform = options.transform ?? this.transformOptions;
     const originalFilename = f.filename;
 
-    this.validateFilename(originalFilename);
-    if (saveAs !== undefined) this.validateFilename(saveAs);
-    this.checkPolicy(originalFilename, f.mimetype, policy);
-    if (saveAs !== undefined) this.checkPolicy(saveAs, undefined, policy);
+    this.checkUpload(f, policy);
+    if (saveAs !== undefined) this.checkSaveAs(saveAs, policy);
 
     let dir: string;
     try {
@@ -444,7 +444,8 @@ export class FileStorage implements FileStorageInterface {
       const { size } = await fs.promises.stat(savedFile.filepath);
       if (size > policy.maxFileSize) {
         this.removeFileSync(savedFile.filepath);
-        throw new SystemUseError(
+        throw new UploadRejectedError(
+          413,
           `File ${originalFilename} exceeds the maximum size`,
         );
       }
@@ -482,7 +483,8 @@ export class FileStorage implements FileStorageInterface {
       if (written.status === "rejected") throw written.reason;
       if ((f.file as { truncated?: boolean } | undefined)?.truncated) {
         await disk.delete(key).catch(() => {});
-        throw new SystemUseError(
+        throw new UploadRejectedError(
+          413,
           `File ${originalFilename} exceeds the maximum size`,
         );
       }
@@ -541,7 +543,8 @@ export class FileStorage implements FileStorageInterface {
         onSize(size);
         if (size > max) {
           cb(
-            new SystemUseError(
+            new UploadRejectedError(
+              413,
               `File ${originalFilename} exceeds the maximum size`,
             ),
           );
@@ -624,22 +627,16 @@ export class FileStorage implements FileStorageInterface {
     };
   }
 
-  private checkPolicy(
-    filename: string,
-    mimetype: string | undefined,
-    policy: Required<UploadPolicy>,
-  ): void {
-    if (policy.allowedExtensions) {
-      const ext = fileExtension(filename);
-      const allowed = policy.allowedExtensions.map((e) => e.toLowerCase());
-      if (!ext || !allowed.includes(ext)) {
-        throw new SystemUseError(
-          `File type "${ext || filename}" is not allowed`,
-        );
-      }
+  /** Check what the client sent: its filename, extension and MIME type. */
+  private checkUpload(f: MultipartFile, policy: Required<UploadPolicy>): void {
+    if (!isSafeFilename(f.filename)) {
+      throw new UploadRejectedError(400, "Invalid filename");
+    }
+    if (!isAllowedExtension(f.filename, policy)) {
+      throw new UploadRejectedError(415, notAllowed(f.filename));
     }
     if (policy.allowedMimeTypes) {
-      const type = (mimetype || "").toLowerCase();
+      const type = (f.mimetype || "").toLowerCase();
       const ok = policy.allowedMimeTypes.some((m) => {
         const want = m.toLowerCase();
         return want.endsWith("/*")
@@ -647,8 +644,19 @@ export class FileStorage implements FileStorageInterface {
           : type === want;
       });
       if (!ok) {
-        throw new SystemUseError(`MIME type "${mimetype}" is not allowed`);
+        throw new UploadRejectedError(
+          415,
+          `MIME type "${f.mimetype}" is not allowed`,
+        );
       }
+    }
+  }
+
+  /** Check the app's own `saveAs`: a bad one is the app's error, not the client's. */
+  private checkSaveAs(saveAs: string, policy: Required<UploadPolicy>): void {
+    if (!isSafeFilename(saveAs)) throw new SystemUseError("Invalid filename");
+    if (!isAllowedExtension(saveAs, policy)) {
+      throw new SystemUseError(notAllowed(saveAs));
     }
   }
 
@@ -760,12 +768,16 @@ export class FileStorage implements FileStorageInterface {
       ext,
     );
   }
+}
 
-  private validateFilename(filename: string): void {
-    if (!isSafeFilename(filename)) {
-      throw new SystemUseError("Invalid filename");
-    }
-  }
+function isAllowedExtension(filename: string, policy: UploadPolicy): boolean {
+  if (!policy.allowedExtensions) return true;
+  const ext = fileExtension(filename);
+  return !!ext && policy.allowedExtensions.some((e) => e.toLowerCase() === ext);
+}
+
+function notAllowed(filename: string): string {
+  return `File type "${fileExtension(filename) || filename}" is not allowed`;
 }
 
 function isOwnError(err: unknown): boolean {

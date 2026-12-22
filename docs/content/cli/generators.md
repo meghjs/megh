@@ -208,11 +208,8 @@ uses its repository and no DTOs are generated. A model that is a plain class
 (`make:model` without `--orm`) has no table, so the command stops and says to
 regenerate it with `make:model user --orm --force`.
 
-Register the controller in your app:
-
-```ts
-app.useControllers([UserController]);
-```
+The controller is added to the `app.useControllers([...])` list in
+`src/app.ts`. If there is no such list, the command prints the line to add.
 
 ## Controller
 
