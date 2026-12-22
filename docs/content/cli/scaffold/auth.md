@@ -169,8 +169,9 @@ npx megh sc:auth --strategy jwt --social google,github -y
 
 Then fill in each provider's keys in `.env`, and register the callback URL
 `APP_URL + /auth/<provider>/callback` at the provider (see
-[Providers](/advanced/oauth#providers) for where). The app doesn't start
-until the keys are set.
+[Providers](/advanced/oauth#providers) for where). Until its keys are
+set, a provider is off in development and tests, with a warning at startup. In
+production the app doesn't start without them.
 
 ### Routes
 

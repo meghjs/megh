@@ -698,8 +698,8 @@ export async function scaffoldAuth(opts: AuthOptions = {}): Promise<AuthPlan> {
             "    GET  /auth/:provider/callback → returnTo?code=<one-time code>",
             `    POST /auth/social/exchange { code, codeVerifier? } → ${signedIn}`,
             `    POST /auth/:provider/token { idToken | accessToken } → ${signedIn} (mobile apps)`,
-            `  Fill in the provider keys in .env (${plan.social.flatMap((n) => SOCIAL_PROVIDERS[n].env).join(", ")}),`,
-            "  then npm install.",
+            `  Fill in the provider keys in .env: ${plan.social.flatMap((n) => SOCIAL_PROVIDERS[n].env).join(", ")}.`,
+            "  Until then that provider is off in development and tests; in production the app won't start.",
           ]
         : []),
       `  Protect a route with @Authorized()${usesRoles(plan) ? ', or @Authorized({ roles: ["admin"] })' : ""}${plan.permissions ? ' / { permissions: ["users.manage"] }' : ""}.`,

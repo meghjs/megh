@@ -238,7 +238,10 @@ describe("apple()", () => {
   });
 
   it("needs the team, key ID and a P-256 key", () => {
-    expect(() => apple({ clientId: "c" })).toThrow(/teamId.*keyId.*privateKey/);
+    expect(apple({ clientId: "c" }).unconfigured).toMatch(
+      /teamId.*keyId.*privateKey/,
+    );
+    expect(apple(appleOptions).unconfigured).toBeUndefined();
     const rsa = generateKeyPairSync("rsa", { modulusLength: 2048 })
       .privateKey.export({ type: "pkcs8", format: "pem" })
       .toString();

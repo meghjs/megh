@@ -21,6 +21,7 @@ import {
 import {
   OAuthError,
   OAuthManager,
+  apple,
   github,
   oauthPlugin,
   type OAuthOptions,
@@ -102,6 +103,7 @@ afterEach(async () => {
   // with the next test's OAuthManager.
   MeghContainer.reset();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 beforeEach(() => {
   fake.tokenRequests = [];
@@ -488,11 +490,53 @@ describe("useOAuth", () => {
     expect(make({ baseUrl: "https://example.com" })).not.toThrow();
   });
 
+  it.each(["production", ""])(
+    "won't start without a client ID when NODE_ENV is %j",
+    (env) => {
+      vi.stubEnv("NODE_ENV", env);
+      vi.stubEnv("GITHUB_CLIENT_ID", "");
+      expect(make({ providers: { github: github() } })).toThrow(
+        /no client ID.*GITHUB_CLIENT_ID/,
+      );
+    },
+  );
+
+  it.each(["production", ""])(
+    "won't start without Apple's keys when NODE_ENV is %j",
+    (env) => {
+      vi.stubEnv("NODE_ENV", env);
+      expect(make({ providers: { apple: apple({ clientId: "c" }) } })).toThrow(
+        /teamId.*keyId.*privateKey/,
+      );
+    },
+  );
+
+  it.each(["development", "test"])(
+    "leaves providers without keys off when NODE_ENV is %j",
+    async (env) => {
+      vi.stubEnv("NODE_ENV", env);
+      vi.stubEnv("GITHUB_CLIENT_ID", "");
+      const app = await createApp({
+        providers: {
+          github: github(),
+          apple: apple(),
+          work: github({ clientId: "id", clientSecret: "s" }),
+        },
+      });
+      expect(MeghContainer.get(OAuthManager).providers()).toEqual(["work"]);
+      const off = await app.inject({ method: "GET", url: "/auth/github" });
+      expect(off.statusCode).toBe(404);
+      expect(off.json().message).toContain("GITHUB_CLIENT_ID");
+      const on = await app.inject({ method: "GET", url: "/auth/work" });
+      expect(on.statusCode).toBe(302);
+    },
+  );
+
+  it("still needs at least one provider", () => {
+    expect(make({ providers: {} })).toThrow(/no providers/);
+  });
+
   it("reads the client ID from the environment", () => {
-    delete process.env.GITHUB_CLIENT_ID;
-    expect(make({ providers: { github: github() } })).toThrow(
-      /GITHUB_CLIENT_ID/,
-    );
     process.env.GITHUB_CLIENT_ID = "from-env";
     try {
       expect(make({ providers: { github: github() } })).not.toThrow();

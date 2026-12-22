@@ -36,10 +36,23 @@ export const oauthPlugin = definePlugin({
         throw new SystemUseError("[Megh OAuth] useOAuth() is already on.");
       }
       const env = ctx.container.get(Environment);
-      const resolved = resolveOptions(options, (key) => {
-        const value = env.get<string | undefined>(key);
-        return typeof value === "string" && value !== "" ? value : undefined;
-      });
+      // An unset NODE_ENV counts as production, as in the rest of Megh.
+      const allowUnconfigured = ["development", "test"].includes(
+        process.env.NODE_ENV ?? "",
+      );
+      const resolved = resolveOptions(
+        options,
+        (key) => {
+          const value = env.get<string | undefined>(key);
+          return typeof value === "string" && value !== "" ? value : undefined;
+        },
+        allowUnconfigured,
+      );
+      for (const [name, reason] of resolved.disabled) {
+        ctx.logger.warn(
+          `${name} sign-in is off: ${reason}. In production the app won't start without it.`,
+        );
+      }
       ctx.container.set(OAuthManager, new OAuthManager(resolved));
       enabled = true;
 

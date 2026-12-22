@@ -49,12 +49,11 @@ export function apple(options: AppleOptions = {}): OAuthProvider {
     !keyId && "keyId (APPLE_KEY_ID)",
     !pem && "privateKey (APPLE_PRIVATE_KEY)",
   ].filter(Boolean);
-  if (missing.length) {
-    throw new SystemUseError(
-      `[Megh OAuth] apple() needs ${missing.join(", ")}.`,
-    );
-  }
-  const key = loadKey(pem!);
+  // Reported by useOAuth(), which knows whether the app may start without it.
+  const unconfigured = missing.length
+    ? `apple() needs ${missing.join(", ")}`
+    : undefined;
+  const key = unconfigured ? undefined : loadKey(pem!);
 
   const provider = oidc({
     displayName: "Apple",
@@ -81,6 +80,7 @@ export function apple(options: AppleOptions = {}): OAuthProvider {
   });
 
   let cached: { value: string; clientId: string; renewAt: number } | undefined;
+  if (!key) return { ...provider, unconfigured };
   return {
     ...provider,
     // Given the client ID useOAuth() resolved.

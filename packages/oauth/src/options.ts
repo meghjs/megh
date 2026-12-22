@@ -53,6 +53,8 @@ export interface ResolvedProvider extends OAuthProvider {
 
 export interface ResolvedOptions {
   providers: Map<string, ResolvedProvider>;
+  /** Providers left off for want of keys (development and tests only), with the reason. */
+  disabled: Map<string, string>;
   secrets: string[];
   stateMaxAge: number;
   timeoutMs: number;
@@ -63,10 +65,15 @@ export interface ResolvedOptions {
 
 const NAME = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
-/** Check the options once, at startup, so mistakes show before a visitor hits them. */
+/**
+ * Check the options once, at startup, so mistakes show before a visitor hits
+ * them. With `allowUnconfigured`, a provider without its keys is left off
+ * instead of stopping the app.
+ */
 export function resolveOptions(
   options: OAuthOptions,
   env: (key: string) => string | undefined,
+  allowUnconfigured = false,
 ): ResolvedOptions {
   if (!options || typeof options !== "object" || !options.providers) {
     throw new SystemUseError(
@@ -104,6 +111,7 @@ export function resolveOptions(
   }
 
   const providers = new Map<string, ResolvedProvider>();
+  const disabled = new Map<string, string>();
   for (const [name, provider] of Object.entries(options.providers)) {
     if (!NAME.test(name)) {
       throw new SystemUseError(
@@ -121,10 +129,15 @@ export function resolveOptions(
     const clientSecret =
       provider.clientSecret ??
       (provider.env?.clientSecret && env(provider.env.clientSecret));
-    if (!clientId) {
-      throw new SystemUseError(
-        `[Megh OAuth] providers.${name} has no client ID: pass { clientId }${provider.env?.clientId ? ` or set ${provider.env.clientId}` : ""}.`,
-      );
+    if (provider.unconfigured || !clientId) {
+      const reason =
+        provider.unconfigured ??
+        `providers.${name} has no client ID: pass { clientId }${provider.env?.clientId ? ` or set ${provider.env.clientId}` : ""}`;
+      if (!allowUnconfigured) {
+        throw new SystemUseError(`[Megh OAuth] ${reason}.`);
+      }
+      disabled.set(name, reason);
+      continue;
     }
     const urls: [string, string | undefined][] = [
       ["authorizeUrl", provider.authorizeUrl],
@@ -164,7 +177,7 @@ export function resolveOptions(
       secure: base.protocol === "https:",
     });
   }
-  if (providers.size === 0) {
+  if (providers.size + disabled.size === 0) {
     throw new SystemUseError("[Megh OAuth] useOAuth() was given no providers.");
   }
 
@@ -204,6 +217,7 @@ export function resolveOptions(
 
   return {
     providers,
+    disabled,
     secrets,
     stateMaxAge,
     timeoutMs,

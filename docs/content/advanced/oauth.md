@@ -44,6 +44,10 @@ appears. It has no dependencies of its own: it uses `fetch` and
    GITHUB_CLIENT_SECRET=...
    ```
 
+   Without its keys a provider is off in development and tests: the app starts
+   with a warning, and that provider's routes answer 404. In production
+   (or when `NODE_ENV` isn't set) the app won't start.
+
 3. **Turn it on:**
 
    ```ts [src/app.ts]

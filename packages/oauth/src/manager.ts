@@ -448,7 +448,14 @@ export class OAuthManager {
   private provider(name: string): ResolvedProvider {
     const provider = this.options.providers.get(name);
     // A 404, like any unknown route: names come from the URL.
-    if (!provider) throw new NotFoundException("Unknown sign-in provider.");
+    if (!provider) {
+      const reason = this.options.disabled.get(name);
+      throw new NotFoundException(
+        reason
+          ? `This sign-in provider is off: ${reason}.`
+          : "Unknown sign-in provider.",
+      );
+    }
     return provider;
   }
 
