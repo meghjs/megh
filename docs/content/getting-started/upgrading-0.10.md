@@ -1,6 +1,6 @@
 ---
 title: Upgrading to 0.10
-description: "What changes in Megh 0.10.1 and 0.10.0: 0.10.1 closes security gaps (mass assignment, page size, cache size, generated controllers and login routes, AI tool paths); 0.10.0 moves the ORM to its own package, @meghjs/orm; the Redis, RabbitMQ and BullMQ clients become optional installs; fail-closed authorize(), middleware after authentication, @Public() precedence; Kafka transport, ESM apps, multi-handler authentication."
+description: "What changes in Megh 0.10.2, 0.10.1 and 0.10.0: 0.10.2 fixes 16 bugs in validation, uploads, the CLI and new projects; 0.10.1 closes security gaps (mass assignment, page size, cache size, generated controllers and login routes, AI tool paths); 0.10.0 moves the ORM to its own package, @meghjs/orm; the Redis, RabbitMQ and BullMQ clients become optional installs; fail-closed authorize(), middleware after authentication, @Public() precedence; Kafka transport, ESM apps, multi-handler authentication."
 ---
 
 # Upgrading to 0.10
@@ -8,11 +8,11 @@ description: "What changes in Megh 0.10.1 and 0.10.0: 0.10.1 closes security gap
 The `@meghjs` packages share one version number. Upgrade them together:
 
 ```sh
-npm i @meghjs/core@~0.10.1
-npm i @meghjs/orm@~0.10.1    # if you use the ORM: new in 0.10
-npm i -D @meghjs/cli@~0.10.1
-npm i @meghjs/ai@~0.10.1     # if you use @meghjs/ai
-npm i @meghjs/oauth@~0.10.1  # if you use social sign-in: new in 0.10
+npm i @meghjs/core@~0.10.2
+npm i @meghjs/orm@~0.10.2    # if you use the ORM: new in 0.10
+npm i -D @meghjs/cli@~0.10.2
+npm i @meghjs/ai@~0.10.2     # if you use @meghjs/ai
+npm i @meghjs/oauth@~0.10.2  # if you use social sign-in: new in 0.10
 ```
 
 0.10.0 has breaking changes. Read this page before upgrading, or let
@@ -20,6 +20,10 @@ npm i @meghjs/oauth@~0.10.1  # if you use social sign-in: new in 0.10
 
 Upgrading from 0.8? See [Upgrading to 0.9](/getting-started/upgrading-0.9)
 first.
+
+Already on 0.10.1? 0.10.2 fixes bugs and adds a few features. Some fixes
+change what a request or a command returns, so read
+[Fixed in 0.10.2](#fixed-in-0-10-2) first.
 
 Already on 0.10.0? 0.10.1 is a security release: it closes gaps where a
 client could set columns it shouldn't, ask for huge pages, fill the memory
@@ -62,7 +66,7 @@ imports any ORM name (`Model`, `Table`, `Column`, `DB`, `Schema`,
 1. Install it, at the same version as core:
 
    ```sh
-   npm i @meghjs/orm@~0.10.1
+   npm i @meghjs/orm@~0.10.2
    ```
 
 2. Import the ORM from `@meghjs/orm`. Everything else stays in core:
@@ -261,6 +265,87 @@ app.useFastifyPlugin([etag, helmet]);
   `415 Unsupported Media Type` unless the app also called
   `useMethodOverride()`. Apps with `useSession()` now parse it. A parser you
   register yourself, such as `@fastify/formbody`, still takes precedence.
+
+## Fixed in 0.10.2
+
+### Parameter validation errors match body errors
+
+A failed `@Param`, `@Query` or `@Header` rule now answers with an `errors`
+list, like a failed DTO: `errors: [{ path, location, constraints }]`. A
+missing field reports one message instead of one per rule, and an error that
+only has a message no longer repeats it in `data`.
+
+**Affects you if** a client or a test reads the body of a 400, or reads
+`data.message` of an error. Use `message` and `errors` instead. See
+[Error handling](/core-concept/error-handling).
+
+### Number parameters accept plain decimals only
+
+`0x10`, `1e3` and an empty value used to be converted. They now get a 400.
+
+**Affects you if** clients send numbers in another notation than `42`, `-1` or
+`3.14`.
+
+### `Megh.createApplication()` returns a new app
+
+Every call creates an application. Later calls used to return the first one
+and ignore their options.
+
+**Affects you if** your code calls it again to get the same app. Export the
+app from `src/app.ts` and import it instead.
+
+### An unset `NODE_ENV` is production everywhere
+
+Most of Megh already treated it that way. Now `useMonitor()` without a token,
+Redis or RabbitMQ on another host without TLS, and a leftover Vite `hot` file
+do too.
+
+**Affects you if** you start a build with plain `node dist/serve.js` and
+don't set `NODE_ENV`. Set `NODE_ENV=development` to run a build locally.
+`megh start` and `megh serve` work as before.
+
+### Rejected uploads answer 4xx
+
+A file of the wrong type gets a 415, one that is too large a 413, and a
+missing file or an unsafe name a 400. They were all a 500. See
+[File uploads](/advanced/file-uploads).
+
+### `Collection` fixes
+
+`max()` and `min()` on an empty collection return `undefined`, or the fallback
+you pass, instead of `-Infinity` and `Infinity`. `update()` leaves a field set
+to `undefined` as it was; `null` still clears it.
+
+**Affects you if** you do arithmetic on `max()`: write `max('id', 0) + 1`.
+
+### `megh make:model` writes a Megh ORM model
+
+It does so when the project has `@meghjs/orm`. Pass `--plain` for a plain
+class.
+
+### Also fixed
+
+- `Mailer.fake()` works without a sender address.
+- An OAuth provider without its keys is left off with a warning in development
+  and tests, instead of stopping the app. Production still refuses to start.
+- `sc:auth` installs the packages it needs, and `make:resource` registers its
+  controller.
+- `route:list` shows feature, global and version prefixes, and reports routes
+  declared twice.
+- `make:test` accepts a file path, and `make:model --fields` adds the
+  relations of its foreign keys.
+- `megh-env.d.ts` follows the plugins in `package.json`; `npx megh doctor`
+  updates it.
+- Migration names use UTC. A new one still sorts after your existing ones.
+
+### New in 0.10.2
+
+- ORM: `whereContains()`, `whereStartsWith()` and `sortBy()` take user input
+  safely. See [Queries](/advanced/orm/queries).
+- CLI: `make:notification`, `make:gate` and `make:policy`.
+- `megh new` uses Vitest 5, needs Node.js 22.12 or later, puts `@meghjs/cli`
+  in `devDependencies`, and starts with plain Node. Existing projects don't
+  change. See [Starting](/production/deployment#starting).
 
 ## Fixed in 0.10.1
 
