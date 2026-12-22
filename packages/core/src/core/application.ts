@@ -291,9 +291,9 @@ export class MeghApplication implements IMeghApplication {
   }
 
   /**
-   * The application. The first call creates it with `options`; later calls
-   * return the same instance, and options passed to them are ignored (with a
-   * warning).
+   * The process's application: the one `Megh.createApplication()` created
+   * last, or, if there is none yet, a new one with `options`. Options passed
+   * when the app already exists are ignored (with a warning).
    */
   public static getApp(options?: MeghApplicationOptions) {
     if (!MeghApplication.instance) {
@@ -305,6 +305,11 @@ export class MeghApplication implements IMeghApplication {
       );
     }
     return MeghApplication.instance;
+  }
+
+  /** @internal A new application, which `getApp()` then returns. Use `Megh.createApplication()`. */
+  public static createApp(options?: MeghApplicationOptions) {
+    return (MeghApplication.instance = new MeghApplication(options));
   }
 
   /** @deprecated Use `getApp` instead. This is internal. */

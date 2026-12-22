@@ -14,6 +14,7 @@ export * from "./core/feature";
 export * from "./core/interfaces";
 export * from "./core/types";
 export * from "./core/testing";
+export * from "./core/megh";
 
 // ─── HTTP ────────────────────────────────────────────────────────────────────
 export * from "./http";
