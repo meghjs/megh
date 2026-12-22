@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.10.2](https://github.com/meghjs/megh/compare/v0.10.1...v0.10.2) (2026-12-22)
+
+### Bug Fixes
+
+* **oauth:** start without a provider's keys in development and tests ([e51fd9e](https://github.com/meghjs/megh/commit/e51fd9eae3bdcd4a34a81b83dc049d05d0e9e347)), closes [#268](https://github.com/meghjs/megh/issues/268)
+
+
 ## [0.10.1](https://github.com/meghjs/megh/compare/v0.10.0...v0.10.1) (2026-12-18)
 
 **Note:** Version bump only for package @meghjs/oauth

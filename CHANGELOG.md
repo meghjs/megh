@@ -3,6 +3,31 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.10.2](https://github.com/meghjs/megh/compare/v0.10.1...v0.10.2) (2026-12-22)
+
+### Bug Fixes
+
+* **cli:** accept a file path in make:test ([aea3a1d](https://github.com/meghjs/megh/commit/aea3a1d306cf0d32026411ecb42f837685261515)), closes [#267](https://github.com/meghjs/megh/issues/267)
+* **cli:** create apps with Vitest 5 and the CLI as a dev dependency ([0f5a156](https://github.com/meghjs/megh/commit/0f5a156dfd31fe62809fa372e64a3f9bda3d6c9b)), closes [#251](https://github.com/meghjs/megh/issues/251)
+* **cli:** generate relations for foreign keys and correct the templates ([f46b924](https://github.com/meghjs/megh/commit/f46b92449da8763991f5b61d66268fa1e5cd9ffc)), closes [#259](https://github.com/meghjs/megh/issues/259)
+* **cli:** install sc:auth's packages and register make:resource's controller ([8151bc2](https://github.com/meghjs/megh/commit/8151bc275aa22d8199e17b9d4dec378608d4fd6a)), closes [#253](https://github.com/meghjs/megh/issues/253)
+* **cli:** keep megh-env.d.ts in line with the installed plugins ([988e53e](https://github.com/meghjs/megh/commit/988e53e6cb36ef225b68034b18b9bfbd5fc365a7)), closes [megh-env](https://github.com/me/issues/env) [#265](https://github.com/meghjs/megh/issues/265)
+* **cli:** show full paths and duplicates in route:list ([656b8e0](https://github.com/meghjs/megh/commit/656b8e020f92d190c8d0c42f6f55df053ad0914c)), closes [#266](https://github.com/meghjs/megh/issues/266)
+* **core:** accept only plain decimals for number parameters ([cd618ae](https://github.com/meghjs/megh/commit/cd618ae862a8b3e31133e5bab0371282fba5470c)), closes [#257](https://github.com/meghjs/megh/issues/257)
+* **core:** answer a rejected upload with 415, 413 or 400 instead of 500 ([0c63eaa](https://github.com/meghjs/megh/commit/0c63eaa0516def3d7a8094c286c0e23def70c899)), closes [#256](https://github.com/meghjs/megh/issues/256)
+* **core:** give parameter validation errors the same shape as body errors ([057356e](https://github.com/meghjs/megh/commit/057356e7bf79cb11465f32e859ab8a9ef0226318)), closes [#250](https://github.com/meghjs/megh/issues/250)
+* **core:** keep fields a partial Collection update sets to undefined ([9b12be8](https://github.com/meghjs/megh/commit/9b12be8f523f37db677e19dd30f89412f9bc9b51)), closes [#248](https://github.com/meghjs/megh/issues/248)
+* **core:** let Mailer.fake() work without a sender address ([9991e56](https://github.com/meghjs/megh/commit/9991e56a2dd89be5944dd75534817b0f8e012b51)), closes [#260](https://github.com/meghjs/megh/issues/260)
+* **core:** return a new app from every Megh.createApplication() call ([45b6a3a](https://github.com/meghjs/megh/commit/45b6a3ae3b931c07b9b5565fbd5ea17141718a4a)), closes [#258](https://github.com/meghjs/megh/issues/258)
+* **core:** return undefined or a fallback from max/min on an empty collection ([9bf9fb8](https://github.com/meghjs/megh/commit/9bf9fb8509c361b866bb16160c2440307e8b206a)), closes [#249](https://github.com/meghjs/megh/issues/249)
+* **oauth:** start without a provider's keys in development and tests ([e51fd9e](https://github.com/meghjs/megh/commit/e51fd9eae3bdcd4a34a81b83dc049d05d0e9e347)), closes [#268](https://github.com/meghjs/megh/issues/268)
+
+### Features
+
+* **cli:** add make:notification, make:gate and make:policy ([cf61be5](https://github.com/meghjs/megh/commit/cf61be50d4a227a7aef44f9663cac0c6cdb0fa65)), closes [#269](https://github.com/meghjs/megh/issues/269)
+* **orm:** add whereContains, whereStartsWith and sortBy for user input ([73752c9](https://github.com/meghjs/megh/commit/73752c9aa03b15fe23bbcf53becd8bf2876d225d)), closes [#273](https://github.com/meghjs/megh/issues/273)
+
+
 ## [0.10.1](https://github.com/meghjs/megh/compare/v0.10.0...v0.10.1) (2026-12-18)
 
 ### Bug Fixes

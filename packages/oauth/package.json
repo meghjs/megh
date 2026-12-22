@@ -1,6 +1,6 @@
 {
   "name": "@meghjs/oauth",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "description": "Sign in with Google, GitHub, Apple and other OAuth 2.0 / OpenID Connect providers, as a Megh plugin",
   "author": "Tareq Hossain",
   "license": "MIT",
@@ -58,10 +58,10 @@
     "typescript"
   ],
   "peerDependencies": {
-    "@meghjs/core": "^0.10.1"
+    "@meghjs/core": "^0.10.2"
   },
   "devDependencies": {
-    "@meghjs/core": "^0.10.1",
+    "@meghjs/core": "^0.10.2",
     "@swc/core": "^1.16.20",
     "@types/node": "^22.20.5",
     "@typescript-eslint/eslint-plugin": "^8.44.0",

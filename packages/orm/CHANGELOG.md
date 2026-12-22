@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.10.2](https://github.com/meghjs/megh/compare/v0.10.1...v0.10.2) (2026-12-22)
+
+### Features
+
+* **orm:** add whereContains, whereStartsWith and sortBy for user input ([73752c9](https://github.com/meghjs/megh/commit/73752c9aa03b15fe23bbcf53becd8bf2876d225d)), closes [#273](https://github.com/meghjs/megh/issues/273)
+
+
 ## [0.10.1](https://github.com/meghjs/megh/compare/v0.10.0...v0.10.1) (2026-12-18)
 
 ### Bug Fixes

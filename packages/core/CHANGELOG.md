@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.10.2](https://github.com/meghjs/megh/compare/v0.10.1...v0.10.2) (2026-12-22)
+
+### Bug Fixes
+
+- **cli:** create apps with Vitest 5 and the CLI as a dev dependency ([0f5a156](https://github.com/meghjs/megh/commit/0f5a156dfd31fe62809fa372e64a3f9bda3d6c9b)), closes [#251](https://github.com/meghjs/megh/issues/251)
+- **core:** accept only plain decimals for number parameters ([cd618ae](https://github.com/meghjs/megh/commit/cd618ae862a8b3e31133e5bab0371282fba5470c)), closes [#257](https://github.com/meghjs/megh/issues/257)
+- **core:** answer a rejected upload with 415, 413 or 400 instead of 500 ([0c63eaa](https://github.com/meghjs/megh/commit/0c63eaa0516def3d7a8094c286c0e23def70c899)), closes [#256](https://github.com/meghjs/megh/issues/256)
+- **core:** give parameter validation errors the same shape as body errors ([057356e](https://github.com/meghjs/megh/commit/057356e7bf79cb11465f32e859ab8a9ef0226318)), closes [#250](https://github.com/meghjs/megh/issues/250)
+- **core:** keep fields a partial Collection update sets to undefined ([9b12be8](https://github.com/meghjs/megh/commit/9b12be8f523f37db677e19dd30f89412f9bc9b51)), closes [#248](https://github.com/meghjs/megh/issues/248)
+- **core:** let Mailer.fake() work without a sender address ([9991e56](https://github.com/meghjs/megh/commit/9991e56a2dd89be5944dd75534817b0f8e012b51)), closes [#260](https://github.com/meghjs/megh/issues/260)
+- **core:** return a new app from every Megh.createApplication() call ([45b6a3a](https://github.com/meghjs/megh/commit/45b6a3ae3b931c07b9b5565fbd5ea17141718a4a)), closes [#258](https://github.com/meghjs/megh/issues/258)
+- **core:** return undefined or a fallback from max/min on an empty collection ([9bf9fb8](https://github.com/meghjs/megh/commit/9bf9fb8509c361b866bb16160c2440307e8b206a)), closes [#249](https://github.com/meghjs/megh/issues/249)
+
 ## [0.10.1](https://github.com/meghjs/megh/compare/v0.10.0...v0.10.1) (2026-12-18)
 
 ### Bug Fixes
