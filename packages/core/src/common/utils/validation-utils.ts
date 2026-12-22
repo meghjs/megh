@@ -125,6 +125,8 @@ export async function validateObjectByInstance(
 
 export type RequestValidationIssue = {
   path: string;
+  /** Where the value came from, for a `@Param()`, `@Query()` or header rule. */
+  location?: string;
   constraints: Record<string, string>;
 };
 
@@ -199,6 +201,42 @@ export async function transformAndValidate<T extends object>(
     value: instance,
     errors: errors.length > 0 ? flattenValidationErrors(errors) : null,
   };
+}
+
+/** The value at a dotted path, with `found: false` when it can't be followed. */
+function valueAt(root: unknown, path: string) {
+  let value: any = root;
+  for (const key of path.split(".")) {
+    // Sets and Maps report items by position, which can't be read back.
+    if (value === null || typeof value !== "object") return { found: false };
+    if (value instanceof Set || value instanceof Map) return { found: false };
+    value = value[key];
+  }
+  return { found: true, value };
+}
+
+/**
+ * Report a missing property once. Every rule fails on `undefined`, so
+ * without this a missing `title` is also "too long". Kept: `isDefined` or
+ * `isNotEmpty` when declared, else the property's topmost decorator
+ * (decorators run bottom-up, so it is the last one listed).
+ */
+export function collapseMissing(
+  issues: RequestValidationIssue[],
+  value: unknown,
+): RequestValidationIssue[] {
+  return issues.map((issue) => {
+    const names = Object.keys(issue.constraints);
+    if (names.length < 2) return issue;
+    const at = valueAt(value, issue.path);
+    if (!at.found || (at.value !== undefined && at.value !== null)) {
+      return issue;
+    }
+    const keep =
+      ["isDefined", "isNotEmpty"].find((n) => names.includes(n)) ??
+      names[names.length - 1];
+    return { ...issue, constraints: { [keep]: issue.constraints[keep] } };
+  });
 }
 
 /** One-line summary of validation issues, for the response `message`. */

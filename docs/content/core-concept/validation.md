@@ -95,6 +95,28 @@ runs:
 `message` joins all messages with `; `. Nested properties use dotted paths
 such as `address.city` and `items.0.name`.
 
+A property that is missing is reported once, by `isDefined` or `isNotEmpty`
+if it has one of them, else by its topmost decorator. A property that is
+present lists every rule it breaks.
+
+A bad `@Param()` or single `@Query()` value gives the same response. Its
+issues also have a `location`, `param` or `queryparam`:
+
+```json
+{
+  "code": 400,
+  "status": "Error",
+  "message": "id must be type number",
+  "errors": [
+    {
+      "path": "id",
+      "location": "param",
+      "constraints": { "type": "id must be type number" }
+    }
+  ]
+}
+```
+
 Every decorator takes a `message` option, as a string or a function.
 `$property`, `$value`, `$target` and `$constraint1`, `$constraint2`… are
 filled in:

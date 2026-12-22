@@ -23,7 +23,7 @@ export class UsersController {
 ```
 
 ```json
-{ "code": 404, "status": "Error", "message": "User not found", "data": { "message": "User not found" } }
+{ "code": 404, "status": "Error", "message": "User not found" }
 ```
 
 ## HTTP exceptions
@@ -65,11 +65,13 @@ throw new HttpException(402, 'Payment required');
 
 Without filters, Megh answers like this:
 
-- **HTTP exceptions** keep their status. For 4xx the message and `data` are
-  sent. For 5xx they are sent only when `NODE_ENV=development`; otherwise
+- **HTTP exceptions** keep their status. For 4xx the message is sent, and
+  `data` when the exception was given an object. For 5xx they are sent only when `NODE_ENV=development`; otherwise
   the message is `Internal Server Error`.
-- **Validation failures**, from DTOs or the route schema, are a 400 with the
-  individual issues in `errors`.
+- **Validation failures** are a 400 with the
+  individual issues in `errors`: from DTOs, the route schema, and typed
+  `@Param()`, `@Query()` and `@Header()` values alike. See
+  [the format](/core-concept/validation#error-response).
 - **Framework errors** keep their status: malformed JSON (400), body too large
   (413), unsupported content type (415), rate limited (429) and so on.
 - **Unknown routes** are a 404: `Route GET /nope not found`.

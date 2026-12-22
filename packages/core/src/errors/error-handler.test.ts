@@ -147,9 +147,14 @@ describe("defaultErrorResponse", () => {
         code: 402,
         status: "Error",
         message: "Pay up",
-        data: { message: "Pay up" },
       },
     });
+  });
+
+  it("sends a payload that adds to the message as data", () => {
+    const payload = { message: "Pay up", invoice: 7 };
+    const res = defaultErrorResponse(new HttpException(402, payload), false);
+    expect(res.body.data).toEqual(payload);
   });
 
   it("sends validation issues as errors", () => {
