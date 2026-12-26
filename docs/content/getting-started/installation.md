@@ -125,11 +125,16 @@ Then add a minimal entry point:
 import { Megh } from '@meghjs/core';
 
 const app = Megh.createApplication();
+app.useSecurityHeaders();
 
 app.mapGet('/', () => 'Welcome to Megh.');
 
 app.run();
 ```
+
+`useSecurityHeaders()` sends a Content Security Policy, HSTS and other headers
+that protect browsers. Apps made with `megh new` call it too. See
+[Security](/production/security#add-security-headers).
 
 You can still use the CLI's generators and dev server in a manually created
 project by installing it locally:

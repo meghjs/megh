@@ -4,6 +4,8 @@ import { MeghApplication } from "../core/application";
 import { Controller } from "../http/controller";
 import { Get } from "../http/route-methods";
 import { BadRequestException } from "../errors/http-exceptions";
+import { Results } from "../http/results";
+import { nonceAttribute } from "./csp-nonce";
 import { buildSecurityHeaders } from "./headers";
 
 @Controller("/sh")
@@ -54,7 +56,8 @@ describe("buildSecurityHeaders", () => {
       "max-age=31536000; includeSubDomains",
     );
     expect(h["x-frame-options"]).toBe("SAMEORIGIN");
-    expect(h["referrer-policy"]).toBe("no-referrer");
+    // The Inertia "back" redirect reads the Referer of same-site requests.
+    expect(h["referrer-policy"]).toBe("same-origin");
     expect(h["cross-origin-opener-policy"]).toBe("same-origin");
     expect(h["cross-origin-resource-policy"]).toBe("same-origin");
     expect(h["x-content-type-options"]).toBe("nosniff");
@@ -133,6 +136,111 @@ describe("buildSecurityHeaders", () => {
     expect(() =>
       buildSecurityHeaders({ strictTransportSecurity: { maxAge: -1 } }),
     ).toThrow(/maxAge/);
+  });
+});
+
+describe("the CSP and what Megh puts in pages", () => {
+  const DEV = "http://localhost:5173";
+  const cspWith = (
+    options: Parameters<typeof buildSecurityHeaders>[0],
+    request: Parameters<typeof buildSecurityHeaders>[1],
+  ) =>
+    asObject(buildSecurityHeaders(options, request))["content-security-policy"];
+
+  it("upgrades requests over HTTPS only, unless the app asks", () => {
+    expect(cspWith({}, { https: true })).toContain("upgrade-insecure-requests");
+    expect(cspWith({}, { https: false })).not.toContain("upgrade-insecure");
+    const directives = { upgradeInsecureRequests: true };
+    expect(
+      cspWith({ contentSecurityPolicy: { directives } }, { https: false }),
+    ).toContain("upgrade-insecure-requests");
+  });
+
+  it("allows the Vite dev server and its websocket", () => {
+    const csp = cspWith({}, { https: false, devServer: DEV });
+    expect(csp).toContain(`script-src 'self' ${DEV}`);
+    expect(csp).toContain(`style-src 'self' https: 'unsafe-inline' ${DEV}`);
+    expect(csp).toContain(`img-src 'self' data: ${DEV}`);
+    expect(csp).toContain(`connect-src 'self' ${DEV} ws://localhost:5173`);
+  });
+
+  it("doesn't add limits the app left out, and replaces 'none'", () => {
+    const open = { useDefaults: false, directives: { objectSrc: "'none'" } };
+    expect(
+      cspWith(
+        { contentSecurityPolicy: open },
+        { https: true, devServer: DEV, nonce: "n" },
+      ),
+    ).toBe("object-src 'none'");
+    const closed = { useDefaults: false, directives: { defaultSrc: "'none'" } };
+    expect(
+      cspWith({ contentSecurityPolicy: closed }, { https: true, nonce: "n" }),
+    ).toBe("default-src 'none'; script-src 'nonce-n'");
+  });
+
+  async function page(
+    options?: Parameters<MeghApplication["useSecurityHeaders"]>[0] | false,
+    route: (res: any) => void = () => {},
+  ) {
+    const app = await boot((a) => {
+      if (options !== false) a.useSecurityHeaders(options);
+      a.mapGet("/page", (_req: unknown, res: any) => {
+        route(res);
+        return Results.Html(`<script${nonceAttribute()}></script>`);
+      });
+    });
+    const res = await app.inject({ url: "/page" });
+    const plain = await app.inject({ url: "/sh" });
+    return {
+      nonce: /nonce="([^"]+)"/.exec(res.body)?.[1],
+      csp: res.headers["content-security-policy"] as string,
+      plainCsp: plain.headers["content-security-policy"] as string,
+      again: (await app.inject({ url: "/page" })).body,
+      body: res.body,
+    };
+  }
+
+  it("sends a new nonce for each page with an inline script, and none otherwise", async () => {
+    const { nonce, csp, plainCsp, again, body } = await page();
+    expect(nonce).toMatch(/^[\w+/]{22}==$/);
+    expect(csp).toContain(`script-src 'self' 'nonce-${nonce}'`);
+    expect(plainCsp).not.toContain("nonce-");
+    expect(again).not.toBe(body);
+  });
+
+  it("writes no nonce when the policy wouldn't use one", async () => {
+    const inline = { directives: { scriptSrc: "'unsafe-inline'" } };
+    for (const options of [
+      false,
+      { contentSecurityPolicy: false },
+      { contentSecurityPolicy: inline },
+      { headers: { "content-security-policy": "script-src 'self'" } },
+      { headers: { "Content-Security-Policy": false } },
+    ] as const) {
+      const { nonce, csp } = await page(options as any);
+      expect(nonce).toBeUndefined();
+      expect(csp ?? "").not.toContain("nonce-");
+    }
+  });
+
+  it("adds the nonce to a report-only policy", async () => {
+    const app = await boot((a) => {
+      a.useSecurityHeaders({ contentSecurityPolicy: { reportOnly: true } });
+      a.mapGet("/page", () => Results.Html(nonceAttribute()));
+    });
+    const res = await app.inject({ url: "/page" });
+    expect(res.headers["content-security-policy-report-only"]).toContain(
+      "nonce-",
+    );
+    expect(res.headers["content-security-policy"]).toBeUndefined();
+  });
+
+  it("leaves a policy the route set itself alone", async () => {
+    const own = "script-src 'self'";
+    const { csp } = await page({}, (res) =>
+      res.header("Content-Security-Policy", own),
+    );
+    expect(csp).toBe(own);
   });
 });
 

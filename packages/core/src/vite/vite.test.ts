@@ -257,6 +257,63 @@ describe("Vite dev server (HMR)", () => {
   });
 });
 
+describe("@vite and @react under useSecurityHeaders()", () => {
+  const cspOf = (res: any) => res.headers["content-security-policy"] as string;
+  const page = (a: MeghApplication) => {
+    a.useSecurityHeaders();
+    a.useVite({ buildDir });
+    a.mapGet("/", () => Results.View("home"));
+  };
+
+  it("lets the dev server's files and the React refresh script load", async () => {
+    writeHot("http://localhost:5173");
+    view("home", "@vite('frontend/app.tsx')");
+    const app = await boot(page);
+    const res = await app.inject({ url: "/" });
+    const nonce = /<script type="module" nonce="([^"]+)">import/.exec(
+      res.body,
+    )?.[1];
+    expect(cspOf(res)).toContain(
+      `script-src 'self' http://localhost:5173 'nonce-${nonce}'`,
+    );
+    expect(cspOf(res)).toContain("ws://localhost:5173");
+
+    // The dev server stops: the policy closes again.
+    fs.rmSync(path.join(buildDir, "hot"));
+    writeManifest({ "frontend/app.tsx": { file: "app.js", isEntry: true } });
+    const built = await app.inject({ url: "/" });
+    expect(built.statusCode).toBe(200);
+    expect(cspOf(built)).not.toContain("5173");
+    expect(cspOf(built)).not.toContain("nonce-");
+  });
+
+  it("never allows the dev server in production", async () => {
+    writeHot("http://localhost:5173");
+    writeManifest();
+    view("home", "@vite('frontend/app.ts')");
+    const app = await boot(page);
+    vi.stubEnv("NODE_ENV", "production");
+    try {
+      const res = await app.inject({ url: "/" });
+      expect(res.statusCode).toBe(200);
+      expect(cspOf(res)).not.toContain("5173");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("gives every @react island on a page the same nonce", async () => {
+    const island = "@react\nfunction App() { return <i />; }\n@endreact\n";
+    view("home", island + island);
+    const app = await boot(page);
+    const res = await app.inject({ url: "/" });
+    const nonces = [...res.body.matchAll(/ nonce="([^"]+)"/g)].map((m) => m[1]);
+    expect(nonces).toHaveLength(2);
+    expect(nonces[0]).toBe(nonces[1]);
+    expect(cspOf(res)).toContain(`'nonce-${nonces[0]}'`);
+  });
+});
+
 describe("@vite in views", () => {
   it("renders in layouts and components, and serves the build", async () => {
     writeManifest();

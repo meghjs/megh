@@ -19,4 +19,31 @@ land.
   [Turn on CSRF protection](/production/security#turn-on-csrf-protection)
   ([#271](https://github.com/meghjs/megh/issues/271)).
 
+## Changed
+
+- **New apps send security headers.** `megh new` calls
+  `app.useSecurityHeaders()` in `src/app.ts`. Existing apps don't change; add the
+  line to get them. Its policy blocks your own inline scripts, so check your
+  pages after adding it. See
+  [Security](/production/security#add-security-headers)
+  ([#252](https://github.com/meghjs/megh/issues/252)).
+- **Logs redact secrets.** Fields named like a secret, such as `password`,
+  `accessToken` or `authorization`, are written as `[Redacted]`. Add names with
+  `LoggerService.configure({ redact: ['iban'] })`, or turn it off with
+  `redact: false`.
+- **Fastify's request logs leave out the query string,** if you turned them on.
+  Set your own `req` serializer to log it. See
+  [Logging](/advanced/logging#secrets)
+  ([#261](https://github.com/meghjs/megh/issues/261)).
+
+If your app already calls `app.useSecurityHeaders()`:
+
+- **`Referrer-Policy` is now `same-origin`,** not `no-referrer`, which made
+  Inertia forms with validation errors go to `/` instead of back to the form.
+  Other sites still never see the URL. For the old value, pass
+  `referrerPolicy: 'no-referrer'`.
+- **`upgrade-insecure-requests` is sent over HTTPS only.** Behind a proxy that
+  handles HTTPS, set `trustProxy` to keep it.
+- **`@react` and Vite's dev server work with the default policy.**
+
 Upgrading from 0.9? See [Upgrading to 0.10](/getting-started/upgrading-0.10).

@@ -2,6 +2,10 @@ import { Megh } from '@meghjs/core';
 
 const app = Megh.createApplication();
 
+// Content-Security-Policy, HSTS, nosniff and other headers on every response.
+// To allow a CDN or change one: https://meghjs.github.io/production/security
+app.useSecurityHeaders();
+
 app.mapGet('/', () => ({ message: 'Hello World!' }));
 
 export default app;

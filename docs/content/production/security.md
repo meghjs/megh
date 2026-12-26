@@ -102,14 +102,15 @@ Browsers refuse credentialed requests when the allowed origin is `*`.
 ### Add security headers
 
 `app.useSecurityHeaders()` sends these headers on every response, including
-errors and 404s:
+errors and 404s. Apps made with `megh new` call it in `src/app.ts`; in an older
+app, add it yourself.
 
 | Header | Default |
 | --- | --- |
 | `Content-Security-Policy` | `default-src 'self'`, no plugins, no inline script, no framing by other sites |
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` |
 | `X-Frame-Options` | `SAMEORIGIN` |
-| `Referrer-Policy` | `no-referrer` |
+| `Referrer-Policy` | `same-origin`: other sites never see the URL |
 | `Cross-Origin-Opener-Policy` | `same-origin` |
 | `Cross-Origin-Resource-Policy` | `same-origin` |
 | `X-Content-Type-Options` | `nosniff` |
@@ -144,8 +145,40 @@ app.useSecurityHeaders({
   cross-origin images and scripts.
 - `headers` adds any other header, or removes a default with `false`.
 - A header a route sets itself wins over the default.
+- `upgrade-insecure-requests` is sent over HTTPS only, since over plain HTTP it
+  would stop the page's own CSS and scripts from loading. Behind a proxy that
+  handles HTTPS, set `trustProxy` so Megh can tell. Setting the directive
+  yourself sends it always.
+- While Vite's dev server runs, the policy also allows its files and hot
+  reload. That never happens in production.
 - The API docs page from `useOpenApi()` keeps its own CSP. Swagger UI sends
   a policy that fits it, and Scalar needs inline script, so both still load.
+
+#### Scripts, CDNs and forms that post elsewhere
+
+The policy blocks what the app didn't allow, and the browser's console names
+the directive to change:
+
+- **Your own inline `<script>` and `onclick="..."`** don't run. Put the code in
+  a file in `public/` or `frontend/`. To hand it data, use a JSON block, which
+  isn't blocked:
+
+  ```html
+  <script type="application/json" id="todos">@json(todos)</script>
+  <script src="/static/js/todos.js" defer></script>
+  ```
+
+  ```js
+  const todos = JSON.parse(document.getElementById('todos').textContent);
+  ```
+
+- **Scripts, images and API calls to other sites** need `scriptSrc`, `imgSrc`
+  or `connectSrc`. Your list replaces the default one, so keep `'self'` in it.
+- **A form that redirects to another site**, such as a payment page, needs that
+  site in `formAction`.
+- **`@react` and `@vite`** need nothing: Megh gives their inline scripts a
+  nonce, new for each page. If you cache rendered HTML yourself, those scripts
+  stop working, because the nonce is old.
 
 Megh checks the options at startup and throws on a value that could break or
 inject a header, such as a newline or a `;` in a CSP source.

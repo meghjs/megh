@@ -646,6 +646,15 @@ run. See [File Uploads](/advanced/file-uploads).
 
 It escapes `<`, `>` and `&`, so a `</script>` in the data can't break out.
 
+With [`app.useSecurityHeaders()`](/production/security#add-security-headers),
+which new apps call, browsers don't run inline scripts like this one. Use a
+JSON block and read it from a script file:
+
+```html
+<script type="application/json" id="todos">@json(todos)</script>
+<script src="/static/js/todos.js" defer></script>
+```
+
 ## JavaScript in a template
 
 `@js` runs JavaScript while rendering, for small values a page needs:
@@ -737,8 +746,9 @@ import fails at compile time, because the browser couldn't load it.
 
 ::: tip
 Islands render in the browser only, so their content appears once the scripts
-load. If your Content Security Policy blocks inline scripts, allow them for
-these pages, for example with a nonce.
+load. They work with [`app.useSecurityHeaders()`](/production/security#add-security-headers),
+which gives them a nonce. If you send your own Content Security Policy, it has
+to allow inline scripts and `https://esm.sh`.
 :::
 
 ## JavaScript and CSS files

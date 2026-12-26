@@ -123,17 +123,18 @@ function compileReact(
     line,
     imports,
   });
-  // Rendered as: <div id="ID"></div><script type="module">HEAD
+  // Rendered as: <div id="ID"></div><script type="module" nonce="...">HEAD
+  // (the nonce only when app.useSecurityHeaders() is on)
   // const __meghProps = PROPS;
   // __meghCreateRoot(document.getElementById("ID")).render(__meghH(TARGET, __meghProps));
   // </script>
-  const open = `<script type="module">\n${head}\nconst __meghProps = `;
+  const open = `>\n${head}\nconst __meghProps = `;
   const mount = (id: string) =>
     `${JSON.stringify(";\n__meghCreateRoot(document.getElementById(\"")} + ${id} + ` +
     JSON.stringify(`")).render(__meghH(${target}, __meghProps));\n</script>`);
   return [
     "{ const __rid = __rt.nextId(\"megh-react\");",
-    `__out += '<div id="' + __rid + '"></div>' + ${JSON.stringify(open)}`,
+    `__out += '<div id="' + __rid + '"></div><script type="module"' + __rt.nonce() + ${JSON.stringify(open)}`,
     `  + __rt.json(${props || "{}"}) + ${mount("__rid")}; }`,
   ].join("\n");
 }

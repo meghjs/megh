@@ -7,6 +7,7 @@ import { SystemUseError } from "../common/exceptions/system-exception";
 import { requestContext } from "../observability/request-context";
 import { TemplateError } from "../view/errors";
 import { escapeHtml } from "../view/runtime";
+import { nonceAttribute } from "../security/csp-nonce";
 import { VITE_CONTEXT_KEY } from "./key";
 import { HOT_FILE } from "./plugin";
 
@@ -132,7 +133,7 @@ export class Vite {
     // so it goes in its own module script, which runs first.
     const react = entries.some((entry) => /\.[jt]sx$/.test(entry))
       ? [
-          `<script type="module">import { injectIntoGlobalHook } from "${url("@react-refresh")}";` +
+          `<script type="module"${nonceAttribute()}>import { injectIntoGlobalHook } from "${url("@react-refresh")}";` +
             "injectIntoGlobalHook(window);window.$RefreshReg$ = () => {};" +
             "window.$RefreshSig$ = () => (type) => type;</script>",
         ]
