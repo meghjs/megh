@@ -128,6 +128,7 @@ import {
 import { registerPlugins } from "../plugins/registry";
 import { internalLogger } from "../observability/internal-logger";
 import { withRedaction } from "../observability/redact";
+import { warnAboutSlowPatterns } from "../validator/slow-pattern";
 import { ViewEngine, setViewEngine, type ViewEngineOptions } from "../view";
 import {
   InertiaConfig,
@@ -2032,6 +2033,8 @@ export class MeghApplication implements IMeghApplication {
     await this._mapControllers();
     this.router.processFunctionalRoutes();
     this.routesBuilt = true;
+    // Every DTO a route uses is loaded by now.
+    warnAboutSlowPatterns();
 
     // Start scheduler after DB is ready and controllers are mapped,
     // but before the HTTP server starts accepting traffic.

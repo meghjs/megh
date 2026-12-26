@@ -53,4 +53,10 @@ export function matchesPattern(
 }
 
 /** Helpers the compiled code calls (`H.*`). */
-export const checkHelpers = { isNumber, isLength, matches: matchesPattern };
+export const checkHelpers = {
+  isNumber,
+  isLength,
+  matches: matchesPattern,
+  isTooLong: (value: unknown, max: number) =>
+    typeof value === "string" && !isLength(value, 0, max),
+};

@@ -27,6 +27,7 @@ import {
   ValidationOptions,
 } from "./metadata";
 import { isEmailDefault, usesDefaultEmailOptions } from "./is-email";
+import { trackPattern } from "./slow-pattern";
 import {
   isLength,
   isNumber,
@@ -491,7 +492,7 @@ export function Matches(
   } else {
     modifiers = modifiersOrOptions as string | undefined;
   }
-  return validateBy(
+  const matches = validateBy(
     "matches",
     [pattern, modifiers],
     {
@@ -510,6 +511,11 @@ export function Matches(
     (p) => p + "$property must match $constraint1 regular expression",
     options,
   );
+  return (object, propertyName) => {
+    const owner = object.constructor.name;
+    trackPattern(pattern, modifiers, `${owner}.${String(propertyName)}`);
+    return matches(object, propertyName);
+  };
 }
 
 export function IsEmail(emailOptions?: object, options?: ValidationOptions) {

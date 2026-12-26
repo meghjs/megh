@@ -392,7 +392,7 @@ Every decorator takes an optional last argument, `options?: ValidationOptions`
 | `MinLength` | decorator | `@MinLength(min: number, options?)` |
 | `MaxLength` | decorator | `@MaxLength(max: number, options?)` |
 | `Length` | decorator | `@Length(min: number, max?: number, options?)` |
-| `Matches` | decorator | `@Matches(pattern: RegExp, options?)` or `@Matches(pattern: string \| RegExp, modifiers?: string, options?)` |
+| `Matches` | decorator | `@Matches(pattern: RegExp, options?)` or `@Matches(pattern: string \| RegExp, modifiers?: string, options?)`. Not run on a value over the property's `@MaxLength`. Megh warns at startup about [slow patterns](/core-concept/validation#slow-patterns). |
 | `IsEmail` | decorator | `@IsEmail(emailOptions?: object, options?)` |
 | `IsUUID` | decorator | `@IsUUID(version?, options?)` |
 | `IsUrl` | decorator | `@IsUrl(urlOptions?: object, options?)` |
