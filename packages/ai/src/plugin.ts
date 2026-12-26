@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { definePlugin, getRouteDescriptor, requestContext, type RouteDescriptor } from "@meghjs/core";
+import { withoutCsrfCheck } from "@meghjs/core/internal";
 import { toDefinition, type ToolDefinition, type ToolFilter } from "./registry";
 import { defaultToolName, getToolOptions } from "./tool";
 import { ToolSet, type ToolRuntime, type ToolsConfig } from "./toolset";
@@ -103,13 +104,16 @@ export const aiPlugin = definePlugin({
           headers[RUN_AS_HEADER] = token;
         }
         try {
-          const res = await ctx.http.inject({
-            method: opts.method as any,
-            url: opts.url,
-            query: opts.query,
-            payload: opts.payload as any,
-            headers,
-          });
+          // The model's call, made by the app itself: no form to forge.
+          const res = await withoutCsrfCheck(async () =>
+            ctx.http.inject({
+              method: opts.method as any,
+              url: opts.url,
+              query: opts.query,
+              payload: opts.payload as any,
+              headers,
+            }),
+          );
           return { statusCode: res.statusCode, body: res.body, headers: res.headers };
         } finally {
           if (token) runAs.delete(token);

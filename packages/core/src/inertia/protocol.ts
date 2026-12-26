@@ -3,6 +3,7 @@ import { SystemUseError } from "../common/exceptions/system-exception";
 import { ValidationErrorException } from "../errors/http-exceptions";
 import type { ErrorContext } from "../errors/exception-filter";
 import { sessionOf, type MeghSession } from "../http/session";
+import { viewDefaults } from "../view/defaults";
 import { getViewEngine } from "../view/engine";
 import { HtmlString } from "../view/runtime";
 import { viteOf } from "../vite/vite";
@@ -302,9 +303,8 @@ export async function sendInertia(
   }
 
   // Render first: if the view throws, the error handler can still answer.
-  const session = sessionOf(request);
   const html = getViewEngine().render(config.rootView, {
-    ...(session ? { session } : {}),
+    ...viewDefaults(request),
     page,
     inertia: inertiaMarkup(page, config.rootId),
   });

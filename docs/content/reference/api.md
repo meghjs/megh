@@ -61,6 +61,7 @@ calls chain.
 | `useControllers(controllers: Constructor[] \| { auto: true; path?: string })` | Register controller classes, or scan a directory for them. |
 | `useCors(options: CorsOptions)` | Enable CORS through `@fastify/cors`. |
 | `useSecurityHeaders(options?: SecurityHeadersOptions)` | Send CSP, HSTS, `X-Frame-Options`, `nosniff` and other security headers on every response. Throws if called twice. See [Security](/production/security#add-security-headers). |
+| `useCsrf(options?: CsrfOptions)` | Refuse POST, PUT, PATCH and DELETE requests without a valid CSRF token (403). Needs `useSession()`. Throws if called twice. See [Security](/production/security#turn-on-csrf-protection). |
 | `useRateLimit(options?: RateLimitOptions)` | Limit requests per client per window (default 100 a minute per IP, in memory) and answer 429 over it. Throws if called twice. See [Security](/production/security#add-rate-limits). |
 | `useMultipart(options?: MultipartOptions)` | Enable multipart bodies through `@fastify/multipart`. Defaults: `attachFieldsToBody: true`, 10 MB file size limit. |
 | `useStaticFiles(options: StaticFileOptions)` | Serve static files through `@fastify/static`: `{ root, prefix?, ... }`. |
@@ -538,6 +539,10 @@ Guide: [Security Hardening](/production/security#add-security-headers).
 | `CspDirectiveValue` | type | `string \| string[] \| boolean`. `true` is a bare directive, `false` removes it. |
 | `StrictTransportSecurityOptions` | type | `{ maxAge?: number; includeSubDomains?: boolean; preload?: boolean }`. |
 | `ReferrerPolicy` | type | A `Referrer-Policy` token, such as `"no-referrer"`. |
+| `CsrfOptions` | type | `{ except?: (string \| RegExp)[]; cookie?: boolean }` for `useCsrf()`. `cookie` defaults to `true` with `useInertia()`. |
+| `SkipCsrf` | decorator | `@SkipCsrf()`. Leaves a controller or route out of `useCsrf()`. |
+| `csrfToken` | function | `csrfToken(): string`. The current request's token. Throws without `useCsrf()` or outside a request. |
+| `CsrfException` | class | The 403 `useCsrf()` throws. Extends `ForbiddenException`. |
 | `RateLimit` | decorator | `@RateLimit(options: RouteRateLimitOptions \| false)`. A controller's or route's own limit and counter, or `false` for none. Works without `useRateLimit()`. |
 | `RateLimitOptions` | type | `{ max?, window?, key?, ipv6Subnet?, skip?, store?, redis?, headers?, message?, failOpen?, global? }` for `useRateLimit()`. `redis` takes `RedisConnectionOptions`. `ipv6Subnet` (default 64) groups IPv6 clients by prefix with the default key. |
 | `RouteRateLimitOptions` | type | `{ max?: number; window?: RateLimitWindow; key?: (req) => string \| Promise<string> }`. |

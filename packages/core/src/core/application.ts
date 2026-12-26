@@ -59,6 +59,7 @@ import {
 import {
   installSession,
   loginRedirectFilter,
+  type InstalledSession,
   type SessionOptions,
   type SessionStore,
 } from "../http/session";
@@ -119,6 +120,11 @@ import {
   RateLimitStore,
   installRateLimit,
 } from "../security/rate-limit";
+import {
+  assertCsrfOptions,
+  installCsrf,
+  type CsrfOptions,
+} from "../security/csrf";
 import { registerPlugins } from "../plugins/registry";
 import { internalLogger } from "../observability/internal-logger";
 import { withRedaction } from "../observability/redact";
@@ -237,6 +243,8 @@ export class MeghApplication implements IMeghApplication {
   /** Gate bound to this application's registry (safe across multiple apps). */
   readonly gate: Gate = Gate.forRegistry(this.gateRegistry);
   private usesSession = false;
+  private sessions: InstalledSession | undefined;
+  private csrfOptions: CsrfOptions | undefined;
   private envSchemas: Constructor<object>[] = [];
   private rateLimitOptions: RateLimitOptions | undefined;
   /** The rate limit store Megh created, closed on shutdown. */
@@ -1160,6 +1168,7 @@ export class MeghApplication implements IMeghApplication {
       ),
       on("Socket.IO", this._hasWebsocket),
       on("Sessions", this.usesSession),
+      on("CSRF protection", Boolean(this.csrfOptions)),
       on("Rate limit", Boolean(this.rateLimitOptions)),
       on("Security headers", this.usesSecurityHeaders),
       on("Compression", this.usesCompression),
@@ -1210,14 +1219,35 @@ export class MeghApplication implements IMeghApplication {
     if (this.usesSession) {
       throw new SystemUseError("[Megh] useSession() is already on.");
     }
-    const { store, ownsStore } = installSession(this.fastify, options);
+    this.sessions = installSession(this.fastify, options);
     this.usesSession = true;
-    if (ownsStore) this.ownedSessionStore = store;
+    if (this.sessions.ownsStore) this.ownedSessionStore = this.sessions.store;
     if (options.loginPath !== undefined) {
       this.errorHandler.addFallbackFilter(
         loginRedirectFilter(options.loginPath),
       );
     }
+    return this;
+  }
+
+  /**
+   * Refuse POST, PUT, PATCH and DELETE requests without a valid CSRF token,
+   * with a 403 {@link CsrfException}. Needs `useSession()`.
+   *
+   *   app.useSession({ loginPath: "/login" });
+   *   app.useCsrf({ except: ["/webhooks/*"] });
+   *
+   * Forms send the token with `@csrf`, scripts in an `X-CSRF-Token` header.
+   * Inertia sends it by itself. Requests with a bearer token and no session
+   * aren't checked.
+   */
+  useCsrf(options: CsrfOptions = {}) {
+    this.assertNotStarted("useCsrf");
+    if (this.csrfOptions) {
+      throw new SystemUseError("[Megh] useCsrf() is already on.");
+    }
+    assertCsrfOptions(options);
+    this.csrfOptions = options;
     return this;
   }
 
@@ -1828,6 +1858,17 @@ export class MeghApplication implements IMeghApplication {
     this.installErrorHandling();
     // Session apps post forms; without a parser Fastify answers 415.
     if (this.usesSession) addFormParserLast(this.fastify);
+    if (this.csrfOptions) {
+      if (!this.sessions) {
+        throw new SystemUseError(
+          "[Megh] useCsrf() needs sessions: call app.useSession() too.",
+        );
+      }
+      installCsrf(this.fastify, this.sessions, {
+        ...this.csrfOptions,
+        cookie: this.csrfOptions.cookie ?? Boolean(this.inertia),
+      });
+    }
 
     await this.fastify.ready();
 

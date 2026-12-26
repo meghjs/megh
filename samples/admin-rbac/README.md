@@ -122,9 +122,8 @@ Grotesk and JetBrains Mono. The pages use the kit's classes (`m-btn`,
   (never passwords), and redirects to the form.
 - **CSRF.** The session cookie is `SameSite=Lax`, so other sites' forms
   don't send it. As a second layer, `SameOriginMiddleware` refuses POSTs whose
-  `Origin` (or `Referer`) is another site. The forms don't use `@csrf`: Megh
-  renders that token but doesn't verify it yet, and the form parser drops the
-  `_token` field before a middleware could check it.
+  `Origin` (or `Referer`) is another site. The forms don't use `@csrf`.
+  A new app can use `app.useCsrf()` instead, which checks that token.
 - **Guard rails.** Admins can't delete themselves, remove their own admin role
   or deactivate themselves. The `admin` and `user` roles can't be deleted and
   keep their slugs, because the code looks them up by slug.

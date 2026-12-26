@@ -193,6 +193,13 @@ Errors are flashed, so they appear on the next request only. Each visitor's
 errors are stored in their own session. Without `useSession()`, a validation
 error is a normal 400.
 
+## CSRF protection
+
+With `app.useSession()` and `app.useCsrf()`, pages also set an `XSRF-TOKEN`
+cookie. The Inertia client sends it back in an `X-XSRF-TOKEN` header by itself,
+so forms need no token field. See
+[Turn on CSRF protection](/production/security#turn-on-csrf-protection).
+
 ## Redirects
 
 A `302` after an Inertia `PUT`, `PATCH`, `DELETE` or `QUERY` request is sent
