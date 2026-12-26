@@ -1,5 +1,5 @@
 import type { IncomingMessage } from "http";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 
 /** HTTP methods a form may ask for with `_method`. */
 export const OVERRIDABLE_METHODS = ["PUT", "PATCH", "DELETE"] as const;
@@ -16,6 +16,32 @@ type RawRequest = IncomingMessage & {
   /** The method the client sent, when `_method` replaced it. */
   originalMethod?: string;
 };
+
+/** The `_token` field of each parsed form, for `useCsrf()` to check. */
+const formTokens = new WeakMap<object, unknown>();
+
+/**
+ * @internal The `_token` a form sent, removed from the body if it's still
+ * there: a multipart form, or a body the app's own form parser read. A
+ * repeated field isn't a token.
+ */
+export function takeFormToken(request: FastifyRequest): string | undefined {
+  let token = formTokens.get(request);
+  const type = String(request.headers["content-type"] ?? "").toLowerCase();
+  const body = request.body as Record<string, unknown> | null | undefined;
+  if (
+    (type.startsWith(URLENCODED) || type.startsWith(MULTIPART)) &&
+    body !== null &&
+    typeof body === "object" &&
+    Object.prototype.hasOwnProperty.call(body, "_token")
+  ) {
+    // @fastify/multipart wraps each field: { value, fieldname, ... }.
+    const field = body._token as { value?: unknown } | string | null;
+    token ??= typeof field === "object" ? field?.value : field;
+    delete body._token;
+  }
+  return typeof token === "string" ? token : undefined;
+}
 
 /** Parse a urlencoded body; a repeated field (`tags=a&tags=b`) becomes an array. */
 export function parseForm(body: string): Record<string, string | string[]> {
@@ -190,8 +216,9 @@ export function addFormParser(app: FastifyInstance) {
   app.addContentTypeParser(
     URLENCODED,
     { parseAs: "string" },
-    (_req, body, done) => {
+    (req, body, done) => {
       const fields = parseForm(body as string);
+      if (fields._token !== undefined) formTokens.set(req, fields._token);
       for (const key of FORM_ONLY_FIELDS) delete fields[key];
       done(null, fields);
     },

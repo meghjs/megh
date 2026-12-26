@@ -256,6 +256,10 @@ postCallback(@Param("provider") provider: string, @Session() session: MeghSessio
 }
 ```
 
+With [`app.useCsrf()`](/production/security#turn-on-csrf-protection), add
+`@SkipCsrf()` to this route: Apple can't send your token, and the callback
+checks its own `state`.
+
 The form body is parsed for you. The sign-in cookie for Apple is
 `SameSite=None; Secure`, because a cross-site POST doesn't carry `Lax`
 cookies, so the app must be served over https (localhost is fine while
