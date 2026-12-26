@@ -104,6 +104,8 @@ also installs React Fast Refresh before the entry runs.
 - The page is served by Megh, and modules come from the dev server. Vite
   allows cross-origin requests from `localhost` and `127.0.0.1` by default.
   If you open the app under another host name, set `server.cors`.
+- [`app.useSecurityHeaders()`](/production/security#add-security-headers)
+  allows the dev server in its policy while it runs.
 - With [Inertia](/advanced/inertia), the asset version is `"hot"` while the
   dev server runs, so updates never force a full reload.
 - Pass `--no-hmr` to build with `vite build --watch` instead: the page then

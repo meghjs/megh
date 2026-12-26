@@ -205,6 +205,15 @@ describe("megh new confirmation", () => {
     expect(fs.existsSync(path.join(root, "src", "controllers"))).toBe(false);
   });
 
+  it("turns on security headers in every kind of app", async () => {
+    const kinds = { api: {}, mini: { minimal: true }, web: { mvc: true }, spa: { inertia: "vue" } } as const;
+    for (const [name, opts] of Object.entries(kinds)) {
+      const root = await createApplication(name, { cwd: tmp, skipInstall: true, yes: true, ...opts });
+      const app = fs.readFileSync(path.join(root, "src", "app.ts"), "utf8");
+      expect(app.match(/^app\.useSecurityHeaders\(\);$/gm), name).toHaveLength(1);
+    }
+  });
+
   it("asks again even for choices given as flags", async () => {
     terminal();
     queue.push({ action: "back" }, { appType: "api" }, { pm: "npm" }, { module: "commonjs" }, { features: [] });

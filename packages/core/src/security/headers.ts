@@ -4,7 +4,10 @@
  * @email xtrinsic96@gmail.com
  * @url https://github.com/xtareq
  */
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { requestContext } from "../observability/request-context";
+import { viteOf } from "../vite/vite";
+import { CSP_NONCE_KEY } from "./csp-nonce";
 
 /** A CSP directive value: one source, a list, `true` for a bare directive, `false` to drop it. */
 export type CspDirectiveValue = string | string[] | boolean;
@@ -51,7 +54,7 @@ export interface SecurityHeadersOptions {
   strictTransportSecurity?: boolean | StrictTransportSecurityOptions;
   /** `X-Frame-Options`. Defaults to `SAMEORIGIN`. */
   frameOptions?: false | "DENY" | "SAMEORIGIN";
-  /** `Referrer-Policy`. Defaults to `no-referrer`. */
+  /** `Referrer-Policy`. Defaults to `same-origin`: other sites never see the URL. */
   referrerPolicy?: false | ReferrerPolicy | ReferrerPolicy[];
   /** `Cross-Origin-Opener-Policy`. Defaults to `same-origin`. */
   crossOriginOpenerPolicy?:
@@ -97,6 +100,7 @@ const FIXED_HEADERS: Record<string, string> = {
 /** Turn the options into the final header list, once at startup. */
 export function buildSecurityHeaders(
   options: SecurityHeadersOptions = {},
+  request: CspRequest = { https: true },
 ): [string, string][] {
   const headers = new Map<string, [string, string]>();
   const set = (name: string, value: string) =>
@@ -109,7 +113,7 @@ export function buildSecurityHeaders(
       cspOptions.reportOnly
         ? "Content-Security-Policy-Report-Only"
         : "Content-Security-Policy",
-      buildCsp(cspOptions),
+      buildCsp(cspOptions, request),
     );
   }
 
@@ -140,7 +144,7 @@ export function buildSecurityHeaders(
   const frame = options.frameOptions ?? "SAMEORIGIN";
   if (frame) set("X-Frame-Options", frame);
 
-  const referrer = options.referrerPolicy ?? "no-referrer";
+  const referrer = options.referrerPolicy ?? "same-origin";
   if (referrer) {
     set(
       "Referrer-Policy",
@@ -167,12 +171,40 @@ export function buildSecurityHeaders(
   return [...headers.values()];
 }
 
-function buildCsp(options: ContentSecurityPolicyOptions): string {
+/** What the policy depends on besides the options. */
+type CspRequest = {
+  /** Over plain HTTP, `upgrade-insecure-requests` would break the page's own files. */
+  https: boolean;
+  /** The Vite dev server's origin, in development. */
+  devServer?: string | null;
+  nonce?: string;
+};
+
+function buildCsp(
+  options: ContentSecurityPolicyOptions,
+  { https, devServer, nonce }: CspRequest,
+): string {
   const directives = new Map<string, CspDirectiveValue>(
     options.useDefaults === false ? [] : Object.entries(DEFAULT_CSP_DIRECTIVES),
   );
   for (const [key, value] of Object.entries(options.directives ?? {})) {
     directives.set(kebabCase(key), value);
+  }
+
+  // Asked for by the app, it is sent either way.
+  const asked = Object.keys(options.directives ?? {}).map(kebabCase);
+  if (!https && !asked.includes("upgrade-insecure-requests")) {
+    directives.delete("upgrade-insecure-requests");
+  }
+  if (devServer) {
+    const socket = devServer.replace(/^http/, "ws");
+    for (const name of ["script-src", "style-src", "img-src", "font-src"]) {
+      allow(directives, name, devServer);
+    }
+    allow(directives, "connect-src", devServer, socket);
+  }
+  if (nonce && needsNonce(directives)) {
+    allow(directives, "script-src", `'nonce-${nonce}'`);
   }
 
   const parts: string[] = [];
@@ -203,6 +235,35 @@ function buildCsp(options: ContentSecurityPolicyOptions): string {
   return parts.join("; ");
 }
 
+/** The sources in force for `name`, which falls back to `default-src`. */
+function sourcesOf(directives: Map<string, CspDirectiveValue>, name: string) {
+  const own = directives.get(name);
+  const value =
+    own === undefined || own === false ? directives.get("default-src") : own;
+  if (value === undefined || typeof value === "boolean") return undefined;
+  return Array.isArray(value) ? value : [value];
+}
+
+/** Add sources to a directive. One the policy doesn't restrict stays that way. */
+function allow(
+  directives: Map<string, CspDirectiveValue>,
+  name: string,
+  ...sources: string[]
+) {
+  const current = sourcesOf(directives, name);
+  if (!current) return;
+  directives.set(name, [...current.filter((s) => s !== "'none'"), ...sources]);
+}
+
+/**
+ * Browsers ignore `'unsafe-inline'` once there is a nonce, so a policy that
+ * has it is left alone.
+ */
+function needsNonce(directives: Map<string, CspDirectiveValue>) {
+  const sources = sourcesOf(directives, "script-src");
+  return !!sources && !sources.join(" ").includes("'unsafe-inline'");
+}
+
 function kebabCase(key: string): string {
   return key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 }
@@ -226,21 +287,76 @@ const CSP_HEADERS = new Set([
  * `cspExemptPrefix` returns a path (the API docs page) whose responses get
  * no CSP from here: Swagger UI sends its own, and Scalar needs inline script.
  * It is read on each request, since `useOpenApi()` may be called later.
+ *
+ * The policy allows two things Megh itself puts in pages: files from the Vite
+ * dev server while it runs (never in production), and, by nonce, the inline
+ * scripts of `@react` and `@vite`.
  */
 export function installSecurityHeaders(
   app: FastifyInstance,
   options?: SecurityHeadersOptions,
   cspExemptPrefix: () => string | undefined = () => undefined,
 ) {
-  const headers = buildSecurityHeaders(options);
-  const withoutCsp = headers.filter(
+  const overHttps = buildSecurityHeaders(options);
+  const overHttp = buildSecurityHeaders(options, { https: false });
+  const withoutCsp = overHttps.filter(
     ([name]) => !CSP_HEADERS.has(name.toLowerCase()),
   );
+  const cspOf = (headers: [string, string][]) =>
+    headers.find(([name]) => CSP_HEADERS.has(name.toLowerCase()));
+
+  // A policy from `headers: { 'Content-Security-Policy': ... }` is sent as written.
+  const hasNonce =
+    options?.contentSecurityPolicy !== false &&
+    !Object.keys(options?.headers ?? {}).some((name) =>
+      CSP_HEADERS.has(name.toLowerCase()),
+    ) &&
+    cspOf(overHttps)![1] !==
+      cspOf(buildSecurityHeaders(options, { https: true, nonce: "x" }))![1];
+
+  const headersFor = (request: FastifyRequest) => {
+    const https = request.protocol === "https";
+    const devServer = viteOf(app)?.hot();
+    return devServer
+      ? buildSecurityHeaders(options, { https, devServer })
+      : https
+        ? overHttps
+        : overHttp;
+  };
+
   app.addHook("onRequest", (request, reply, done) => {
     const prefix = cspExemptPrefix();
-    const list = prefix && isUnder(request.url, prefix) ? withoutCsp : headers;
+    const exempt = prefix && isUnder(request.url, prefix);
+    const list = exempt ? withoutCsp : headersFor(request);
     for (const [name, value] of list) reply.header(name, value);
+    if (hasNonce && !exempt && requestContext.active) {
+      requestContext.set(CSP_NONCE_KEY, {});
+    }
     done();
+  });
+
+  if (!hasNonce) return;
+
+  // Rendering is over here, so it is known whether a script asked for a nonce.
+  app.addHook("onSend", (request, reply, payload, done) => {
+    const nonce = requestContext.active
+      ? requestContext.get(CSP_NONCE_KEY)?.value
+      : undefined;
+    if (nonce) {
+      const [name, sent] = cspOf(headersFor(request))!;
+      // A policy the route set itself is left alone.
+      if (reply.getHeader(name) === sent) {
+        const [, value] = cspOf(
+          buildSecurityHeaders(options, {
+            https: request.protocol === "https",
+            devServer: viteOf(app)?.hot(),
+            nonce,
+          }),
+        )!;
+        reply.header(name, value);
+      }
+    }
+    done(null, payload);
   });
 }
 

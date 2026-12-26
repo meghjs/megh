@@ -1,6 +1,7 @@
 import { TemplateError } from "./errors";
 import { requestContext } from "../observability/request-context";
 import { currentSession } from "../http/session";
+import { nonceAttribute } from "../security/csp-nonce";
 import { gate } from "../security/gate";
 import { currentVite } from "../vite/vite";
 
@@ -117,6 +118,11 @@ export class RenderContext {
     const vite = currentVite();
     const list = entries.flat();
     return list.length ? vite.tags(list) : vite.tags();
+  }
+
+  /** The nonce attribute of an `@react` script, under `app.useSecurityHeaders()`. */
+  nonce() {
+    return nonceAttribute();
   }
 
   /** An id unique within this render, e.g. for `@react` mount points. */
