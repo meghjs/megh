@@ -12,6 +12,15 @@ import pino from "pino";
 
 vi.mock("pino");
 
+const redaction = {
+  formatters: { log: expect.any(Function) },
+  serializers: {
+    err: expect.any(Function),
+    req: expect.any(Function),
+    res: expect.any(Function),
+  },
+};
+
 const prettyTransport = {
   target: "pino-pretty",
   options: {
@@ -42,6 +51,7 @@ describe("LoggerService constructor", () => {
     expect(mockPino).toHaveBeenCalledWith({
       level: "info",
       mixin: expect.any(Function),
+      ...redaction,
     });
   });
 
@@ -51,6 +61,7 @@ describe("LoggerService constructor", () => {
     expect(mockPino).toHaveBeenCalledWith({
       level: "debug",
       mixin: expect.any(Function),
+      ...redaction,
     });
   });
 
@@ -67,6 +78,7 @@ describe("buildLoggerOptions", () => {
     expect(buildLoggerOptions({}, { NODE_ENV: "production" })).toEqual({
       level: "info",
       mixin: expect.any(Function),
+      ...redaction,
     });
   });
 
@@ -74,6 +86,7 @@ describe("buildLoggerOptions", () => {
     expect(buildLoggerOptions({ pretty: true, level: "warn" }, {})).toEqual({
       level: "warn",
       mixin: expect.any(Function),
+      ...redaction,
       transport: prettyTransport,
     });
   });
@@ -81,6 +94,6 @@ describe("buildLoggerOptions", () => {
   it("should prefer config.level over LOG_LEVEL", () => {
     expect(
       buildLoggerOptions({ level: "error" }, { LOG_LEVEL: "debug" }),
-    ).toEqual({ level: "error", mixin: expect.any(Function) });
+    ).toEqual({ level: "error", mixin: expect.any(Function), ...redaction });
   });
 });

@@ -69,15 +69,19 @@ the real name goes in the RFC 5987 `filename*` parameter.
 
 ### Logs leave out credentials
 
-- Error logs record the method, URL, status and error. Request headers and
-  bodies are not logged.
+- Error logs record the method, path, status and error. Query strings, request
+  headers and bodies are not logged.
+- Fields named like a secret (`password`, `accessToken`, `authorization`) are
+  written as `[Redacted]` at any depth. See [Logging](/advanced/logging#secrets).
 - Database passwords are replaced by `***` in connection log lines and
   connection errors.
 - A client's `x-request-id` is only reused if it matches
   `^[\w.:-]{1,128}$`; anything else is replaced by a generated ID, so it
   can't forge log lines.
 
-The URL includes the query string, so keep tokens out of query parameters.
+Redaction goes by field name, so it can't find a secret inside an error message.
+A proxy in front of the app may log full URLs, so keep tokens out of query
+parameters where you can.
 
 ## Checklist
 

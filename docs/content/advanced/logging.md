@@ -48,11 +48,48 @@ startup:
 ```ts
 import { LoggerService } from '@meghjs/core';
 
-LoggerService.configure({ level: 'debug' });     // also: pretty, destination
+LoggerService.configure({ level: 'debug' });     // also: pretty, destination, redact
 
 const log = LoggerService.child({ module: 'billing' });
 log.info('invoice sent');
 ```
+
+## Secrets
+
+Fields that usually hold secrets are written as `[Redacted]`, however deep they
+are in the object:
+
+```ts
+this.logger.info('signed in', { email, password, session: { accessToken } });
+// {"email":"ana@example.com","password":"[Redacted]","session":{"accessToken":"[Redacted]"}}
+```
+
+- **Redacted names:** `authorization`, `proxy-authorization`, `cookie`,
+  `cookies`, `set-cookie`, and names ending in `password`, `passwd`,
+  `passphrase`, `token`, `secret`, `apiKey` or `privateKey`. Password hashes and
+  confirmations count too. Case, `-` and `_` don't matter, so `X-Api-Key` and
+  `newPassword` match.
+- **Where:** nested objects, arrays, class instances, `child()` fields, and the
+  fields other libraries add to errors, such as the request headers on an Axios
+  error.
+- **Kept as they are:** `true`, `false`, `null` and empty strings, so
+  `hasPassword: true` stays readable.
+
+Add your own names, or turn redaction off:
+
+```ts
+LoggerService.configure({ redact: ['nationalId', 'iban'] }); // on top of Megh's
+LoggerService.configure({ redact: false });                  // writes secrets
+```
+
+::: warning
+Redaction goes by field name. It can't find a secret inside text, so don't put
+one in a log message or an error message:
+
+```ts
+throw new Error(`Login failed for ${email} with ${password}`); // ends up in the log
+```
+:::
 
 ## Request IDs
 
@@ -93,4 +130,19 @@ Megh.createApplication({ requestId: false });
 ## Fastify request logs
 
 Megh does not pass this logger to Fastify. To route Fastify's request logs
-through the same pino instance, use `LoggerService.getPino()`.
+through the same pino instance, use `LoggerService.getPino()`:
+
+```ts
+Megh.createApplication({ server: { loggerInstance: LoggerService.getPino() } });
+```
+
+They record the path without the query string, because links such as
+`/reset-password?token=…` carry secrets there. The same goes for Fastify's own
+logger (`server: { logger: true }`). To log something else, write your own
+serializer:
+
+```ts
+Megh.createApplication({
+  server: { logger: { serializers: { req: (req) => ({ url: req.url }) } } },
+});
+```

@@ -1020,7 +1020,7 @@ Guide: [Logging](/advanced/logging).
 | Export | Kind | Signature / description |
 | --- | --- | --- |
 | `LoggerService` | class | Application logger backed by one shared pino instance. Injectable. `info`, `error`, `warn`, `debug`, `fatal`, `trace` take `(message: string, obj?: any)`; `getLogger()` returns the pino logger. |
-| `LoggerConfig` | interface | `{ level?, pretty?, destination? }`. |
+| `LoggerConfig` | interface | `{ level?, pretty?, destination?, redact? }`. `redact` adds field names to the [redacted ones](/advanced/logging#secrets); `false` turns redaction off. |
 | `buildLoggerOptions` | function | `buildLoggerOptions(config?, env?): pino.LoggerOptions`. The pino options Megh uses. |
 | `getRequestId` | function | `getRequestId(): string \| undefined`. The ID of the request being handled. |
 | `requestContext` | object | Per-request values: `get`, `getOrThrow`, `has`, `set`, `delete`, `user`, `getUser<T>()`, `requestId`, `active`, `run(fn, init?)`. See [Request Context](/core-concept/request-context). |
