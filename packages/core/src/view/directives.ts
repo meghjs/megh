@@ -213,7 +213,7 @@ ${key ? `const ${key} = ${items}[${i}][0];` : ""} const ${value} = ${items}[${i}
     // ---------- output helpers ----------
     json: (a, ctx, t) => `__out += __rt.json(${ctx.expect(a, t)});`,
     csrf: () =>
-      "__out += '<input type=\"hidden\" name=\"_token\" value=\"' + __rt.escape(__data.csrfToken) + '\">';",
+      "__out += '<input type=\"hidden\" name=\"_token\" value=\"' + __rt.escape(__rt.csrfToken(__data)) + '\">';",
     // Tags loading a Vite entry: @vite('frontend/app.ts'), or @vite for useVite({ entry }).
     vite: (a) => `__out += __rt.vite(${a ?? ""});`,
     // The Inertia page-data script and mount element, in the root view.

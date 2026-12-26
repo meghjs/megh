@@ -525,7 +525,8 @@ return Results.Redirect('/todos');
 
 ### CSRF token
 
-`@csrf` adds a hidden `_token` input with the `csrfToken` you pass to the view:
+`@csrf` adds a hidden `_token` input, which
+[`app.useCsrf()`](/production/security#turn-on-csrf-protection) checks:
 
 ```html
 <form method="post" action="/todos">
@@ -535,10 +536,21 @@ return Results.Redirect('/todos');
 </form>
 ```
 
-Megh doesn't check the token yet. `useMethodOverride()` and `useSession()`
-drop the `_token` field from the parsed body. Until it's checked, rely on
-the session cookie's `SameSite=Lax` (the default), and compare the `Origin`
-header in a middleware if you need more.
+```ts [src/app.ts]
+app.useSession();
+app.useCsrf();
+```
+
+Put it in every form that posts to your app. The token comes from the session,
+so there's nothing to pass to the view, and it works in included views and
+components. `_token` is removed before your handler and its DTO see the body.
+Never put `@csrf` in a form that posts to another site: it would give that site
+the token.
+
+For scripts, `csrfToken()` in a view prints the token alone; see
+[Turn on CSRF protection](/production/security#turn-on-csrf-protection).
+Without `useCsrf()`, `@csrf` prints the `csrfToken` you pass to the view, and
+nothing checks it.
 
 ### PUT, PATCH and DELETE
 
@@ -670,7 +682,7 @@ app.getViews().share('appName', 'My App');
 
 ::: warning
 Shared data is the same for every request. Pass per-request values (the
-current user, page data, the CSRF token) to `Results.View` instead.
+current user, page data) to `Results.View` instead.
 :::
 
 ## React islands {#react}
@@ -861,7 +873,7 @@ describe('home page', () => {
 | `@break` `@continue` / `@break(cond)` `@continue(cond)`                                            | Loop control                                                               |
 | `@js(const x = 1)` / `@js … @endjs`                                                                | Inline JavaScript block                                                    |
 | `@json(value)`                                                                                     | Escaped JSON safe inside `<script>`                                        |
-| `@csrf` `@method('PUT')`                                                                           | Hidden form inputs (`@csrf` reads `csrfToken`), see [Forms](#forms)        |
+| `@csrf` `@method('PUT')`                                                                           | Hidden form inputs (`@csrf` needs `useCsrf()`), see [Forms](#forms)        |
 | `@auth` … `@else` … `@endauth` / `@guest` … `@endguest`                                            | Logged in or not, per `useAuthentication()`                                |
 | `@session('status')` … `{{ value }}` … `@endsession`                                               | Flashed or stored session value, only when set                             |
 | `@can('edit-post', post)` … `@else` … `@endcan` / `@cannot(...)` … `@endcannot`                    | Permission checks with [gates](/core-concept/gates)                        |

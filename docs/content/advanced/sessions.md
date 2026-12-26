@@ -192,7 +192,7 @@ precedence.
 ```html [views/layouts/app.megh.html]
 <nav>
   @auth
-    <form method="post" action="/logout"><button>Log out</button></form>
+    <form method="post" action="/logout">@csrf <button>Log out</button></form>
   @else
     <a href="/login">Log in</a>
   @endauth
@@ -220,6 +220,13 @@ precedence.
   flashed values included, with the value as `value`.
 - `@can('gate', ...args)` … `@endcan` renders when the user passes the
   [gate](/core-concept/gates); `@cannot` … `@endcannot` when they don't. Both take `@else`.
+
+## CSRF protection
+
+Turn on `app.useCsrf()` next to `useSession()`, and put `@csrf` in your forms.
+It stops other sites from posting to your app with a visitor's session. The
+token changes when you call `session.regenerate()`. See
+[Turn on CSRF protection](/production/security#turn-on-csrf-protection).
 
 ## Stores
 

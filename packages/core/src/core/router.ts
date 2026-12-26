@@ -106,6 +106,7 @@ import {
 import mime from "mime";
 import { HTTPMethods, FastifyInstance, FastifyReply } from "fastify";
 import { ViewResult, sendView } from "../view/result";
+import { CSRF_SKIP_CONFIG_KEY, skipsCsrf } from "../security/csrf";
 import { InertiaResult } from "../inertia/result";
 import { sendInertia } from "../inertia/protocol";
 import { assertParamTypes } from "../http/params";
@@ -1079,6 +1080,7 @@ export class MeghRouter {
         ...featureFilters,
       ];
 
+      const _skipCsrf = skipsCsrf(ctrl.constructor, method);
       const _rateLimit = getDeclaredRateLimit(ctrl.constructor, method);
       if (_rateLimit) this.hasRouteRateLimits = true;
       // Shared by every URL this handler is registered under.
@@ -1184,6 +1186,7 @@ export class MeghRouter {
               [RATE_LIMIT_CONFIG_KEY]: _rateLimit,
             }),
             ...(_rateLimitId && { [RATE_LIMIT_ROUTE_ID_KEY]: _rateLimitId }),
+            ...(_skipCsrf && { [CSRF_SKIP_CONFIG_KEY]: true }),
           },
           handler:
             _fastHandler ??

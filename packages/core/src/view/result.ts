@@ -1,6 +1,6 @@
 import type { FastifyReply } from "fastify";
 import { getViewEngine } from "./engine";
-import { sessionOf } from "../http/session";
+import { viewDefaults } from "./defaults";
 
 /**
  * A rendered HTML page as a route result. Return it from a controller or a
@@ -46,8 +46,7 @@ export function view(
 export function sendView(res: FastifyReply, result: ViewResult) {
   // Render first: if the template throws, nothing has been written yet and
   // Fastify's error handler can still answer.
-  const session = sessionOf(res.request);
-  const html = result.render(session ? { session } : {});
+  const html = result.render(viewDefaults(res.request));
   for (const [k, v] of Object.entries(result.headers)) res.header(k, v);
   return res
     .code(result.statusCode)
