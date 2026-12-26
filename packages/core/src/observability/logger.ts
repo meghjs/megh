@@ -1,5 +1,6 @@
 import pino from "pino";
 import { AppService } from "../common/decorators";
+import { createRedactor, redactChildren, redactionOptions } from "./redact";
 import { getRequestId } from "./request-context";
 
 export interface LoggerConfig {
@@ -12,6 +13,13 @@ export interface LoggerConfig {
   pretty?: boolean;
   /** Where to write JSON lines. Defaults to stdout. Ignored when `pretty`. */
   destination?: pino.DestinationStream;
+  /**
+   * More field names to redact, on top of Megh's own (`authorization`,
+   * `cookie`, and names ending in `password`, `token`, `secret`, `apiKey` or
+   * `privateKey`). Case, `-` and `_` don't matter. `false` turns redaction
+   * off and writes secrets to the log.
+   */
+  redact?: string[] | false;
 }
 
 function isPinoPrettyInstalled(): boolean {
@@ -34,7 +42,7 @@ function requestIdMixin(): Record<string, unknown> {
  * development (`NODE_ENV === "development"`) when pino-pretty is installed.
  */
 export function buildLoggerOptions(
-  config: Pick<LoggerConfig, "level" | "pretty"> = {},
+  config: Pick<LoggerConfig, "level" | "pretty" | "redact"> = {},
   env: NodeJS.ProcessEnv = process.env,
 ): pino.LoggerOptions {
   const level = config.level ?? env.LOG_LEVEL ?? "info";
@@ -42,11 +50,16 @@ export function buildLoggerOptions(
     config.pretty ??
     (env.NODE_ENV === "development" && isPinoPrettyInstalled());
 
-  if (!pretty) return { level, mixin: requestIdMixin };
-
-  return {
+  const options: pino.LoggerOptions = {
     level,
     mixin: requestIdMixin,
+    ...(config.redact !== false &&
+      redactionOptions(createRedactor(config.redact))),
+  };
+  if (!pretty) return options;
+
+  return {
+    ...options,
     transport: {
       target: "pino-pretty",
       options: {
@@ -90,10 +103,13 @@ export class LoggerService {
 
   private static create(config: LoggerConfig = {}): pino.Logger {
     const options = buildLoggerOptions(config);
-    if (!options.transport && config.destination) {
-      return pino(options, config.destination);
-    }
-    return pino(options);
+    const logger =
+      !options.transport && config.destination
+        ? pino(options, config.destination)
+        : pino(options);
+    return config.redact === false
+      ? logger
+      : redactChildren(logger, createRedactor(config.redact));
   }
 
   private logger: pino.Logger;

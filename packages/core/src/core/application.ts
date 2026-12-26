@@ -127,6 +127,7 @@ import {
 } from "../security/csrf";
 import { registerPlugins } from "../plugins/registry";
 import { internalLogger } from "../observability/internal-logger";
+import { withRedaction } from "../observability/redact";
 import { ViewEngine, setViewEngine, type ViewEngineOptions } from "../view";
 import {
   InertiaConfig,
@@ -267,6 +268,9 @@ export class MeghApplication implements IMeghApplication {
         genReqId: createRequestIdGenerator(requestIdHeader, requestId.generate),
       }),
       ...options?.server,
+      ...(options?.server?.logger && {
+        logger: withRedaction(options.server.logger) as any,
+      }),
       ajv: {
         customOptions: {
           strict: false,
