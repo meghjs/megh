@@ -214,6 +214,37 @@ starts, with the `npm i` command to run.
 An address containing an unpaired UTF-16 surrogate fails `@IsEmail` with the
 normal 400 (class-validator throws on it, which becomes a 500).
 
+### Slow patterns
+
+Some regular expressions take exponential time on input that almost matches.
+`/^(a+)+$/` needs about a second for 27 characters, and twice that for each one more, and
+nothing else runs on the server meanwhile (this attack is called ReDoS). Megh
+warns when the app starts:
+
+```
+@Matches(/^(\w+\s?)*$/) on ProfileDto.name can block the server: ...
+```
+
+It happens when a loop can match the same text in more than one way. Here
+`\s?` may be missing, so `abc` is one word, or two, or three. Make each part
+match in one way:
+
+```ts
+export class ProfileDto {
+  @MaxLength(100)
+  @Matches(/^\w+(\s\w+)*$/) // a space is required between words
+  name!: string;
+}
+```
+
+- Add `@MaxLength(n)` or `@Length(min, max)` next to `@Matches`. A longer value
+  fails without running the pattern. The limit alone doesn't make a slow
+  pattern safe, since 30 characters can be enough.
+- The check is a warning, not protection. It covers Megh's `@Matches`, not
+  class-validator's or a `RegExp` in your own code, and it doesn't report
+  patterns that are only slow on very long text, such as `/\s+$/`. `@MaxLength`
+  takes care of those.
+
 ## Nested objects
 
 Mark the property with `@ValidateNested()` and give its class with

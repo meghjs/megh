@@ -184,6 +184,21 @@ function message(rule: ValidationRule, object: any, value: any): string {
 const isArrayLike = (v: any) =>
   Array.isArray(v) || v instanceof Set || v instanceof Map;
 
+/** The `@MaxLength` or `@Length` maximum checked on the same values as `rule`. */
+function maxLengthOf(checks: ValidationRule[], rule: ValidationRule) {
+  const limits = checks
+    .filter((r) => !r.custom && !!r.each === !!rule.each)
+    .map((r) =>
+      r.name === "maxLength"
+        ? r.constraints[0]
+        : r.name === "isLength"
+          ? r.constraints[1]
+          : undefined,
+    )
+    .filter((max): max is number => Number.isFinite(max));
+  return limits.length > 0 ? Math.min(...limits) : undefined;
+}
+
 /** Items of an array, Set or Map, as `each: true` checks them. */
 function items(v: any): any[] {
   if (v instanceof Map) return Array.from(v.values());
@@ -305,8 +320,17 @@ function compileCheck(rules: ValidationRule[]): CheckFn {
     "}",
   );
 
-  const test = (rule: ValidationRule, j: number, x: string) => {
+  const test = (
+    rule: ValidationRule,
+    j: number,
+    x: string,
+    max?: number,
+  ): string => {
     const check = rule.check!;
+    // Too long already fails; don't run a pattern on it, which could be slow.
+    if (max !== undefined) {
+      return `(H.isTooLong(${x}, ${max}) || ${test(rule, j, x)})`;
+    }
     if (check.inline) return check.inline(x, `k${j}`, `p${j}`);
     return `f${j}(${x}, k${j}, p${j})`;
   };
@@ -329,6 +353,8 @@ function compileCheck(rules: ValidationRule[]): CheckFn {
 
     for (const rule of [...defined, ...checks]) {
       const j = ref(rule);
+      const max =
+        rule.name === "matches" ? maxLengthOf(checks, rule) : undefined;
       head.push(
         `var k${j} = R[${j}].constraints, p${j} = P[${j}], f${j} = R[${j}].check.fn;`,
       );
@@ -344,12 +370,12 @@ function compileCheck(rules: ValidationRule[]): CheckFn {
         body.push(
           "if (H.isArrayLike(v)) {",
           "  okEach = true; it = H.items(v);",
-          `  for (i = 0; i < it.length; i++) { if (!${test(rule, j, "it[i]")}) { okEach = false; break; } }`,
-          "} else okEach = " + test(rule, j, "v") + ";",
+          `  for (i = 0; i < it.length; i++) { if (!${test(rule, j, "it[i]", max)}) { okEach = false; break; } }`,
+          "} else okEach = " + test(rule, j, "v", max) + ";",
           `if (!okEach) ${fail}`,
         );
       } else {
-        body.push(`if (!${test(rule, j, "v")}) ${fail}`);
+        body.push(`if (!${test(rule, j, "v", max)}) ${fail}`);
       }
     }
 

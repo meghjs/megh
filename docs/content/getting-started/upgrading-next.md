@@ -19,8 +19,16 @@ land.
   [Turn on CSRF protection](/production/security#turn-on-csrf-protection)
   ([#271](https://github.com/meghjs/megh/issues/271)).
 
+- **A warning for slow `@Matches` patterns.** Megh warns at startup about regular
+  expressions that a short input can use to block the server. Nothing stops
+  working. See [Slow patterns](/core-concept/validation#slow-patterns)
+  ([#262](https://github.com/meghjs/megh/issues/262)).
+
 ## Changed
 
+- **`@Matches` doesn't run on a value that is too long.** When `@MaxLength` or
+  `@Length` on the same property already fails, the error lists only that, not
+  `matches` as well.
 - **New apps send security headers.** `megh new` calls
   `app.useSecurityHeaders()` in `src/app.ts`. Existing apps don't change; add the
   line to get them. Its policy blocks your own inline scripts, so check your
