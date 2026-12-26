@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.10.3](https://github.com/meghjs/megh/compare/v0.10.2...v0.10.3) (2026-12-26)
+
+### Features
+
+* **core:** add CSRF protection with app.useCsrf() ([536e7d2](https://github.com/meghjs/megh/commit/536e7d23edb874588059de1c84020d7a7319a4d1)), closes [#271](https://github.com/meghjs/megh/issues/271)
+
+
 ## [0.10.2](https://github.com/meghjs/megh/compare/v0.10.1...v0.10.2) (2026-12-22)
 
 **Note:** Version bump only for package @meghjs/ai

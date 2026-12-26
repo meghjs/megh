@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.10.3](https://github.com/meghjs/megh/compare/v0.10.2...v0.10.3) (2026-12-26)
+
+### Features
+
+* **cli,core:** send security headers in new apps ([7609dfe](https://github.com/meghjs/megh/commit/7609dfe9b0ae49d08773630eb17377be50b09f79)), closes [#252](https://github.com/meghjs/megh/issues/252)
+* **core:** add CSRF protection with app.useCsrf() ([536e7d2](https://github.com/meghjs/megh/commit/536e7d23edb874588059de1c84020d7a7319a4d1)), closes [#271](https://github.com/meghjs/megh/issues/271)
+* **core:** redact secrets from logs by default ([239d3f0](https://github.com/meghjs/megh/commit/239d3f00d10693520ff45908bd960cbb1a500dfc)), closes [#261](https://github.com/meghjs/megh/issues/261)
+* **core:** warn about slow @Matches patterns at startup ([3789ec8](https://github.com/meghjs/megh/commit/3789ec88312ca54da2dbfdb524264b8390fb0c4b)), closes [#262](https://github.com/meghjs/megh/issues/262)
+
+
+
 ## [0.10.2](https://github.com/meghjs/megh/compare/v0.10.1...v0.10.2) (2026-12-22)
 
 ### Bug Fixes

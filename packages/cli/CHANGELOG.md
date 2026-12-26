@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.10.3](https://github.com/meghjs/megh/compare/v0.10.2...v0.10.3) (2026-12-26)
+
+### Features
+
+* **cli,core:** send security headers in new apps ([7609dfe](https://github.com/meghjs/megh/commit/7609dfe9b0ae49d08773630eb17377be50b09f79)), closes [#252](https://github.com/meghjs/megh/issues/252)
+
+
+
 ## [0.10.2](https://github.com/meghjs/megh/compare/v0.10.1...v0.10.2) (2026-12-22)
 
 ### Bug Fixes
