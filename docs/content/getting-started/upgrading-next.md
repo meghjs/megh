@@ -8,6 +8,17 @@ description: "Changes on main since 0.10.2 that will ship in the next release."
 Changes on `main` that will ship in the next release are listed here as they
 land.
 
+## New
+
+- **CSRF protection.** `app.useCsrf()` checks the token that `@csrf` prints, and
+  answers 403 without a valid one. It's opt-in, so nothing changes until you
+  call it. Before you do, put `@csrf` in every form that posts to your app.
+  Inertia apps need no changes to their forms. `@SkipCsrf()` or
+  `useCsrf({ except })` leaves out webhooks and other callers that can't send a
+  token. See
+  [Turn on CSRF protection](/production/security#turn-on-csrf-protection)
+  ([#271](https://github.com/meghjs/megh/issues/271)).
+
 ## Changed
 
 - **New apps send security headers.** `megh new` calls
@@ -16,6 +27,14 @@ land.
   pages after adding it. See
   [Security](/production/security#add-security-headers)
   ([#252](https://github.com/meghjs/megh/issues/252)).
+- **Logs redact secrets.** Fields named like a secret, such as `password`,
+  `accessToken` or `authorization`, are written as `[Redacted]`. Add names with
+  `LoggerService.configure({ redact: ['iban'] })`, or turn it off with
+  `redact: false`.
+- **Fastify's request logs leave out the query string,** if you turned them on.
+  Set your own `req` serializer to log it. See
+  [Logging](/advanced/logging#secrets)
+  ([#261](https://github.com/meghjs/megh/issues/261)).
 
 If your app already calls `app.useSecurityHeaders()`:
 

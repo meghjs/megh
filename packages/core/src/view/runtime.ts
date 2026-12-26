@@ -3,6 +3,7 @@ import { requestContext } from "../observability/request-context";
 import { currentSession } from "../http/session";
 import { nonceAttribute } from "../security/csp-nonce";
 import { gate } from "../security/gate";
+import { currentCsrfToken } from "../security/csrf";
 import { currentVite } from "../vite/vite";
 
 /** Marks a string as already-safe HTML so `{{ }}` does not escape it again. */
@@ -90,6 +91,12 @@ export class RenderContext {
   /** `@session('key')`: a value from the current request's session. */
   sessionValue(key: string) {
     return currentSession()?.get(key);
+  }
+
+  /** `@csrf`: the `csrfToken` passed to the view, else the current request's. */
+  csrfToken(data: Record<string, unknown>) {
+    const own = data.csrfToken;
+    return own == null || typeof own === "function" ? currentCsrfToken() : own;
   }
 
   // ----- output -----

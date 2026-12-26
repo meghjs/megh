@@ -69,15 +69,19 @@ the real name goes in the RFC 5987 `filename*` parameter.
 
 ### Logs leave out credentials
 
-- Error logs record the method, URL, status and error. Request headers and
-  bodies are not logged.
+- Error logs record the method, path, status and error. Query strings, request
+  headers and bodies are not logged.
+- Fields named like a secret (`password`, `accessToken`, `authorization`) are
+  written as `[Redacted]` at any depth. See [Logging](/advanced/logging#secrets).
 - Database passwords are replaced by `***` in connection log lines and
   connection errors.
 - A client's `x-request-id` is only reused if it matches
   `^[\w.:-]{1,128}$`; anything else is replaced by a generated ID, so it
   can't forge log lines.
 
-The URL includes the query string, so keep tokens out of query parameters.
+Redaction goes by field name, so it can't find a secret inside an error message.
+A proxy in front of the app may log full URLs, so keep tokens out of query
+parameters where you can.
 
 ## Checklist
 
@@ -178,6 +182,98 @@ the directive to change:
 
 Megh checks the options at startup and throws on a value that could break or
 inject a header, such as a newline or a `;` in a CSP source.
+
+### Turn on CSRF protection
+
+A browser attaches your session cookie to a request even when another site's
+page sent it. `app.useCsrf()` refuses POST, PUT, PATCH and DELETE requests that
+don't also carry a token only your own pages have:
+
+```ts [src/app.ts]
+app.useSession({ loginPath: '/login' });
+app.useCsrf();
+```
+
+Turn it on in every app that signs people in with a session cookie. It's off by
+default, because forms need `@csrf` first. How each client sends the token:
+
+| Client | What to do |
+| --- | --- |
+| Forms in views | Put [`@csrf`](/advanced/views#csrf-token) in every `<form method="post">` |
+| Inertia | Nothing. The client copies the `XSRF-TOKEN` cookie into a header |
+| `fetch()` in a page | Send the token in an `X-CSRF-Token` header |
+| API clients with a bearer token | Nothing. They aren't checked, as long as they have no session |
+| Webhooks, API keys in other headers | Leave the route out (below) |
+
+For `fetch()`, print the token in the layout and read it from there:
+
+```html [views/layouts/app.megh.html]
+<meta name="csrf-token" content="{{ csrfToken() }}">
+```
+
+```js
+fetch('/todos', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content,
+  },
+  body: JSON.stringify({ title: 'Buy milk' }),
+});
+```
+
+In code, `csrfToken()` from `@meghjs/core` returns the current request's token.
+
+**Leaving routes out.** Another server can't send your token, so exempt the
+routes it calls, with `@SkipCsrf()` or by path:
+
+```ts
+@Post('/webhooks/stripe')
+@SkipCsrf()
+stripe() {}
+```
+
+```ts
+app.useCsrf({ except: ['/webhooks/*', '/mcp'] });
+```
+
+`except` takes full route paths as registered (`/webhooks/:provider`, with any
+global prefix), a prefix ending in `/*`, or RegExps tested against the route
+path. Only exempt a route that checks the caller another way, such as a
+signature, and never one that relies on the session.
+
+**When the check fails**, the answer is a 403 from a `CsrfException`. People see
+it when their session expired while a form was open. To send browsers to
+a page instead, catch it:
+
+```ts
+import { Catch, CsrfException, ErrorContext, ExceptionFilter } from '@meghjs/core';
+
+@Catch(CsrfException)
+export class ExpiredFormFilter implements ExceptionFilter<CsrfException> {
+  catch(_error: CsrfException, { request, reply }: ErrorContext) {
+    // API clients keep the 403.
+    if (!request.headers.accept?.includes('text/html')) return undefined;
+    return reply.redirect('/login', 303);
+  }
+}
+
+app.useExceptionFilters([ExpiredFormFilter]);
+```
+
+**Good to know:**
+
+- The token belongs to the session. `session.regenerate()` at login changes it,
+  so pages opened before login have to be reloaded.
+- Printing a token starts a session for a visitor who has none. Pages without a
+  form stay cookie-free, unless the `XSRF-TOKEN` cookie is on.
+- That cookie is on by default with `useInertia()`. Set `cookie: true` for
+  other clients that read it, such as axios, or `cookie: false` to turn it off.
+- `GET` routes aren't checked. Don't change anything in a `GET` handler.
+- In a multipart form, the token is read when `useMultipart()` puts fields on
+  the body, which is its default. Otherwise send the header.
+- Tool calls your app makes with [`@Tool`](/ai/tools) aren't checked; requests
+  to the same routes from outside are.
 
 ### Add rate limits
 

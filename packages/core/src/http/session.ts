@@ -175,6 +175,8 @@ export class RedisSessionStore implements SessionStore {
 const FLASH_KEY = "__flash";
 /** The URL a guest asked for before being sent to log in. */
 const INTENDED_KEY = "__intended";
+/** Keeps a session that has nothing but a CSRF token issued for it. */
+const KEEP_KEY = "__csrf";
 /** Keys starting with this are Megh's own. */
 const RESERVED_PREFIX = "__";
 
@@ -297,6 +299,21 @@ export class MeghSession {
     this._dirty = true;
   }
 
+  /**
+   * @internal Store the session even if it holds no values: a page was sent
+   * a CSRF token bound to its ID.
+   */
+  keep() {
+    if (this.isKept) return;
+    this.values[KEEP_KEY] = true;
+    this._dirty = true;
+  }
+
+  /** @internal Was a CSRF token issued for this session? */
+  get isKept() {
+    return this.values[KEEP_KEY] === true;
+  }
+
   /** Remove every value, keeping the session (and its ID). */
   clear() {
     this.values = {};
@@ -342,6 +359,11 @@ export class MeghSession {
   destroy() {
     this._destroyed = true;
     return this;
+  }
+
+  /** @internal */
+  get isDestroyed() {
+    return this._destroyed;
   }
 
   /** @internal What to persist when the response is sent. */
@@ -416,7 +438,8 @@ export function unsignSessionId(
   return null;
 }
 
-function readCookie(
+/** @internal A cookie's decoded value from a `Cookie` header. */
+export function readCookie(
   header: string | undefined,
   name: string,
 ): string | undefined {
@@ -518,6 +541,29 @@ function resolveMaxAge(maxAge: number | string): number {
   }
 }
 
+/** @internal What `installSession()` gives the app, and `useCsrf()` builds on. */
+export interface InstalledSession {
+  store: SessionStore;
+  /** Megh created the store, so the app closes it on shutdown. */
+  ownsStore: boolean;
+  /** The first signs, all of them verify. */
+  secrets: string[];
+  /** Runs before the session is saved, unless it was destroyed. */
+  beforeSave?: (
+    request: FastifyRequest,
+    reply: FastifyReply,
+    session: MeghSession,
+  ) => void;
+  /** Set a cookie with the session cookie's path, domain, SameSite and Secure. */
+  setCookie(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    name: string,
+    value: string,
+    options: { httpOnly: boolean },
+  ): void;
+}
+
 /**
  * Load the session in `onRequest` and save it in `onSend`. Returns the
  * store, so the app can close it on shutdown when it created it.
@@ -525,7 +571,7 @@ function resolveMaxAge(maxAge: number | string): number {
 export function installSession(
   app: FastifyInstance,
   options: SessionOptions = {},
-): { store: SessionStore; ownsStore: boolean } {
+): InstalledSession {
   const secrets = resolveSecrets(options.secret);
   const name = options.cookieName ?? "megh_session";
   if (!COOKIE_NAME.test(name)) {
@@ -549,24 +595,38 @@ export function installSession(
   const serialize = (
     request: FastifyRequest,
     value: string,
-    maxAgeMs: number,
+    maxAgeMs?: number,
+    cookieName = name,
+    httpOnly = cookie.httpOnly ?? true,
   ) => {
     const secure =
       (cookie.secure ?? "auto") === "auto"
         ? request.protocol === "https" || cookie.sameSite === "none"
         : cookie.secure === true;
     const parts = [
-      `${name}=${encodeURIComponent(value)}`,
+      `${cookieName}=${encodeURIComponent(value)}`,
       `Path=${cookie.path ?? "/"}`,
-      `Max-Age=${Math.floor(maxAgeMs / 1000)}`,
     ];
+    if (maxAgeMs !== undefined)
+      parts.push(`Max-Age=${Math.floor(maxAgeMs / 1000)}`);
     if (maxAgeMs === 0) parts.push("Expires=Thu, 01 Jan 1970 00:00:00 GMT");
     if (cookie.domain) parts.push(`Domain=${cookie.domain}`);
-    if (cookie.httpOnly ?? true) parts.push("HttpOnly");
+    if (httpOnly) parts.push("HttpOnly");
     const sameSite = cookie.sameSite ?? "lax";
     parts.push(`SameSite=${sameSite[0].toUpperCase()}${sameSite.slice(1)}`);
     if (secure) parts.push("Secure");
     return parts.join("; ");
+  };
+
+  const installed: InstalledSession = {
+    store,
+    ownsStore,
+    secrets,
+    setCookie: (request, reply, cookieName, value, { httpOnly }) =>
+      appendSetCookie(
+        reply,
+        serialize(request, value, undefined, cookieName, httpOnly),
+      ),
   };
 
   app.decorateRequest("session", undefined as unknown as MeghSession);
@@ -585,6 +645,9 @@ export function installSession(
   app.addHook("onSend", async (request, reply, payload) => {
     const session = sessionOf(request);
     if (!session) return payload;
+    if (!session.isDestroyed) {
+      installed.beforeSave?.(request, reply, session);
+    }
     const state = session.snapshot();
     const hadCookie = state.loadedId !== null;
 
@@ -614,5 +677,5 @@ export function installSession(
     return payload;
   });
 
-  return { store, ownsStore };
+  return installed;
 }
