@@ -1,6 +1,6 @@
 ---
 title: Upgrading to 0.10
-description: "What changes in Megh 0.10.2, 0.10.1 and 0.10.0: 0.10.2 fixes 16 bugs in validation, uploads, the CLI and new projects; 0.10.1 closes security gaps (mass assignment, page size, cache size, generated controllers and login routes, AI tool paths); 0.10.0 moves the ORM to its own package, @meghjs/orm; the Redis, RabbitMQ and BullMQ clients become optional installs; fail-closed authorize(), middleware after authentication, @Public() precedence; Kafka transport, ESM apps, multi-handler authentication."
+description: "What changes in Megh 0.10.3, 0.10.2, 0.10.1 and 0.10.0: 0.10.3 adds CSRF protection, redacts secrets in logs and sends security headers in new apps; 0.10.2 fixes 16 bugs in validation, uploads, the CLI and new projects; 0.10.1 closes security gaps (mass assignment, page size, cache size, generated controllers and login routes, AI tool paths); 0.10.0 moves the ORM to its own package, @meghjs/orm; the Redis, RabbitMQ and BullMQ clients become optional installs; fail-closed authorize(), middleware after authentication, @Public() precedence; Kafka transport, ESM apps, multi-handler authentication."
 ---
 
 # Upgrading to 0.10
@@ -8,11 +8,11 @@ description: "What changes in Megh 0.10.2, 0.10.1 and 0.10.0: 0.10.2 fixes 16 bu
 The `@meghjs` packages share one version number. Upgrade them together:
 
 ```sh
-npm i @meghjs/core@~0.10.2
-npm i @meghjs/orm@~0.10.2    # if you use the ORM: new in 0.10
-npm i -D @meghjs/cli@~0.10.2
-npm i @meghjs/ai@~0.10.2     # if you use @meghjs/ai
-npm i @meghjs/oauth@~0.10.2  # if you use social sign-in: new in 0.10
+npm i @meghjs/core@~0.10.3
+npm i @meghjs/orm@~0.10.3    # if you use the ORM: new in 0.10
+npm i -D @meghjs/cli@~0.10.3
+npm i @meghjs/ai@~0.10.3     # if you use @meghjs/ai
+npm i @meghjs/oauth@~0.10.3  # if you use social sign-in: new in 0.10
 ```
 
 0.10.0 has breaking changes. Read this page before upgrading, or let
@@ -20,6 +20,10 @@ npm i @meghjs/oauth@~0.10.2  # if you use social sign-in: new in 0.10
 
 Upgrading from 0.8? See [Upgrading to 0.9](/getting-started/upgrading-0.9)
 first.
+
+Already on 0.10.2? 0.10.3 is about security: CSRF protection, secrets kept out
+of logs, and security headers in new apps. It changes what logs contain and
+some default headers, so read [Changed in 0.10.3](#changed-in-0-10-3) first.
 
 Already on 0.10.1? 0.10.2 fixes bugs and adds a few features. Some fixes
 change what a request or a command returns, so read
@@ -66,7 +70,7 @@ imports any ORM name (`Model`, `Table`, `Column`, `DB`, `Schema`,
 1. Install it, at the same version as core:
 
    ```sh
-   npm i @meghjs/orm@~0.10.2
+   npm i @meghjs/orm@~0.10.3
    ```
 
 2. Import the ORM from `@meghjs/orm`. Everything else stays in core:
@@ -265,6 +269,57 @@ app.useFastifyPlugin([etag, helmet]);
   `415 Unsupported Media Type` unless the app also called
   `useMethodOverride()`. Apps with `useSession()` now parse it. A parser you
   register yourself, such as `@fastify/formbody`, still takes precedence.
+
+## Changed in 0.10.3
+
+### Logs redact secrets
+
+Fields named like a secret, such as `password`, `accessToken` or
+`authorization`, are written as `[Redacted]`, at any depth. Fastify's request
+logs, if you turned them on, leave out the query string.
+
+**Affects you if** you search or alert on those fields, or read query strings
+from the request logs. Add names with
+`LoggerService.configure({ redact: ['iban'] })`, or turn redaction off with
+`redact: false`. To log the query string, set your own `req` serializer. See
+[Logging](/advanced/logging#secrets).
+
+### `useSecurityHeaders()` has new defaults
+
+- `Referrer-Policy` is `same-origin`, not `no-referrer`. The old value sent
+  Inertia forms with validation errors to `/` instead of back to the form.
+  Other sites still never see the URL.
+- `upgrade-insecure-requests` is sent over HTTPS only. Over plain HTTP it
+  stopped the page's own CSS and scripts from loading.
+- `@react` and Vite's dev server work with the default policy.
+
+**Affects you if** your app calls `app.useSecurityHeaders()`. Behind a proxy
+that handles HTTPS, set [`trustProxy`](/production/security#terminate-https-at-a-proxy)
+to keep `upgrade-insecure-requests`. For the old referrer policy, pass
+`referrerPolicy: 'no-referrer'`.
+
+### `@Matches` doesn't run on a value that is too long
+
+When `@MaxLength` or `@Length` on the same property already fails because the
+value is too long, the error lists only that, not `matches` as well.
+
+**Affects you if** a client or a test expects both messages.
+
+### New in 0.10.3
+
+- **CSRF protection.** `app.useCsrf()` checks the token that `@csrf` prints, and
+  answers 403 without a valid one. It's opt-in: put `@csrf` in every form that
+  posts to your app, then call it. Inertia forms need no changes. `@SkipCsrf()`
+  or `useCsrf({ except })` leaves out webhooks and other callers that can't
+  send a token. See
+  [Turn on CSRF protection](/production/security#turn-on-csrf-protection).
+- **Security headers in new apps.** `megh new` calls `app.useSecurityHeaders()`
+  in `src/app.ts`. Existing apps don't change; add the line to get them. The
+  policy blocks your own inline scripts, so check your pages afterwards. See
+  [Add security headers](/production/security#add-security-headers).
+- **A warning for slow `@Matches` patterns.** At startup, Megh names regular
+  expressions that a short input can use to block the server. Nothing stops
+  working. See [Slow patterns](/core-concept/validation#slow-patterns).
 
 ## Fixed in 0.10.2
 
