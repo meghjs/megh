@@ -22,6 +22,8 @@ import { MultipartFile } from "../http/multipart";
 // These tests run against a real temporary directory so path checks are
 // exercised against the actual filesystem rather than mocks.
 
+const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+
 function makeFile(
   filename = "test.txt",
   content: string | Buffer = "hello",
@@ -159,7 +161,7 @@ describe("FileStorage", () => {
         }),
       ).rejects.toThrow(/MIME type/);
       await expect(
-        storage.save(makeFile("a.png", "x", { mimetype: "image/png" }), {
+        storage.save(makeFile("a.png", PNG, { mimetype: "image/png" }), {
           allowedMimeTypes: ["image/*"],
         }),
       ).resolves.toBeDefined();
@@ -213,6 +215,12 @@ describe("FileStorage", () => {
           { allowedMimeTypes: ["image/*"] },
         ],
         [
+          "content that isn't what it claims",
+          415,
+          () => makeFile("a.png", "<script>alert(1)</script>", png),
+          { allowedMimeTypes: ["image/*"] },
+        ],
+        [
           "a file that is too large",
           413,
           () => makeFile("a.txt", Buffer.alloc(99)),
@@ -237,7 +245,7 @@ describe("FileStorage", () => {
       });
 
       it("allows saveAs together with a MIME allowlist", async () => {
-        const saved = await storage.save(makeFile("a.png", "x", png), {
+        const saved = await storage.save(makeFile("a.png", PNG, png), {
           ...options(),
           saveAs: "b.png",
           allowedMimeTypes: ["image/*"],

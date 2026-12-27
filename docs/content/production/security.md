@@ -50,7 +50,8 @@ hides why a health check failed outside development.
 
 `FileStorage` treats uploads as untrusted. By default it:
 
-- saves files under a random UUID name that keeps the extension;
+- saves files in `storage/uploads`, which isn't served;
+- gives them a random UUID name that keeps the extension;
 - rejects filenames containing `/`, `\`, `..` or null bytes;
 - keeps every path, including `to`, inside `baseDir`. When saving or reading
   it checks this again after following symlinks;
@@ -58,8 +59,8 @@ hides why a health check failed outside development.
   text/CSV, zip, audio and video). HTML, SVG and JS are rejected;
 - never overwrites an existing file.
 
-The MIME type is not checked unless you set `allowedMimeTypes`. See
-[File Uploads](/advanced/file-uploads).
+The content is not checked unless you set `allowedMimeTypes`. See
+[Check the content](/advanced/file-uploads#check-the-content).
 
 ### Redirects stay on your site
 

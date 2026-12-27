@@ -95,6 +95,11 @@ export function isSafeFilename(filename: unknown): filename is string {
   );
 }
 
+/** Where uploads go by default: a folder nothing serves. */
+export function defaultUploadDir(): string {
+  return path.join(process.cwd(), "storage", "uploads");
+}
+
 /** Lower-cased extension of `filename`, including the dot (`""` if none). */
 export function fileExtension(filename: string): string {
   return path.extname(filename).toLowerCase();

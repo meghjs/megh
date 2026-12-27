@@ -1,6 +1,6 @@
 ---
 title: Upcoming changes
-description: "Changes since 0.10.3 that will ship in 0.11.0: redirects to other sites need allowExternal, sameSitePath() for redirect targets from the request, @url() for links in views."
+description: "Changes since 0.10.3 that will ship in 0.11.0: redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, sameSitePath() for redirect targets from the request, @url() for links in views."
 ---
 
 # Upcoming changes
@@ -51,6 +51,44 @@ routes return.
   return Results.Redirect(withCode(returnTo ?? "/", code), { allowExternal: true }); // [!code ++]
   ```
 
+### Uploads are saved in `storage/uploads`
+
+`FileStorage` and `UploadFileFromRequest()` saved to `public/`, so an app that
+serves that folder published every upload. The default is now
+`storage/uploads`, which nothing serves.
+
+**Affects you if** you save uploads without choosing a folder: no
+`configure({ baseDir })`, no `disk`, no `app.useStorage()`, or no `dest` for
+`UploadFileFromRequest()`. New uploads then go to the new folder, links to them
+through `useStaticFiles` answer 404, and `download()`, `getUploadFile()` and
+`remove()` no longer find the old files. There is no error at startup.
+
+Either keep the old folder, at startup:
+
+```ts
+storage.configure({ baseDir: "public" });
+```
+
+or move the uploads (not your own assets) from `public/` to `storage/uploads/`,
+add `/storage/` to `.gitignore`, mount it as a volume if you deploy with
+containers, and
+[serve only the folders that are public](/advanced/file-uploads#public-files).
+
+### `allowedMimeTypes` checks the content
+
+It compared only the MIME type the client sent, which the client can choose.
+Now the type of the file's extension and the type its first bytes show must be
+allowed too; otherwise the client gets a 415.
+
+**Affects you if** you set `allowedMimeTypes`.
+
+- Tests that upload fake content, such as the text `"x"` as `a.png`, now get a
+  415. Use a real file, or the first bytes of one.
+- The list needs the type of the extension, not only the one browsers send. For
+  CSV files from Windows, allow both `text/csv` and `application/vnd.ms-excel`.
+
+See [Check the content](/advanced/file-uploads#check-the-content).
+
 ### `@url` is now a built-in view directive
 
 **Affects you if** a template has the text `@url`: write `@@url` to print it.
@@ -64,3 +102,7 @@ A directive you registered as `url` still replaces the built-in one.
 - **`@url(value)`** prints a URL in `href` or `src` and blocks schemes that can
   run code, such as `javascript:`. `{{ }}` doesn't, so use `@url` for links
   that come from users. See [Links and images](/advanced/views#urls).
+- **A warning** when `FileStorage.configure()` is called while handling a
+  request, because it changes uploads for every request. Call it at startup, or
+  pass the options to `save()`.
+- **New projects** ignore `/storage/` in git.

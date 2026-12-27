@@ -470,6 +470,7 @@ describe("new", () => {
     expect(read("shop", ".env")).toContain("DATABASE_URL=sqlite:./database.sqlite");
     expect(read("shop", ".gitignore")).toContain("database.sqlite");
     expect(read("shop", ".gitignore")).toMatch(/^\.megh\/$/m); // megh serve's build (#119)
+    expect(read("shop", ".gitignore")).toMatch(/^\/storage\/$/m); // uploads (#263)
     expect(exists("shop", "src", "database", "migrations", ".gitkeep")).toBe(true);
     expect(read("shop", "src", "database", "seeders", "database.seeder.ts")).toContain("export default defineSeeder({");
     expect(exists("shop", "src", "database", "connection.ts")).toBe(false);

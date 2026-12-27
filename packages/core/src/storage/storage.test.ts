@@ -274,7 +274,7 @@ describe("FileStorage on disks", () => {
     consoleSpy.mockRestore();
   });
 
-  it("saves to <cwd>/public as before when useStorage() wasn't called", () => {
+  it("saves to its own folder when useStorage() wasn't called", () => {
     const target = (
       storage as unknown as { onDisk(n?: string): unknown }
     ).onDisk(undefined);
@@ -354,7 +354,7 @@ describe("FileStorage on disks", () => {
     ).rejects.toThrow("Invalid upload directory");
     // The shared instance keeps its own root.
     expect((storage as unknown as { baseDir: string }).baseDir).toBe(
-      path.join(process.cwd(), "public"),
+      path.join(process.cwd(), "storage", "uploads"),
     );
   });
 

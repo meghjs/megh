@@ -1,5 +1,6 @@
 import fs, { PathLike } from "fs";
 import path from "path";
+import mime from "mime";
 import { PassThrough, Transform, Writable } from "stream";
 import { pipeline } from "stream/promises";
 import { MultipartFile } from "../http/multipart";
@@ -13,11 +14,20 @@ import {
 } from "../common/exceptions/http-exceptions";
 import {
   DEFAULT_ALLOWED_UPLOAD_EXTENSIONS,
+  defaultUploadDir,
   fileExtension,
   isSafeFilename,
   randomFilename,
   resolveWithin,
 } from "../common/utils/path-utils";
+import { requestContext } from "../observability/request-context";
+import {
+  isAllowedContent,
+  isAllowedKind,
+  isAllowedType,
+  readFileHead,
+  readStreamHead,
+} from "./content-type";
 import { LocalDisk } from "./disks/local-disk";
 import { UploadRejectedError } from "./errors";
 import { guessContentType, joinKey, normalizePrefix } from "./keys";
@@ -52,8 +62,13 @@ export interface UploadPolicy {
    */
   allowedExtensions?: string[] | null;
   /**
-   * Allowed MIME types as reported by the client. Not checked unless set.
-   * Entries ending in `/*` match a whole family, e.g. `"image/*"`.
+   * Allowed MIME types. Not checked unless set. Entries ending in `/*` match
+   * a whole family, e.g. `"image/*"`.
+   *
+   * The type the client sent, the type of the file's extension and the type
+   * its first bytes show must all be allowed. Text formats, such as CSV and
+   * SVG, can't be recognized by their bytes, so for those only the first two
+   * count. This isn't a virus scan: it reads a file's start, not all of it.
    */
   allowedMimeTypes?: string[] | null;
   /** Maximum size of a single file in bytes. Defaults to 50MB. */
@@ -85,7 +100,10 @@ export interface SaveOptionsSingle extends SaveOptions {
 }
 
 export interface FileStorageOptions extends UploadPolicy {
-  /** Storage root. Defaults to `<cwd>/public`. */
+  /**
+   * Storage root. Defaults to `<cwd>/storage/uploads`, which isn't served. Only
+   * use a folder that is, such as `public/`, for files anyone may open.
+   */
   baseDir?: string;
   /**
    * The storage disk saves go to unless they name one. Left out, saves go to
@@ -122,13 +140,24 @@ export class FileStorage implements FileStorageInterface {
   };
 
   constructor() {
-    this.baseDir = path.join(process.cwd(), "public");
+    this.baseDir = defaultUploadDir();
   }
 
+  private configureWarned = false;
+
   /**
-   * Change the storage root and the default upload policy.
+   * Change the storage root and the default upload policy, for every later
+   * save in the app. Call it once at startup: `FileStorage` is shared, so a
+   * call in a request changes other requests too. For one save, pass the
+   * options to `save()`.
    */
   configure(options: FileStorageOptions): this {
+    if (requestContext.active && !this.configureWarned) {
+      this.configureWarned = true;
+      log.warn(
+        "FileStorage.configure() was called while handling a request. It changes uploads for every request, so call it once at startup, or pass the options to save().",
+      );
+    }
     const { baseDir, disk, ...policy } = options;
     if (baseDir) {
       this.baseDir = path.resolve(baseDir);
@@ -290,22 +319,7 @@ export class FileStorage implements FileStorageInterface {
     }
 
     const savedFile = f as SavedMultipartFile;
-    let source: NodeJS.ReadableStream;
-    if (f.file) {
-      source = f.file;
-    } else if (savedFile.filepath) {
-      const { size } = await fs.promises.stat(savedFile.filepath);
-      if (size > policy.maxFileSize) {
-        this.removeFileSync(savedFile.filepath);
-        throw new UploadRejectedError(
-          413,
-          `File ${originalFilename} exceeds the maximum size`,
-        );
-      }
-      source = fs.createReadStream(savedFile.filepath);
-    } else {
-      throw new SystemUseError("No file stream or filepath available");
-    }
+    const source = await this.openSource(f, policy);
 
     // Follows symlinks: the real target must still be inside baseDir.
     const target = await this.confineSaveTarget(uploadDir, fullPath);
@@ -437,22 +451,7 @@ export class FileStorage implements FileStorageInterface {
     }
 
     const savedFile = f as SavedMultipartFile;
-    let source: NodeJS.ReadableStream;
-    if (f.file) {
-      source = f.file;
-    } else if (savedFile.filepath) {
-      const { size } = await fs.promises.stat(savedFile.filepath);
-      if (size > policy.maxFileSize) {
-        this.removeFileSync(savedFile.filepath);
-        throw new UploadRejectedError(
-          413,
-          `File ${originalFilename} exceeds the maximum size`,
-        );
-      }
-      source = fs.createReadStream(savedFile.filepath);
-    } else {
-      throw new SystemUseError("No file stream or filepath available");
-    }
+    const source = await this.openSource(f, policy);
 
     let size = 0;
     const limiter = this.sizeLimiter(
@@ -511,6 +510,51 @@ export class FileStorage implements FileStorageInterface {
       path: key,
       disk: disk.name,
     };
+  }
+
+  /** The file's content as a stream, once its size and type are checked. */
+  private async openSource(
+    f: MultipartFile,
+    policy: Required<UploadPolicy>,
+  ): Promise<NodeJS.ReadableStream> {
+    const allowed = policy.allowedMimeTypes;
+    if (f.file) {
+      if (!allowed) return f.file;
+      let read: Awaited<ReturnType<typeof readStreamHead>>;
+      try {
+        read = await readStreamHead(f.file);
+      } catch (err) {
+        log.error({ err, file: f.filename }, "Failed to read upload");
+        throw new SystemUseError(`Failed to upload file ${f.filename}`);
+      }
+      if (!isAllowedContent(read.head, expectedType(f), allowed)) {
+        read.stream.destroy();
+        f.file.destroy();
+        throw wrongContent(f.filename);
+      }
+      return read.stream;
+    }
+
+    const { filepath } = f as SavedMultipartFile;
+    if (!filepath) {
+      throw new SystemUseError("No file stream or filepath available");
+    }
+    const { size } = await fs.promises.stat(filepath);
+    if (size > policy.maxFileSize) {
+      this.removeFileSync(filepath);
+      throw new UploadRejectedError(
+        413,
+        `File ${f.filename} exceeds the maximum size`,
+      );
+    }
+    if (
+      allowed &&
+      !isAllowedContent(await readFileHead(filepath), expectedType(f), allowed)
+    ) {
+      this.removeFileSync(filepath);
+      throw wrongContent(f.filename);
+    }
+    return fs.createReadStream(filepath);
   }
 
   /** The name a file is saved under. */
@@ -635,19 +679,18 @@ export class FileStorage implements FileStorageInterface {
     if (!isAllowedExtension(f.filename, policy)) {
       throw new UploadRejectedError(415, notAllowed(f.filename));
     }
-    if (policy.allowedMimeTypes) {
-      const type = (f.mimetype || "").toLowerCase();
-      const ok = policy.allowedMimeTypes.some((m) => {
-        const want = m.toLowerCase();
-        return want.endsWith("/*")
-          ? type.startsWith(want.slice(0, -1))
-          : type === want;
-      });
-      if (!ok) {
+    const allowed = policy.allowedMimeTypes;
+    if (allowed) {
+      if (!isAllowedType((f.mimetype || "").toLowerCase(), allowed)) {
         throw new UploadRejectedError(
           415,
           `MIME type "${f.mimetype}" is not allowed`,
         );
+      }
+      // Servers and browsers go by the name, so it must fit as well.
+      const named = mime.getType(f.filename);
+      if (named && !isAllowedKind(named, allowed)) {
+        throw new UploadRejectedError(415, notAllowed(f.filename));
       }
     }
   }
@@ -774,6 +817,18 @@ function isAllowedExtension(filename: string, policy: UploadPolicy): boolean {
   if (!policy.allowedExtensions) return true;
   const ext = fileExtension(filename);
   return !!ext && policy.allowedExtensions.some((e) => e.toLowerCase() === ext);
+}
+
+/** What a file should hold: the type of its extension, else what the client said. */
+function expectedType(f: MultipartFile): string {
+  return mime.getType(f.filename) ?? (f.mimetype || "").toLowerCase();
+}
+
+function wrongContent(filename: string): UploadRejectedError {
+  return new UploadRejectedError(
+    415,
+    `The content of "${filename}" isn't of an allowed type`,
+  );
 }
 
 function notAllowed(filename: string): string {

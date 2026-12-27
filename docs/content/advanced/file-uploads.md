@@ -38,7 +38,10 @@ export class FilesController {
 
   @Post('/avatar')
   async upload(@UploadFile('file') file: MultipartFile) {
-    return this.storage.save(file, { to: 'avatars' });
+    return this.storage.save(file, {
+      to: 'avatars',
+      allowedMimeTypes: ['image/*'],
+    });
   }
 }
 ```
@@ -50,13 +53,15 @@ export class FilesController {
   "filename": "3f9c0d0e-....png",
   "originalFilename": "me.png",
   "size": 48213,
+  "path": "avatars/3f9c0d0e-....png",
   "uploadPath": "/uploads/avatars/3f9c0d0e-....png",
   "staticPath": "/static/avatars/3f9c0d0e-....png"
 }
 ```
 
-Both paths are relative to `baseDir`, with the prefixes `/uploads/` and
-`/static/`.
+`path` is relative to `baseDir`: store it, and pass it to `download()` or
+`remove()`. The other two are the same path with a prefix, for apps that serve
+the folder under `/uploads/` or `/static/`. Megh doesn't serve it by itself.
 
 ## Safe defaults
 
@@ -64,11 +69,11 @@ Both paths are relative to `baseDir`, with the prefixes `/uploads/` and
 
 | Default | Override |
 |---------|----------|
-| Saved under `<cwd>/public` | `configure({ baseDir })` |
+| Saved under `<cwd>/storage/uploads`, which isn't served | `configure({ baseDir })` |
 | Random UUID filename that keeps the extension | `saveAs: 'name.png'` or `preserveFilename: true` |
 | Never overwrites an existing file | `overwrite: true` |
 | Only common safe extensions (images, PDF, office, text/CSV, zip, audio/video). HTML, SVG and JS are rejected | `allowedExtensions`, such as `[...DEFAULT_ALLOWED_UPLOAD_EXTENSIONS, '.heic']` |
-| No MIME check | `allowedMimeTypes: ['image/*']` |
+| No [check of the content](#check-the-content) | `allowedMimeTypes: ['image/*']` |
 | 50 MB limit, enforced while streaming | `maxFileSize` |
 
 Every path, including `to`, is confined to `baseDir`. Paths that try to escape
@@ -79,11 +84,43 @@ and the client gets:
 
 | Status | When |
 |--------|------|
-| 415 | The extension or MIME type isn't allowed |
+| 415 | The extension, MIME type or content isn't allowed |
 | 413 | The file is larger than `maxFileSize` |
 | 400 | No file was sent, or its filename is unsafe |
 
 A `saveAs` or `to` that breaks them is the app's own mistake, so it stays a 500.
+
+### Check the content
+
+Without `allowedMimeTypes`, only the extension is checked, so `photo.png` can
+hold anything. Set it on every upload whose type matters. Then all three of
+these must be allowed:
+
+- the MIME type the client sent, which it can choose freely;
+- the type of the file's extension;
+- the type its first bytes show.
+
+```ts
+await storage.save(file, { allowedMimeTypes: ['image/*'] });
+await storage.save(file, { allowedMimeTypes: ['application/pdf', 'image/png'] });
+```
+
+A rejected file isn't written, and doesn't replace the one it would overwrite.
+
+Megh recognizes JPEG, PNG, GIF, WebP, AVIF, HEIC, BMP, TIFF, ICO, PDF, ZIP,
+Office and OpenDocument files, MP3, WAV, Ogg, MP4, MOV and WebM. What it can't
+do:
+
+- **Text formats** (plain text, CSV, JSON, SVG) have no signature. They pass on
+  their extension and MIME type, unless the content is one of the types above.
+  The same goes for formats Megh doesn't know, and for MP3 files.
+- **Office files are ZIP files.** A ZIP renamed to `.docx` passes as one.
+- **It isn't a virus scan.** Only the start of the file is read. A file can be a
+  valid image and hold something else after it. Re-encode images with
+  [`transform`](#image-transforms) to drop that.
+
+SVG files can hold scripts. `image/*` allows them, but the default extensions
+don't, so think twice before adding `.svg` to `allowedExtensions`.
 
 ## Configuring
 
@@ -91,13 +128,15 @@ Set the defaults once, for example in a service constructor or at startup:
 
 ```ts
 storage.configure({
-  baseDir: 'public/uploads',
+  baseDir: 'storage/files',
   allowedMimeTypes: ['image/*'],
   maxFileSize: 5_000_000,
 });
 ```
 
-Override per call:
+`FileStorage` is shared by the whole app, so don't call `configure()` in a
+route handler: it would change the uploads of other requests too. Megh logs a
+warning when that happens. Override per call instead:
 
 ```ts
 await storage.save(file, {
@@ -151,9 +190,22 @@ download(@Param('name') name: string) {
 
 Download responses get a safely encoded `Content-Disposition` header.
 
-To serve the upload directory as static files, see `useStaticFiles`
-(requires `@fastify/static`):
+### Public files
+
+Uploads are private until a route sends them. For files anyone may open, such
+as avatars, serve one folder of them with `useStaticFiles` (requires
+`@fastify/static`):
 
 ```ts
-app.useStaticFiles({ root: path.join(process.cwd(), 'public'), prefix: '/static/' });
+app.useStaticFiles({
+  root: path.join(process.cwd(), 'storage/uploads/avatars'),
+  prefix: '/static/avatars/',
+});
 ```
+
+`staticPath` in the result of `save(file, { to: 'avatars' })` is then the
+file's URL. Create the folder before the app starts. Don't serve all of
+`storage/uploads`: every file in it would be public.
+
+Uploads are data, so keep `storage/` out of git and on a volume that survives a
+deploy, or use a [storage disk](/advanced/storage) such as S3.
