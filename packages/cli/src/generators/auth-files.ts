@@ -455,14 +455,14 @@ export function renderAuthService(plan: AuthPlan, p: Paths): string {
       ? lines(
           `  /** A signed-in response: an access token for the Authorization header. */`,
           `  ${usesSocial(plan) ? "" : "private "}async issue(user: Row<User>) {`,
-          `    return { token_type: "Bearer", access_token: signToken(user.id!), expires_in: tokenLifetime(), user };`,
+          `    return { tokenType: "Bearer", accessToken: signToken(user.id!), expiresIn: tokenLifetime(), user };`,
           `  }`,
         )
       : lines(
           `  /** A signed-in response: a new API key for the X-API-Key header. */`,
           `  ${usesSocial(plan) ? "" : "private "}async issue(user: Row<User>) {`,
           `    const { key } = await this.createApiKey(user, { name: "login" });`,
-          `    return { api_key: key, user };`,
+          `    return { apiKey: key, user };`,
           `  }`,
         ),
     api &&

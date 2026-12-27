@@ -55,13 +55,16 @@ export function installedVersion(name: string, from: string): string | null {
   return dir ? readJson(path.join(dir, "package.json")).version ?? null : null;
 }
 
-/** Write a file, creating parent directories. Refuses to overwrite unless `force`. */
-export function writeFileSafe(file: string, content: string, force = false): void {
+/**
+ * Write a file, creating parent directories. Refuses to overwrite unless `force`.
+ * `keepQuotes`: `content` is an edited file of the project, not a generated one.
+ */
+export function writeFileSafe(file: string, content: string, force = false, keepQuotes = false): void {
   if (fs.existsSync(file) && !force) {
     throw new CliError(`${file} already exists. Use -f or --force to overwrite it.`);
   }
   const root = findProjectRoot(path.dirname(path.resolve(file))) ?? undefined;
-  const output = formatGeneratedTs(file, content, root);
+  const output = formatGeneratedTs(file, content, root, undefined, keepQuotes);
   hintMissingOrmPackage(output, root);
   trackWrite(file);
   fs.mkdirSync(path.dirname(file), { recursive: true });

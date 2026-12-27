@@ -234,7 +234,7 @@ async callback(@Param("provider") p: string) {
 @Post("/exchange")
 async exchange(@Body() body: { code: string; codeVerifier: string }) {
   const { userId } = await this.oauth.exchangeCode<{ userId: number }>(body.code, body);
-  return { access_token: await this.jwt.sign(userId) };
+  return { accessToken: await this.jwt.sign(userId) };
 }
 ```
 
@@ -259,7 +259,7 @@ A native app signs in with the provider's SDK and posts what it got:
 async token(@Param("provider") p: string, @Body() body: { idToken?: string; accessToken?: string }) {
   const profile = await this.oauth.verifyToken(p, body);
   const user = await this.users.findOrCreateFromOAuth(profile);
-  return { access_token: await this.jwt.sign(user.id) };
+  return { accessToken: await this.jwt.sign(user.id) };
 }
 ```
 

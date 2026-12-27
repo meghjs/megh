@@ -263,7 +263,7 @@ describe("generators", () => {
     for (const file of [
       "src/models/user.model.ts",
       "src/models/users/user.model.ts",
-      "src/controllers/users/user.controller.ts",
+      "src/controllers/users/users.controller.ts",
       "src/services/users/user.service.ts",
       "src/dtos/users/user.dto.ts",
       "src/middlewares/users/auth.middleware.ts",
@@ -315,8 +315,8 @@ describe("generators", () => {
 }`,
     );
     makeController("admin/product", { cwd: tmp, model: "product" });
-    const ctrl = read("src", "controllers", "admin", "product.controller.ts");
-    expect(ctrl).toContain("class ProductController");
+    const ctrl = read("src", "controllers", "admin", "products.controller.ts");
+    expect(ctrl).toContain("class ProductsController");
     expect(ctrl).toContain("@Controller('/admin/products')");
     expect(ctrl).toContain("from '../../services/product.service'");
     expect(ctrl).toContain("from '../../dtos/product.dto'");

@@ -80,19 +80,19 @@ describe("scaffolding for SQL Server", () => {
   it("gives a self-reference no ON DELETE action", async () => {
     expect(await run("make:model", "Category", "--template", "category", "-y")).toBe(0);
     expect(migration("create_categories")).toContain(
-      'table.foreignId("parent_id").nullable().constrained("categories"); // no ON DELETE action: SQL Server allows one cascade path between tables',
+      "table.foreignId('parent_id').nullable().constrained('categories'); // no ON DELETE action: SQL Server allows one cascade path between tables",
     );
   });
 
   it("writes RESTRICT as NO ACTION", async () => {
     expect(await run("make:model", "Sale", "--template", "pos/sale", "-y")).toBe(0);
-    expect(migration("create_sales")).toContain('table.foreignId("outlet_id").constrained("outlets").onDelete("no action");');
+    expect(migration("create_sales")).toContain("table.foreignId('outlet_id').constrained('outlets').onDelete('no action');");
   });
 
   it("leaves other databases as they were", async () => {
     fs.writeFileSync(path.join(tmp, ".env"), "DATABASE_URL=postgres://localhost/app\n");
     expect(await run("make:model", "Category", "--template", "category", "-y")).toBe(0);
-    expect(migration("create_categories")).toContain('table.foreignId("parent_id").constrained("categories").nullOnDelete();');
+    expect(migration("create_categories")).toContain("table.foreignId('parent_id').constrained('categories').nullOnDelete();");
   });
 
   it("scaffolds every domain with at most one cascade path between any two tables", async () => {
@@ -123,7 +123,7 @@ describe("scaffolding for SQL Server", () => {
     expect(problems).toEqual([]);
     expect(edges.length).toBeGreaterThan(50); // most foreign keys keep their action
     for (const file of fs.readdirSync(migrationDir())) {
-      expect(fs.readFileSync(path.join(migrationDir(), file), "utf8")).not.toContain('onDelete("restrict")');
+      expect(fs.readFileSync(path.join(migrationDir(), file), "utf8")).not.toContain("onDelete('restrict')");
     }
   });
 });

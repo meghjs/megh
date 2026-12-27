@@ -79,14 +79,14 @@ npm run start:dev
 ::: code-group
 ```ts [app.ts]
 import { Megh } from '@meghjs/core';
-import { UserController } from './controllers/user.controller';
+import { UsersController } from './controllers/users.controller';
 
 const app = Megh.createApplication();
 
 app.useMeghORM();
 app.useOpenApi({ info: { title: 'My API', version: '1.0.0' }, provider: 'scalar' });
 app.useMonitor();
-app.useControllers([UserController]);
+app.useControllers([UsersController]);
 
 app.run(); // PORT from env, or :4000
 ```
@@ -104,7 +104,7 @@ class CreateUserDto {
 const RenameUser = z.object({ name: z.string().min(2) });
 
 @Controller('/users')
-export class UserController {
+export class UsersController {
   constructor(private readonly users: UserService) {}
 
   @Get('/:id')
@@ -192,7 +192,7 @@ import { Tool, Agent, MeghAgent } from '@meghjs/ai';
 import { OrderService } from '../services/order.service';
 
 @Controller('/orders')
-export class OrderController {
+export class OrdersController {
   constructor(private readonly orders: OrderService) {}
 
   @Get('/:id')

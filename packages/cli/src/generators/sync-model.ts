@@ -1,5 +1,6 @@
 import { columnForProperty, propertyForColumn } from "../utils/column-naming";
 import { snakeCase } from "../utils/names";
+import { matchQuotes } from "../utils/quotes";
 import type { MigrationTable } from "./migration-schema";
 import { fieldLines, renderField } from "./orm-model";
 import { declaredProperties, type Declared } from "./resource";
@@ -94,7 +95,7 @@ export function syncModelSource(source: string, table: MigrationTable, camelCase
     const existing = find(column.name);
     // A field keeps its property name: other code uses it.
     const { decorators, field } = renderField(column, camelCase, existing?.name);
-    const freshLines = fieldLines(decorators, field);
+    const freshLines = fieldLines(decorators, field).map((l) => matchQuotes(l, source));
     const fresh = freshLines.join(" ");
     const block = (pad: string) => freshLines.map((l) => pad + l).join(eol);
     if (!existing) {

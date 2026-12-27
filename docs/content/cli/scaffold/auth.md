@@ -54,13 +54,13 @@ npx megh migrate --seed
 | Route | Body | Response |
 |---|---|---|
 | `POST /auth/register` | `{ name, email, password }` | Same as login |
-| `POST /auth/login` | `{ email, password }` | JWT: `{ token_type: "Bearer", access_token, expires_in, user }`. API keys only: `{ api_key, user }` |
+| `POST /auth/login` | `{ email, password }` | JWT: `{ tokenType: "Bearer", accessToken, expiresIn, user }`. API keys only: `{ apiKey, user }` |
 | `GET /auth/me` | | The signed-in user, with their roles |
 | `GET /auth/api-keys` | | The user's active keys (API keys) |
 | `POST /auth/api-keys` | `{ name, expiresAt? }` | The new key, with `key` shown this once (API keys) |
 | `DELETE /auth/api-keys/:id` | | Revokes a key (API keys) |
 
-Send the token as `Authorization: Bearer <access_token>`, or the key as
+Send the token as `Authorization: Bearer <accessToken>`, or the key as
 `X-API-Key: <key>`. A wrong password and an unknown email both answer
 `401 Invalid email or password.`; a registered email answers 400. Passwords
 need at least 8 characters.
@@ -80,7 +80,7 @@ import { type Row } from '@meghjs/orm';
 import type { User } from '../models/user.model';
 
 @Controller('/orders')
-export class OrderController {
+export class OrdersController {
   @Authorized()                                 // signed in, else 401
   @Get()
   mine(@AuthUser() user: Row<User>) { /* ... */ }

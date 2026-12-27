@@ -26,7 +26,7 @@ describe("messaging:table", () => {
     );
     const content = fs.readFileSync(file, "utf8");
     expect(content).toContain(
-      'import { createMessagingTables, defineMigration, dropMessagingTables } from "@meghjs/orm";',
+      "import { createMessagingTables, defineMigration, dropMessagingTables } from '@meghjs/orm';",
     );
     expect(content).toContain("up: (schema) => createMessagingTables(schema),");
     expect(content).toContain("down: (schema) => dropMessagingTables(schema),");

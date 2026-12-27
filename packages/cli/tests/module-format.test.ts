@@ -179,9 +179,9 @@ export default defineMigration({
 });\n`,
     );
     makeResource("post", { cwd: root });
-    expect(read("gen-esm", "src", "controllers", "post.controller.ts")).toContain("from '../services/post.service.js'");
-    expect(read("gen-esm", "src", "controllers", "post.controller.ts")).toContain("from '../dtos/post.dto.js'");
-    expect(read("gen-esm", "src", "controllers", "post.controller.spec.ts")).toContain("from './post.controller.js'");
+    expect(read("gen-esm", "src", "controllers", "posts.controller.ts")).toContain("from '../services/post.service.js'");
+    expect(read("gen-esm", "src", "controllers", "posts.controller.ts")).toContain("from '../dtos/post.dto.js'");
+    expect(read("gen-esm", "src", "controllers", "posts.controller.spec.ts")).toContain("from './posts.controller.js'");
     expect(read("gen-esm", "src", "services", "post.service.ts")).toContain("from '../models/post.model.js'");
     expect(read("gen-esm", "src", "services", "post.service.spec.ts")).toContain("from './post.service.js'");
 
@@ -199,16 +199,16 @@ export default defineMigration({
       "from './billing.controller.js'",
     );
     expect(read("gen-esm", "src", "features", "billing", "billing.feature.ts")).toContain(
-      "from './invoice.controller.js'",
+      "from './invoices.controller.js'",
     );
     expect(read("gen-esm", "src", "app.ts")).toContain("from './features/billing/billing.feature.js'");
 
     // Auth scaffolding (and idempotent re-run)
     await scaffoldAuth({ cwd: root, strategy: "jwt", roles: "multiple", permissions: true, interactive: false });
-    expect(read("gen-esm", "src", "auth", "authentication.ts")).toContain('from "./jwt.js"');
-    expect(read("gen-esm", "src", "auth", "authorization.ts")).toContain('from "./rbac.js"');
-    expect(read("gen-esm", "src", "models", "user.model.ts")).toContain('from "./role.model.js"');
-    expect(read("gen-esm", "src", "models", "role.model.ts")).toContain('from "./permission.model.js"');
+    expect(read("gen-esm", "src", "auth", "authentication.ts")).toContain("from './jwt.js'");
+    expect(read("gen-esm", "src", "auth", "authorization.ts")).toContain("from './rbac.js'");
+    expect(read("gen-esm", "src", "models", "user.model.ts")).toContain("from './role.model.js'");
+    expect(read("gen-esm", "src", "models", "role.model.ts")).toContain("from './permission.model.js'");
     expect(read("gen-esm", "src", "app.ts")).toContain("from './auth/authentication.js'");
     expect(read("gen-esm", "src", "app.ts")).toContain("from './controllers/auth.controller.js'");
     // Running scaffold:auth again with the same options recognizes the ESM files as up to date.

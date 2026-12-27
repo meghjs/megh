@@ -179,13 +179,13 @@ describe("make:model --template, make:resource --template, scaffold:domain", () 
       "create_products_table.ts",
     ]);
     const products = read("src/database/migrations", files[2]);
-    expect(products).toContain('table.foreignId("category_id").constrained("categories").nullOnDelete();');
-    expect(products).toContain('table.string("status", 32).default("draft"); // draft | active | archived');
+    expect(products).toContain("table.foreignId('category_id').constrained('categories').nullOnDelete();");
+    expect(products).toContain("table.string('status', 32).default('draft'); // draft | active | archived");
     expect(products).toContain("table.softDeletes();");
-    expect(products).toContain('table.index("status");');
+    expect(products).toContain("table.index('status');");
 
     const model = read("src/models/product.model.ts");
-    expect(model).toContain('@Table("products")');
+    expect(model).toContain("@Table('products')");
     expect(model).toMatch(/price!: number;/);
     expect(model).toMatch(/description!: string \| null;/);
     expect(exists("src/models/category.model.ts")).toBe(true);
@@ -198,8 +198,8 @@ describe("make:model --template, make:resource --template, scaffold:domain", () 
     ).toBe(0);
     expect(migrations()).toHaveLength(1);
     const source = read("src/database/migrations", migrations()[0]);
-    expect(source).toContain('table.string("name", 80);');
-    expect(source).toContain('table.string("country", 100).nullable();');
+    expect(source).toContain("table.string('name', 80);");
+    expect(source).toContain("table.string('country', 100).nullable();");
   });
 
   it("builds a table from --fields alone, with a resource and a factory", async () => {
@@ -212,14 +212,14 @@ describe("make:model --template, make:resource --template, scaffold:domain", () 
       "src/models/user.model.ts",
       "src/dtos/ticket.dto.ts",
       "src/services/ticket.service.ts",
-      "src/controllers/ticket.controller.ts",
+      "src/controllers/tickets.controller.ts",
       "src/database/factories/ticket.factory.ts",
       "src/database/factories/user.factory.ts",
     ]) {
       expect(exists(file), file).toBe(true);
     }
     // The user's own resource is not generated, only its model.
-    expect(exists("src/controllers/user.controller.ts")).toBe(false);
+    expect(exists("src/controllers/users.controller.ts")).toBe(false);
     expect(read("src/database/factories/ticket.factory.ts")).toContain("userId: UserFactory,");
   });
 
@@ -240,10 +240,10 @@ describe("make:model --template, make:resource --template, scaffold:domain", () 
     expect(names).toContain("users"); // from common, for customers
     expect(names.indexOf("orders")).toBeGreaterThan(names.indexOf("coupons"));
     expect(names.indexOf("order_items")).toBeGreaterThan(names.indexOf("orders"));
-    expect(exists("src/controllers/order-item.controller.ts")).toBe(true);
+    expect(exists("src/controllers/order-items.controller.ts")).toBe(true);
     expect(exists("src/models/product-tag.model.ts")).toBe(false);
     expect(exists("src/models/tag.model.ts")).toBe(true);
-    expect(exists("src/controllers/tag.controller.ts")).toBe(false);
+    expect(exists("src/controllers/tags.controller.ts")).toBe(false);
     expect(new Set(migrations().map((f) => f.slice(0, 14))).size).toBe(migrations().length);
   });
 
@@ -267,7 +267,7 @@ describe("make:model --template, make:resource --template, scaffold:domain", () 
     );
     expect(await run("make:model", "Ticket", "--template", "helpdesk/ticket", "-y")).toBe(0);
     const source = read("src/database/migrations", migrations()[0]);
-    expect(source).toContain('table.string("status", 32).default("open"); // open | closed');
+    expect(source).toContain("table.string('status', 32).default('open'); // open | closed");
     expect(source).toContain("table.softDeletes();");
   });
 

@@ -142,10 +142,10 @@ describe("--feature on other generators", () => {
 
   it("puts a controller in the feature, with a route relative to its prefix", () => {
     makeController("invoice", { cwd: tmp, feature: "billing" });
-    const controller = read("src", "features", "billing", "invoice.controller.ts");
+    const controller = read("src", "features", "billing", "invoices.controller.ts");
     expect(controller).toContain("@Controller('/invoices')");
-    expect(feature()).toContain("import { InvoiceController } from './invoice.controller';");
-    expect(feature()).toContain(".useControllers([BillingController, InvoiceController]);");
+    expect(feature()).toContain("import { InvoicesController } from './invoices.controller';");
+    expect(feature()).toContain(".useControllers([BillingController, InvoicesController]);");
   });
 
   it("adds tasks and workers to the feature", () => {
@@ -186,7 +186,7 @@ describe("--feature on other generators", () => {
   it("doesn't register a controller twice", () => {
     makeController("invoice", { cwd: tmp, feature: "billing" });
     makeController("invoice", { cwd: tmp, feature: "billing", force: true });
-    expect(feature().match(/InvoiceController/g)).toHaveLength(2); // import + list
+    expect(feature().match(/InvoicesController/g)).toHaveLength(2); // import + list
   });
 });
 
@@ -196,6 +196,6 @@ describe("megh make:feature", () => {
     expect(await runCli(["make:feature", "billing", "-y"], { cwd: tmp })).toBe(0);
     expect(await runCli(["make:controller", "invoice", "--feature", "billing", "-y"], { cwd: tmp })).toBe(0);
     expect(read("src", "app.ts")).toContain("app.useFeatures([billingFeature]);");
-    expect(feature()).toContain("InvoiceController");
+    expect(feature()).toContain("InvoicesController");
   });
 });

@@ -301,12 +301,12 @@ To document a response and send it unchanged, use `@ApiResponse(status, type)`. 
 DTO class, a MeghORM model, `[Class]` for an array, `Paginated(Class)` for a
 page, or a JSON schema:
 
-```ts [controllers/user.controller.ts]
+```ts [controllers/users.controller.ts]
 import { Controller, ApiResponse, Body, Get, Paginated, Param, Post, Query } from '@meghjs/core';
 import { User } from '../models/user.model';
 
 @Controller('/users')
-export class UserController {
+export class UsersController {
   @Get()
   @ApiResponse(200, Paginated(User))      // { data: User[], meta }
   index(@Query() query: ListUsersQuery) {

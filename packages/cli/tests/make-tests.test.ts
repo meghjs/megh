@@ -80,7 +80,7 @@ describe("generated tests", () => {
     makeClass("Money", { cwd: tmp });
     for (const spec of [
       "src/services/hello.service.spec.ts",
-      "src/controllers/hello.controller.spec.ts",
+      "src/controllers/hellos.controller.spec.ts",
       "src/controllers/items.controller.spec.ts",
       "src/config/jwt.config.spec.ts",
       "src/middlewares/auth.middleware.spec.ts",
@@ -139,9 +139,9 @@ describe("generated tests", () => {
     // update() is called with a column set to undefined, which it must skip.
     expect(service).toMatch(/name: 'name',\n\s+email: undefined,/);
 
-    const controller = read("src", "controllers", "user.controller.spec.ts");
+    const controller = read("src", "controllers", "users.controller.spec.ts");
     expect(controller).toContain("import type { CreateUserDto, ListUsersQuery, UpdateUserDto } from '../dtos/user.dto';");
-    expect(controller).toContain("MeghTest.getController(UserController, [userService])");
+    expect(controller).toContain("MeghTest.getController(UsersController, [userService])");
     for (const route of ["GET /users", "GET /users/:id", "POST /users", "PUT /users/:id", "DELETE /users/:id"]) {
       expect(controller).toContain(`'${route} `);
     }
@@ -151,7 +151,7 @@ describe("generated tests", () => {
   it("tests a TypeORM service and controller against stand-ins", () => {
     makeController("tag", { cwd: tmp, model: "tag", typeorm: true });
     expect(read("src", "services", "tag.service.spec.ts")).toContain("MeghTest.getProvider(TagService, [repository])");
-    expect(read("src", "controllers", "tag.controller.spec.ts")).toContain("rejects.toThrow('Tag not found.')");
+    expect(read("src", "controllers", "tags.controller.spec.ts")).toContain("rejects.toThrow('Tag not found.')");
   });
 
   it("picks sample values from the column types", () => {
@@ -174,7 +174,7 @@ describe("names that clash with a @meghjs/core decorator", () => {
   it("doesn't import a Post model next to the @Post route decorator", () => {
     write("src/database/migrations/20260101000000_create_posts_table.ts", CREATE_USERS.replace('"users"', '"posts"'));
     makeResource("post", { cwd: tmp });
-    const controller = read("src", "controllers", "post.controller.ts");
+    const controller = read("src", "controllers", "posts.controller.ts");
     expect(controller).toContain("@Returns(Paginated(PostDto))");
     expect(controller).toContain("@Post()");
     expect(controller).not.toContain("models/post.model");
@@ -284,9 +284,9 @@ describe("make:test", () => {
     write("src/database/migrations/20260101000000_create_users_table.ts", CREATE_USERS);
     makeResource("user", { cwd: tmp, notest: true });
     makeTest("user.service", { cwd: tmp });
-    makeTest("UserController", { cwd: tmp });
+    makeTest("UsersController", { cwd: tmp });
     expect(read("src", "services", "user.service.spec.ts")).toContain("describe('paginate'");
-    expect(read("src", "controllers", "user.controller.spec.ts")).toContain("MeghTest.getController(UserController, [userService])");
+    expect(read("src", "controllers", "users.controller.spec.ts")).toContain("MeghTest.getController(UsersController, [userService])");
   });
 
   it("writes a todo for each public method of a hand-written class", () => {

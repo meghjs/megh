@@ -141,9 +141,9 @@ npx megh make:factory user
 value for each, picked from the column's name and type:
 
 ```ts [src/database/factories/user.factory.ts]
-import { defineFactory } from "@meghjs/orm";
-import { User } from "../../models/user.model";
-import { RoleFactory } from "./role.factory";
+import { defineFactory } from '@meghjs/orm';
+import { User } from '../../models/user.model';
+import { RoleFactory } from './role.factory';
 
 export const UserFactory = defineFactory(User, ({ faker }) => ({
   name: faker.person.fullName(),

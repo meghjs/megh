@@ -26,8 +26,8 @@ describe("make:seeder", () => {
   it("writes src/database/seeders/<name>.seeder.ts, named after the table", () => {
     const file = makeSeeder("users", { cwd: tmp });
     expect(rel(file)).toBe("src/database/seeders/users.seeder.ts");
-    expect(read(file)).toContain('import { defineSeeder } from "@meghjs/orm";');
-    expect(read(file)).toContain('DB.table("users")');
+    expect(read(file)).toContain("import { defineSeeder } from '@meghjs/orm';");
+    expect(read(file)).toContain("DB.table('users')");
     expect(rel(makeSeeder("BlogPostSeeder", { cwd: tmp }))).toBe("src/database/seeders/blog_post.seeder.ts");
     expect(out.join("\n")).toMatch(/runs every seeder in file-name order[\s\S]*megh make:seeder database/);
   });
@@ -35,17 +35,17 @@ describe("make:seeder", () => {
   it("make:seeder database calls the existing seeders", () => {
     const empty = read(makeSeeder("database", { cwd: tmp }));
     expect(empty).toContain("async run() {");
-    expect(empty).toContain('// Add { call } to run()\'s parameters, then: await call("roles", "users");');
+    expect(empty).toContain("// Add { call } to run()'s parameters, then: await call('roles', 'users');");
 
     makeSeeder("users", { cwd: tmp });
     makeSeeder("roles", { cwd: tmp });
     const entry = read(makeSeeder("database", { cwd: tmp, force: true }));
     expect(entry).toContain("async run({ call }) {");
-    expect(entry).toContain('await call("roles", "users");');
+    expect(entry).toContain("await call('roles', 'users');");
 
     out.length = 0;
     makeSeeder("tags", { cwd: tmp });
-    expect(out.join("\n")).toContain('Run it from src/database/seeders/database.seeder.ts: await call("tags");');
+    expect(out.join("\n")).toContain("Run it from src/database/seeders/database.seeder.ts: await call('tags');");
   });
 
   it("honours megh.seeders, refuses nested names and existing files", () => {

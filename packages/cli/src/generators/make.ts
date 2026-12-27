@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import { CliError } from "../errors";
 import { log } from "../utils/log";
-import { kebabCase, pascalCase, resolveName, snakeCase, words, type ResolvedName } from "../utils/names";
+import { camelCase, kebabCase, pascalCase, resolveName, snakeCase, words, type ResolvedName } from "../utils/names";
 import { installedVersion, readPackageJson, requireProjectRoot, writeFileSafe } from "../utils/project";
 import { adaptOrmImports } from "../utils/orm-imports";
 import { columnForProperty, propertyForColumn, usesCamelCaseProperties } from "../utils/column-naming";
@@ -108,6 +108,24 @@ function existingFile(projectRoot: string, kind: Kind, n: ResolvedName, suffix: 
   return fs.existsSync(legacy) ? legacy : file;
 }
 
+/**
+ * The controller for `n`, named like its route: `Product` → `ProductsController`
+ * in products.controller.ts. Before 0.11 it was singular: a project that has
+ * product.controller.ts keeps that name, so there's one controller per route.
+ */
+function controllerFor(projectRoot: string, n: ResolvedName, root?: string): { file: string; className: string } {
+  const at = (name: ResolvedName) =>
+    root
+      ? path.join(targetDir(projectRoot, "controller", name, root), `${name.fileBase}.controller.ts`)
+      : existingFile(projectRoot, "controller", name, "controller");
+  const base = pascalCase(pluralRoute(snakeCase(n.base)));
+  const plural = { ...n, base, className: `${base}Controller`, varName: camelCase(base), fileBase: kebabCase(base) };
+  const singular = at(n);
+  return !fs.existsSync(at(plural)) && fs.existsSync(singular)
+    ? { file: singular, className: `${n.base}Controller` }
+    : { file: at(plural), className: plural.className };
+}
+
 /** Files `make:model` / `make:resource` / `make:factory` write for model `name`. */
 export function generatedFiles(projectRoot: string, name: string) {
   const n = resolveName(name, "Model");
@@ -115,7 +133,7 @@ export function generatedFiles(projectRoot: string, name: string) {
     model: existingFile(projectRoot, "model", n, "model"),
     dto: existingFile(projectRoot, "dto", n, "dto"),
     service: existingFile(projectRoot, "service", n, "service"),
-    controller: existingFile(projectRoot, "controller", n, "controller"),
+    controller: controllerFor(projectRoot, n).file,
     factory: path.join(databasePaths(projectRoot).factories, ...n.dirs, `${n.fileBase}.factory.ts`),
   };
 }
@@ -668,7 +686,7 @@ export function makeController(name: string, opts: MakeControllerOptions = {}): 
   checkOrmFlags(opts);
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const n = inFeature(projectRoot, resolveName(name, "Controller"), opts.feature);
-  const file = path.join(targetDir(projectRoot, "controller", n, opts.root), `${n.fileBase}.controller.ts`);
+  const { file, className } = controllerFor(projectRoot, n, opts.root);
   if (fs.existsSync(file) && !opts.force) {
     throw new CliError(`${file} already exists. Use -f or --force to overwrite it.`);
   }
@@ -692,8 +710,8 @@ export function makeController(name: string, opts: MakeControllerOptions = {}): 
       );
       access = { authorized: true };
     }
-    content = renderResourceController(model, file, n.className, route, serviceFile, dtoFile, access);
-    spec = () => renderResourceControllerSpecFor(model, file, n.className, route, dtoFile, access);
+    content = renderResourceController(model, file, className, route, serviceFile, dtoFile, access);
+    spec = () => renderResourceControllerSpecFor(model, file, className, route, dtoFile, access);
     if (!model.typeorm && fs.existsSync(dtoFile) && !new RegExp(`class ${m.base}Dto\\b`).test(fs.readFileSync(dtoFile, "utf8"))) {
       log.warn(
         `${relPath(projectRoot, dtoFile)} has no ${m.base}Dto, which the controller uses for its responses. ` +
@@ -710,8 +728,8 @@ export function makeController(name: string, opts: MakeControllerOptions = {}): 
     reportAccess(projectRoot, file, access, opts.public === true);
   } else {
     const kind = opts.resource ? "rest-controller" : "basic-controller";
-    content = renderStub(`controllers/${kind}.stub`, { ClassName: n.className, route });
-    spec = () => renderSpec(kind, file, { ClassName: n.className, route });
+    content = renderStub(`controllers/${kind}.stub`, { ClassName: className, route });
+    spec = () => renderSpec(kind, file, { ClassName: className, route });
   }
   if (opts.basePath) {
     content = content.replace(/@Controller\s*\(([^)]*)\)/, "@Controller");
@@ -719,9 +737,9 @@ export function makeController(name: string, opts: MakeControllerOptions = {}): 
   write(file, content, opts.force, "Controller", projectRoot);
   writeTest(file, spec, opts, projectRoot);
   if (opts.feature) {
-    registerInFeature(projectRoot, requireFeature(projectRoot, opts.feature), "useControllers", n.className, file);
+    registerInFeature(projectRoot, requireFeature(projectRoot, opts.feature), "useControllers", className, file);
   } else {
-    log.info(`  Register it in your app: app.useControllers([..., ${n.className}])`);
+    log.info(`  Register it in your app: app.useControllers([..., ${className}])`);
   }
   return file;
 }
@@ -742,9 +760,10 @@ export function makeResource(name: string, opts: MakeResourceOptions = {}): stri
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const model = resolveResourceModel(projectRoot, name, { table: opts.table });
   const m = model.name;
+  const { file: controller, className: controllerClass } = controllerFor(projectRoot, m);
   const files = {
     service: existingFile(projectRoot, "service", m, "service"),
-    controller: existingFile(projectRoot, "controller", m, "controller"),
+    controller,
     dto: existingFile(projectRoot, "dto", m, "dto"),
   };
   if (!opts.force) {
@@ -756,7 +775,6 @@ export function makeResource(name: string, opts: MakeResourceOptions = {}): stri
     }
   }
 
-  const controllerClass = `${m.base}Controller`;
   const route = resourceRoute(m.dirs, m.base);
   const access = resourceAccess(projectRoot, model, opts);
   const written: string[] = [];
@@ -1271,7 +1289,9 @@ export function makeTest(name: string, opts: MakeTestOptions = {}): string {
     const fileName = k.suffix ? `${n.fileBase}.${k.suffix}.ts` : `${n.fileBase}.ts`;
     const file = opts.root
       ? path.join(targetDir(projectRoot, k.kind, n, opts.root), fileName)
-      : existingFile(projectRoot, k.kind, n, k.suffix);
+      : k.kind === "controller"
+        ? controllerFor(projectRoot, n).file
+        : existingFile(projectRoot, k.kind, n, k.suffix);
     if (fs.existsSync(file)) target = file;
     else expected = `There is no ${relPath(projectRoot, file)} to test. Create it: megh ${k.command} ${[...parts, n.base].join("/")}`;
     // An explicit kind must exist; a guessed one may just be part of the name.
@@ -1324,13 +1344,14 @@ function sourceAtPath(projectRoot: string, cwd: string, name: string): string | 
 
 /**
  * `.ts` files under src/ (in the `dirs` sub-path, if given) named `<base>.ts`
- * or `<base>.<suffix>.ts`, leaving out specs and declaration files.
+ * or `<base>.<suffix>.ts` (its controller is plural: `users.controller.ts`), leaving out specs and declaration files.
  */
 function findSources(projectRoot: string, dirs: string[], base: string): string[] {
   const src = path.join(projectRoot, "src");
   const found: string[] = [];
   const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pattern = new RegExp(`^${escaped}(\\.\\w+)?\\.ts$`, "i");
+  const plural = kebabCase(pluralRoute(snakeCase(base)));
+  const pattern = new RegExp(`^(${escaped}(\\.\\w+)?|${plural}\\.controller)\\.ts$`, "i");
   const walk = (dir: string) => {
     for (const entry of fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []) {
       const full = path.join(dir, entry.name);
@@ -1565,7 +1586,7 @@ export function makeSeeder(name: string, opts: MakeSeederOptions = {}): string {
   if (snake !== "database") {
     const entry = path.join(seeders, "database.seeder.ts");
     if (fs.existsSync(entry)) {
-      log.info(`  Run it from ${rel(entry)}: await call(${JSON.stringify(snake)});`);
+      log.info(`  Run it from ${rel(entry)}: await call('${snake}');`);
     } else {
       log.info(
         "  megh db:seed runs every seeder in file-name order. To choose the order, " +
@@ -1581,8 +1602,8 @@ export function renderEntrySeeder(others: string[]): string {
   return renderStub("seeders/database-seeder.stub", {
     params: others.length ? "{ call }" : "",
     body: others.length
-      ? `await call(${others.map((s) => JSON.stringify(s)).join(", ")});`
-      : `// Add { call } to run()'s parameters, then: await call("roles", "users");`,
+      ? `await call(${others.map((s) => `'${s}'`).join(", ")});`
+      : `// Add { call } to run()'s parameters, then: await call('roles', 'users');`,
   });
 }
 

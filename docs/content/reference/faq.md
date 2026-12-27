@@ -44,7 +44,7 @@ the types yourself:
 import { Controller, Post, Body, inject } from '@meghjs/core';
 
 @Controller('/users')
-export class UserController {
+export class UsersController {
   private readonly users = inject(UserService); // instead of a constructor parameter
 
   @Post('/')
@@ -225,7 +225,7 @@ Paths are relative to the current working directory. Routes go missing when:
 When the folder doesn't exist, Megh logs `Could not auto-register
 controllers` with the folder it tried. A file in it that fails to import
 stops startup with the file name and the error. Passing a list,
-`useControllers([UserController, ...])`, avoids all of this.
+`useControllers([UsersController, ...])`, avoids all of this.
 
 ### `EADDRINUSE: address already in use`
 

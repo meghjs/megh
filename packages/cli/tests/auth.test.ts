@@ -88,22 +88,22 @@ describe("scaffold:auth", () => {
     }
 
     const user = read("src/models/user.model.ts");
-    expect(user).toContain('@BelongsToMany(() => Role, { table: "user_roles" })');
-    expect(user).toContain('import { Role } from "./role.model";');
+    expect(user).toContain("@BelongsToMany(() => Role, { table: 'user_roles' })");
+    expect(user).toContain("import { Role } from './role.model';");
     expect(user).toContain("delete json.password;");
-    expect(read("src/models/role.model.ts")).toContain('@BelongsToMany(() => Permission, { table: "role_permissions" })');
+    expect(read("src/models/role.model.ts")).toContain("@BelongsToMany(() => Permission, { table: 'role_permissions' })");
     expect(read("src/models/api-key.model.ts")).toContain("delete json.keyHash;");
 
     // Passwords go through Hash from @meghjs/core; no hashing code of its own.
     expect(exists("src/auth/password.ts")).toBe(false);
     const service = read("src/services/auth.service.ts");
-    expect(service).toMatch(/import \{[^}]*\bHash\b[^}]*\} from "@meghjs\/core";/);
+    expect(service).toMatch(/import \{[^}]*\bHash\b[^}]*\} from '@meghjs\/core';/);
     expect(service).toContain("constructor(private readonly hash: Hash) {}");
     expect(service).toContain("password: await this.hash.make(input.password)");
     expect(service).toContain("await this.hash.check(input.password, user.password)");
     expect(service).toContain("if (rehash) user.password = await this.hash.make(input.password);");
 
-    expect(read("src/auth/authentication.ts")).toContain('User.with("roles.permissions")');
+    expect(read("src/auth/authentication.ts")).toContain("User.with('roles.permissions')");
     expect(read("src/auth/authorization.ts")).toContain("hasPermission(user, options.permissions)");
 
     const app = read("src/app.ts");
@@ -123,33 +123,33 @@ describe("scaffold:auth", () => {
     expect(exists("src/auth/rbac.ts")).toBe(false);
     expect(exists("src/auth/api-keys.ts")).toBe(false);
     expect(read("src/auth/authorization.ts")).not.toContain("roles");
-    expect(read("src/auth/authentication.ts")).toContain('User.where("id", id).first()');
+    expect(read("src/auth/authentication.ts")).toContain("User.where('id', id).first()");
   });
 
   // GHSA-q9vr-4cqj-jxff: sign-in and sign-up must not allow unlimited attempts.
   it("rate-limits login and register", async () => {
     expect(await run("scaffold:auth", "--strategy", "jwt", "-y")).toBe(0);
     const controller = read("src/controllers/auth.controller.ts");
-    expect(controller).toMatch(/import \{[^}]*\bRateLimit\b[^}]*\} from "@meghjs\/core";/);
-    expect(controller).toMatch(/@Post\("\/login"\)\n\s*@RateLimit\(\{ max: 5, window: "1m" \}\)\n\s*login\(/);
-    expect(controller).toMatch(/@Post\("\/register"\)\n\s*@RateLimit\(\{ max: 5, window: "15m" \}\)\n\s*register\(/);
+    expect(controller).toMatch(/import \{[^}]*\bRateLimit\b[^}]*\} from '@meghjs\/core';/);
+    expect(controller).toMatch(/@Post\('\/login'\)\n\s*@RateLimit\(\{ max: 5, window: '1m' \}\)\n\s*login\(/);
+    expect(controller).toMatch(/@Post\('\/register'\)\n\s*@RateLimit\(\{ max: 5, window: '15m' \}\)\n\s*register\(/);
     // Routes for a signed-in user aren't limited by this.
-    expect(controller).not.toMatch(/@RateLimit[^\n]*\n\s*@Get\("\/me"\)/);
+    expect(controller).not.toMatch(/@RateLimit[^\n]*\n\s*@Get\('\/me'\)/);
   });
 
   it("rate-limits login with the api-key strategy too", async () => {
     expect(await run("scaffold:auth", "--strategy", "api-key", "-y")).toBe(0);
-    expect(read("src/controllers/auth.controller.ts")).toContain('@RateLimit({ max: 5, window: "1m" })');
+    expect(read("src/controllers/auth.controller.ts")).toContain("@RateLimit({ max: 5, window: '1m' })");
   });
 
   it("API keys with a single role: users.role_id, login returns an API key", async () => {
     expect(await run("scaffold:auth", "--strategy", "api-key", "--roles", "single", "--no-permissions", "-y")).toBe(0);
     expect(migrations()).toEqual(["create_roles_table.ts", "create_users_table.ts", "create_api_keys_table.ts"]);
     expect(read("src/database/migrations", fs.readdirSync(path.join(tmp, "src/database/migrations")).sort()[1])).toContain(
-      'table.foreignId("role_id").constrained("roles").nullOnDelete();',
+      "table.foreignId('role_id').constrained('roles').nullOnDelete();",
     );
     expect(read("src/models/user.model.ts")).toContain("@BelongsTo(() => Role)");
-    expect(read("src/services/auth.service.ts")).toContain("return { api_key: key, user };");
+    expect(read("src/services/auth.service.ts")).toContain("return { apiKey: key, user };");
     expect(read("src/config/openapi.config.ts")).toContain("auth: 'apiKey'");
     expect(exists("src/auth/jwt.ts")).toBe(false);
     expect(read(".env")).not.toContain("JWT_SECRET");
@@ -166,9 +166,9 @@ describe("scaffold:auth", () => {
       "src/database/migrations",
       fs.readdirSync(path.join(tmp, "src/database/migrations")).find((f) => f.includes("add_auth_columns"))!,
     );
-    expect(alter).toContain('table.string("password").nullable();');
-    expect(alter).toContain('table.foreignId("role_id").constrained("roles").nullOnDelete();');
-    expect(alter).toContain('table.dropColumn("password", "role_id");');
+    expect(alter).toContain("table.string('password').nullable();");
+    expect(alter).toContain("table.foreignId('role_id').constrained('roles').nullOnDelete();");
+    expect(alter).toContain("table.dropColumn('password', 'role_id');");
     expect(read("src/models/user.model.ts")).toMatch(/password!: string \| null;/);
     // Columns the existing table lacks are not used.
     expect(read("src/services/auth.service.ts")).not.toContain("lastLoginAt");
@@ -245,15 +245,15 @@ describe("scaffold:auth --social", () => {
 
     expect(migrations()).toContain("create_social_accounts_table.ts");
     const accounts = migration("create_social_accounts_table");
-    expect(accounts).toContain('table.foreignId("user_id").constrained("users").cascadeOnDelete();');
-    expect(accounts).toContain('table.unique(["provider", "provider_id"]);');
+    expect(accounts).toContain("table.foreignId('user_id').constrained('users').cascadeOnDelete();");
+    expect(accounts).toContain("table.unique(['provider', 'provider_id']);");
     // Social-only users: no password, maybe no verified email.
     const users = migration("create_users_table");
-    expect(users).toContain('table.string("password").nullable();');
-    expect(users).toContain('table.string("email").nullable().unique();');
+    expect(users).toContain("table.string('password').nullable();");
+    expect(users).toContain("table.string('email').nullable().unique();");
 
     const config = read("src/auth/social.ts");
-    expect(config).toContain('import { github, google, type OAuthOptions } from "@meghjs/oauth";');
+    expect(config).toContain("import { github, google, type OAuthOptions } from '@meghjs/oauth';");
     expect(config).toMatch(/github: github\(\),\s+google: google\(\),/);
     expect(config).not.toContain("callbackPath");
 
@@ -267,12 +267,12 @@ describe("scaffold:auth --social", () => {
 
     const controller = read("src/controllers/social-auth.controller.ts");
     // returnTo may be on OAUTH_RETURN_ORIGINS, another site.
-    expect(controller).toContain('Results.Redirect(withCode(returnTo ?? "/", code), { allowExternal: true })');
-    for (const route of ['@Get("/:provider")', '@Get("/:provider/callback")', '@Post("/:provider/callback")', '@Post("/social/exchange")', '@Post("/:provider/token")']) {
+    expect(controller).toContain("Results.Redirect(withCode(returnTo ?? '/', code), { allowExternal: true })");
+    for (const route of ["@Get('/:provider')", "@Get('/:provider/callback')", "@Post('/:provider/callback')", "@Post('/social/exchange')", "@Post('/:provider/token')"]) {
       expect(controller).toContain(route);
     }
     // Anyone can post to these two: each has its own limit.
-    expect(controller.match(/@RateLimit\(\{ max: 10, window: "1m" \}\)/g)).toHaveLength(2);
+    expect(controller.match(/@RateLimit\(\{ max: 10, window: '1m' \}\)/g)).toHaveLength(2);
     // AuthService hands out the same response as /auth/login.
     const auth = read("src/services/auth.service.ts");
     expect(auth).toContain("  async issue(user: Row<User>) {");
@@ -296,7 +296,7 @@ describe("scaffold:auth --social", () => {
     write(".env.example", "PORT=3000\n");
     expect(await run("scaffold:auth", "--strategy", "api-key", "--social", "apple", "-y")).toBe(0);
     expect(read("src/services/social-auth.service.ts")).toContain(
-      'await ApiKey.where("userId", user.id!).whereNull("revokedAt").update({ revokedAt: new Date() });',
+      "await ApiKey.where('userId', user.id!).whereNull('revokedAt').update({ revokedAt: new Date() });",
     );
     const example = read(".env.example");
     expect(example).toMatch(/^OAUTH_SECRET=$/m);
@@ -341,7 +341,7 @@ export default defineMigration({
     write("src/app.ts", APP.replace("app.useMeghORM();", "app.useMeghORM();\napp.setGlobalPrefix('/api/');"));
     expect(await run("scaffold:auth", "--strategy", "jwt", "--social", "github", "-y")).toBe(0);
     const config = read("src/auth/social.ts");
-    expect(config).toContain('callbackPath: "/api/auth/:provider/callback",');
+    expect(config).toContain("callbackPath: '/api/auth/:provider/callback',");
     expect(config).toContain("http://localhost:3000/api/auth/github/callback");
   });
 

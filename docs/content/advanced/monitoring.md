@@ -36,7 +36,7 @@ Turn the monitor on in the app:
 ```ts
 const app = Megh.createApplication();
 app.useMonitor();
-app.useControllers([OrderController]);
+app.useControllers([OrdersController]);
 app.run(4000);
 ```
 

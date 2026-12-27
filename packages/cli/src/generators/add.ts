@@ -92,7 +92,7 @@ class Project {
   /** Rewrite an existing file. */
   update(rel: string, content: string) {
     if (this.exists(rel) && this.read(rel) === content) return;
-    writeFileSafe(this.abs(rel), content, true);
+    writeFileSafe(this.abs(rel), content, true, true);
     this.report(rel, "updated");
   }
 

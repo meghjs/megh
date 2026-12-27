@@ -40,15 +40,15 @@ describe("make:model --fields with foreign keys (#259)", () => {
     expect(post).toContain("  @BelongsTo(() => User)\n  author!: BelongsTo<User>;");
     expect(post).toContain("  @BelongsTo(() => User)\n  editor?: BelongsTo<User>;");
     const user = read("user");
-    expect(user).toContain('  @HasMany(() => Post, { foreignKey: "author_id" })\n  posts!: HasMany<Post>;');
-    expect(user).toContain('  @HasMany(() => Post, { foreignKey: "editor_id" })\n  editorPosts!: HasMany<Post>;');
+    expect(user).toContain("  @HasMany(() => Post, { foreignKey: 'author_id' })\n  posts!: HasMany<Post>;");
+    expect(user).toContain("  @HasMany(() => Post, { foreignKey: 'editor_id' })\n  editorPosts!: HasMany<Post>;");
   });
 
   it("relates a table to itself", async () => {
     await make("Category", "name:string,parent_id?:foreign(categories)");
     const category = read("category");
     expect(category).toContain("  @BelongsTo(() => Category)\n  parent?: BelongsTo<Category>;");
-    expect(category).toContain('  @HasMany(() => Category, { foreignKey: "parent_id" })\n  children!: HasMany<Category>;');
+    expect(category).toContain("  @HasMany(() => Category, { foreignKey: 'parent_id' })\n  children!: HasMany<Category>;");
     expect(category).not.toMatch(/import \{ Category \}/);
   });
 

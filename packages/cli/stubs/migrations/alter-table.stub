@@ -1,15 +1,15 @@
-import { defineMigration } from "@meghjs/core";
+import { defineMigration } from '@meghjs/core';
 
 export default defineMigration({
   async up(schema) {
-    await schema.table("{table}", (table) => {
-      // table.string("column").nullable();
+    await schema.table('{table}', (table) => {
+      // table.string('column').nullable();
     });
   },
 
   async down(schema) {
-    await schema.table("{table}", (table) => {
-      // table.dropColumn("column");
+    await schema.table('{table}', (table) => {
+      // table.dropColumn('column');
     });
   },
 });

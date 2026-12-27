@@ -20,7 +20,7 @@ subfolder of the type folder.
 |---|---|
 | `make:model user` | `src/models/user.model.ts` |
 | `make:model admin/user` | `src/models/admin/user.model.ts` |
-| `make:controller admin/user` | `src/controllers/admin/user.controller.ts` |
+| `make:controller admin/user` | `src/controllers/admin/users.controller.ts` |
 | `make:service admin/report` | `src/services/admin/report.service.ts` |
 | `make:resource admin/user` | `src/{models,dtos,services,controllers}/admin/user.*.ts` |
 
@@ -69,7 +69,7 @@ npx megh make:service invoice --feature billing
 
 | Command | Writes | Added to the feature file |
 |---|---|---|
-| `make:controller invoice --feature billing` | `src/features/billing/invoice.controller.ts` | `useControllers([...])` |
+| `make:controller invoice --feature billing` | `src/features/billing/invoices.controller.ts` | `useControllers([...])` |
 | `make:task send-reminders --feature billing` | `src/features/billing/send-reminders.task.ts` | `useScheduler([...])` |
 | `make:worker payment --feature billing` | `src/features/billing/payment.worker.ts` | `useWorkers([...])` |
 | `make:queue payment --feature billing` | `src/features/billing/payment.queue.ts` | `useWorkers([...])` |
@@ -135,9 +135,9 @@ Generates a complete REST resource for a [Megh ORM](/advanced/orm) model:
 | `src/models/user.model.ts` | Reused if it exists; otherwise built from the migration that creates `users` (as `make:model` does) |
 | `src/dtos/user.dto.ts` | `CreateUserDto`, `UpdateUserDto` (every field optional), `UserDto` (the fields a response has) and `ListUsersQuery` (`page`, `perPage`) |
 | `src/services/user.service.ts` | `findAll`, `paginate`, `find`, `findOrFail`, `create`, `update`, `delete` |
-| `src/controllers/user.controller.ts` | `GET /users`, `GET /users/:id`, `POST /users`, `PUT /users/:id`, `DELETE /users/:id` |
+| `src/controllers/users.controller.ts` | `GET /users`, `GET /users/:id`, `POST /users`, `PUT /users/:id`, `DELETE /users/:id` |
 | `src/services/user.service.spec.ts` | A test for each service method, with the model's queries replaced by spies |
-| `src/controllers/user.controller.spec.ts` | A test for each route, with a stand-in service |
+| `src/controllers/users.controller.spec.ts` | A test for each route, with a stand-in service |
 
 The DTO validators come from the model's fields and the migration's column
 types: `varchar(255)` gets `@MaxLength(255)`, an `email` column `@IsEmail()`,
@@ -226,6 +226,10 @@ npx megh make:controller user
 npx megh m:c user
 ```
 
+The controller is plural, like its route: `UsersController` in
+`users.controller.ts`, at `/users`. Models and services stay singular. A project
+with a `user.controller.ts` from before 0.11 keeps that file and name.
+
 Pass `-r` for a full REST skeleton, and `-m <model>` to bind it to a model:
 
 ```sh
@@ -309,7 +313,7 @@ columns are taken into account:
 
 ```ts
 // Columns read from the migrations (the table is created in 20260101000000_create_users_table.ts).
-@Table("users")
+@Table('users')
 export class User extends Model {
   @PrimaryKey()
   @AutoIncrement()
@@ -734,8 +738,8 @@ it creates. The app's `vitest.config.mts` runs every `src/**/*.spec.ts`, so
 | Command | Also writes |
 |---|---|
 | `make:service user` | `src/services/user.service.spec.ts` |
-| `make:resource user` | `src/services/user.service.spec.ts`, `src/controllers/user.controller.spec.ts` |
-| `make:controller user -m user` | `src/controllers/user.controller.spec.ts` (and the service's, when it creates the service) |
+| `make:resource user` | `src/services/user.service.spec.ts`, `src/controllers/users.controller.spec.ts` |
+| `make:controller user -m user` | `src/controllers/users.controller.spec.ts` (and the service's, when it creates the service) |
 | `make:class Money` | `src/classes/money.spec.ts` |
 
 Each test matches what was generated:
@@ -783,7 +787,7 @@ overwritten too (the review shows it first).
 
 ```sh
 npx megh make:test user.service        # src/services/user.service.spec.ts
-npx megh make:test UserController      # src/controllers/user.controller.spec.ts
+npx megh make:test UsersController      # src/controllers/users.controller.spec.ts
 npx megh make:test user --type service # the same as user.service
 npx megh m:t price-calculator          # finds src/**/price-calculator.ts
 npx megh m:t checkout                  # nothing matches: src/tests/checkout.spec.ts

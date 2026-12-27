@@ -450,7 +450,7 @@ export class UserDto {
 }
 
 @Controller('/users')
-export class UserController {
+export class UsersController {
   @Get('/:id')
   @Returns(UserDto)
   show(@Param('id') id: number) {

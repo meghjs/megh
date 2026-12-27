@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { adaptOrmImports } from "./orm-imports";
+import { withQuotes } from "./quotes";
 
 export const MODULE_FORMATS = ["commonjs", "esm"] as const;
 export type ModuleFormat = (typeof MODULE_FORMATS)[number];
@@ -123,13 +124,14 @@ export function withJsExtensions(source: string): string {
 }
 
 /**
- * Format generated TypeScript content for the project's module format: in ESM
- * projects, backend `.ts` files get `.js` extensions on relative imports.
+ * Format generated TypeScript content: single quotes (unless `keepQuotes`, for
+ * a file the project already had), and the project's module format. In ESM projects, backend `.ts` files get `.js` extensions on relative imports.
  * Frontend files (bundled by Vite) and `.d.ts` files are left untouched.
  */
-export function formatGeneratedTs(file: string, content: string, projectRoot?: string, esm?: boolean): string {
+export function formatGeneratedTs(file: string, content: string, projectRoot?: string, esm?: boolean, keepQuotes = false): string {
   if (!/\.ts$/i.test(file) || /\.d\.ts$/i.test(file)) return content;
   content = adaptOrmImports(content, projectRoot);
+  if (!keepQuotes) content = withQuotes(content, "'");
   const isEsm = esm ?? (projectRoot ? isEsmProject(projectRoot) : false);
   if (!isEsm) return content;
   if (projectRoot) {

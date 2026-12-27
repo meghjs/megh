@@ -1,6 +1,6 @@
 ---
 title: Upcoming changes
-description: "Changes since 0.10.3 that will ship in 0.11.0: @MeghWorker is now @AppWorker, consistent names with the old ones kept until 1.0, REDIS_URL and MAIL_* environment variables without the MEGH_ prefix, renamed CLI commands and short flags, the ORM maps createdAt to created_at by default, redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, @Returns() to send only the fields of a DTO, interceptors that run around a route handler, sameSitePath() for redirect targets from the request, @url() for links in views."
+description: "Changes since 0.10.3 that will ship in 0.11.0: @MeghWorker is now @AppWorker, consistent names with the old ones kept until 1.0, REDIS_URL and MAIL_* environment variables without the MEGH_ prefix, renamed CLI commands and short flags, the ORM maps createdAt to created_at by default, camelCase auth JSON and plural controllers in newly generated code, redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, @Returns() to send only the fields of a DTO, interceptors that run around a route handler, sameSitePath() for redirect targets from the request, @url() for links in views."
 ---
 
 # Upcoming changes
@@ -130,6 +130,36 @@ camelCase properties.
 
 The old option, functions and the `NamingStrategy` type work until 1.0, with a
 warning.
+
+### New scaffolds return camelCase auth JSON {#auth-json}
+
+The API that `megh sc:auth` generates now answers `POST /auth/login`,
+`POST /auth/register` and the social sign-in routes with camelCase names:
+
+| Old | New |
+| --- | --- |
+| `access_token` | `accessToken` |
+| `token_type` | `tokenType` |
+| `expires_in` | `expiresIn` |
+| `api_key` | `apiKey` |
+
+**Affects you if** you run `megh sc:auth --force` again in an app that has
+clients. The code is yours, so nothing changes until then. Clients that read
+`access_token` have to change with it, or keep the old names in the `issue()`
+method of `src/services/auth.service.ts`.
+
+### Generated controllers are plural {#generated-names}
+
+`megh make:controller product` and `make:resource product` now write
+`ProductsController` in `products.controller.ts`, like its route, `/products`.
+Models, services and DTOs stay singular.
+
+**Affects you if** scripts expect the old file names. Existing controllers keep
+their names: the generators reuse a `product.controller.ts` they find, rather
+than add a second controller for the same route.
+
+Generated TypeScript also uses single quotes everywhere. Code added to an
+existing file follows the quotes that file uses.
 
 ### Redirects to other sites need `allowExternal`
 

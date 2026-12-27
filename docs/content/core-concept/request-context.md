@@ -20,7 +20,7 @@ A controller has the request. The code it calls usually doesn't:
 
 ```ts
 @Controller('/invoices')
-export class InvoiceController {
+export class InvoicesController {
   constructor(private readonly invoices: InvoiceService) {}
 
   @Get('/')
