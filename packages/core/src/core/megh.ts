@@ -7,6 +7,7 @@
 import { MeghApplication } from "./application";
 import { MeghFeature } from "./feature";
 import { MeghApplicationOptions, TestAppOptions } from "./interfaces";
+import { warnDeprecated } from "../common/deprecated";
 import { MeghTest } from "./testing";
 
 export class Megh {
@@ -31,7 +32,12 @@ export class Megh {
     return MeghApplication.createApp(options);
   }
 
+  /** @deprecated Use {@link MeghTest.createTestApplication}. Removed in 1.0. */
   static createTestApplication(options: TestAppOptions) {
+    warnDeprecated(
+      "Megh.createTestApplication()",
+      "MeghTest.createTestApplication()",
+    );
     return MeghTest.createTestApplication(options);
   }
 }

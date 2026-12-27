@@ -18,7 +18,7 @@ import {
   HttpException,
   NotFoundException,
   TooManyRequestsException,
-  ValidationErrorException,
+  ValidationException,
 } from "./http-exceptions";
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
@@ -160,7 +160,7 @@ describe("defaultErrorResponse", () => {
   it("sends validation issues as errors", () => {
     const issues = [{ path: "name", constraints: { isString: "bad" } }];
     const res = defaultErrorResponse(
-      new ValidationErrorException("bad", issues),
+      new ValidationException("bad", issues),
       false,
     );
     expect(res.body).toEqual({

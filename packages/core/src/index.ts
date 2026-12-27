@@ -81,7 +81,10 @@ export * from "./observability";
 export * from "./errors";
 
 // ─── Common ──────────────────────────────────────────────────────────────────
-export { AppService } from "./common/decorators";
+export {
+  AppService,
+  DeprecatedInjectable as Injectable,
+} from "./common/decorators";
 // `loadPackageFromClient` and `Constructor` are used by @meghjs/data and by
 // plugins that load an optional dependency from the app's node_modules.
 export { loadPackageFromClient } from "./common/utils/common-utils";
@@ -107,7 +110,6 @@ export {
   Container as MeghContainer,
   ContainerError,
   Token,
-  Injectable,
   Inject,
   Optional,
   createInjectDecorator,

@@ -64,7 +64,7 @@ export interface QueueTransportOptions {
 export type JobProcessor<T = any> = (job: Job<T>) => Promise<any>;
 
 /**
- * The engine behind a queue. Internal: `MeghQueue` and `MeghWorkerBase`
+ * The engine behind a queue. Internal: `MeghQueue` and `MeghWorker`
  * talk to this, so swapping BullMQ (or adding a backend) changes no public API.
  */
 export interface QueueBackend<T = any> {

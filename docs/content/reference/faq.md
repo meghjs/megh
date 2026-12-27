@@ -277,7 +277,7 @@ Pin the version and read the guide before upgrading. See
 ### How does Megh compare to NestJS?
 
 Both use decorators, dependency injection and controllers. Megh runs on
-Fastify only and has no module system: classes marked `@Injectable` or
+Fastify only and has no module system: classes marked `@AppService` or
 `@AppService` are available everywhere, with no provider arrays to keep in
 sync. It ships its own ORM, migrations, scaffolding and CLI generators.
 NestJS supports Express and Fastify, has a module system for large codebases

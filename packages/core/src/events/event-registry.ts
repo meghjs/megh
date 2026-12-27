@@ -3,7 +3,9 @@
 // ============================================================
 
 import { AsyncLocalStorage } from "async_hooks";
+import { SystemUseError } from "../common/exceptions/system-exception";
 import { Container } from "../di";
+import { listenerMethod } from "./listener-method";
 import { SocketIoServer } from "../realtime/websocket";
 import { internalLogger } from "../observability/internal-logger";
 import { Messaging } from "../messaging/bus";
@@ -114,7 +116,10 @@ export interface MeghEventInterface {
 export interface MeghEventListenerInterface<
   TEvent extends MeghEventInterface = any,
 > {
-  handler(event: TEvent): void | Promise<void>;
+  /** Runs for each event. Required: a listener without it fails at startup. */
+  handle?(event: TEvent): void | Promise<void>;
+  /** @deprecated Name the method `handle()`. Removed in 1.0. */
+  handler?(event: TEvent): void | Promise<void>;
 }
 
 // ─── Base Event ─────────────────────────────────────────────
@@ -134,7 +139,10 @@ export abstract class MeghEvent<TPayload = any> implements MeghEventInterface {
 export abstract class MeghEventListener<
   TEvent extends MeghEvent = MeghEvent,
 > implements MeghEventListenerInterface<TEvent> {
-  abstract handler(event: TEvent): void | Promise<void>;
+  /** Runs for each event. Required: a listener without it fails at startup. */
+  handle?(event: TEvent): void | Promise<void>;
+  /** @deprecated Name the method `handle()`. Removed in 1.0. */
+  handler?(event: TEvent): void | Promise<void>;
 }
 
 // ─── Event Registry ─────────────────────────────────────────
@@ -224,6 +232,11 @@ export class EventRegistry {
     listener: MeghEventListenerInterface,
     once: boolean,
   ): void {
+    if (!listenerMethod(listener)) {
+      throw new SystemUseError(
+        `[Megh Events] The listener ${listenerName(listener)} for ${key.name} has no handle(event) method.`,
+      );
+    }
     const entries = this.registry.get(key) ?? [];
     this._set(key, [...entries, { listener, once }]);
   }
@@ -381,7 +394,7 @@ export class EventQueue {
       while (attempts <= maxRetries) {
         attempts++;
         try {
-          await entry.listener.handler(job.event);
+          await listenerMethod(entry.listener)?.(job.event);
           success = true;
           break;
         } catch (err) {
@@ -520,7 +533,7 @@ export class EventDispatcher {
   ): Promise<void> {
     for (const entry of entries) {
       try {
-        await entry.listener.handler(event);
+        await listenerMethod(entry.listener)?.(event);
       } catch (err) {
         logger.error(
           { err, event: event.name, listener: listenerName(entry.listener) },

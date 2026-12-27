@@ -7,7 +7,7 @@ import { Get } from "../http/route-methods";
 import { Results } from "../http/results";
 import {
   ForbiddenException,
-  ValidationErrorException,
+  ValidationException,
 } from "../errors/http-exceptions";
 import { ViewEngine, setViewEngine } from "../view";
 import { currentSession } from "../http/session";
@@ -293,7 +293,7 @@ describe("Inertia redirects and errors", () => {
       a.mapPost("/form", () => {
         // Something in the session, so the visitor gets a cookie.
         currentSession()?.set("seen", true);
-        throw new ValidationErrorException("Validation failed", [
+        throw new ValidationException("Validation failed", [
           { path: "name", constraints: { isNotEmpty: "name is required" } },
         ]);
       });
@@ -330,7 +330,7 @@ describe("Inertia redirects and errors", () => {
       a.useSession({ secret: SECRET });
       a.mapGet("/form", () => inertia("Form"));
       a.mapPost("/form", () => {
-        throw new ValidationErrorException("bad", [
+        throw new ValidationException("bad", [
           { path: "email", constraints: { isEmail: "email is invalid" } },
         ]);
       });
@@ -360,7 +360,7 @@ describe("Inertia redirects and errors", () => {
     const app = await boot((a) => {
       a.useSession({ secret: SECRET });
       a.mapPost("/form", () => {
-        throw new ValidationErrorException("bad", [
+        throw new ValidationException("bad", [
           { path: "name", constraints: { isNotEmpty: "required" } },
         ]);
       });

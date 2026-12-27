@@ -11,7 +11,7 @@ import {
   CanAuthorize,
   MeghMiddleware,
   Public,
-  UseMiddleware,
+  UseMiddlewares,
   createAuthorizedDecorator,
 } from "../http/middleware";
 import { AppService } from "../common/decorators";
@@ -20,7 +20,7 @@ import { gate } from "./gate";
 import { handshakeAuthentication } from "../realtime/handshake";
 import { fastPath } from "../common/utils/fast-path";
 import { requestContext } from "../observability/request-context";
-import type { IRequest } from "../core/types";
+import type { HttpRequest } from "../core/types";
 
 type AuthUserInfo = { id: number; via: string; role?: string };
 
@@ -30,7 +30,7 @@ let apiKeyCalls = 0;
 
 @AppService
 class SessionAuth extends MeghAuthentication<AuthUserInfo> {
-  authenticate(req: IRequest) {
+  authenticate(req: HttpRequest) {
     sessionCalls++;
     const v = req.headers["x-session"];
     return typeof v === "string"
@@ -45,7 +45,7 @@ class SessionAuth extends MeghAuthentication<AuthUserInfo> {
 
 @AppService
 class JwtAuth extends MeghAuthentication<AuthUserInfo> {
-  authenticate(req: IRequest) {
+  authenticate(req: HttpRequest) {
     jwtCalls++;
     const h = req.headers.authorization;
     if (typeof h === "string" && h.startsWith("Bearer ")) {
@@ -57,7 +57,7 @@ class JwtAuth extends MeghAuthentication<AuthUserInfo> {
 
 @AppService
 class ApiKeyAuth extends MeghAuthentication<AuthUserInfo> {
-  authenticate(req: IRequest) {
+  authenticate(req: HttpRequest) {
     apiKeyCalls++;
     const key = req.headers["x-api-key"];
     return key === "secret-key"
@@ -68,7 +68,7 @@ class ApiKeyAuth extends MeghAuthentication<AuthUserInfo> {
 
 @CanAuthorize
 class FailOpenAttemptAuthorizer {
-  authorize(req: IRequest): any {
+  authorize(req: HttpRequest): any {
     const mode = req.headers["x-mode"];
     if (mode === "true") return true;
     if (mode === "undefined") return undefined;
@@ -81,7 +81,7 @@ class FailOpenAttemptAuthorizer {
 
 @CanAuthorize
 class RoleAuthz {
-  authorize(req: IRequest, options?: { roles?: string[] }) {
+  authorize(req: HttpRequest, options?: { roles?: string[] }) {
     const user = (req as any).user as AuthUserInfo | undefined;
     if (!user) return false;
     return !options?.roles || options.roles.includes(user.role ?? "");
@@ -347,7 +347,7 @@ describe("feature-level authorization, authentication, and post-auth middleware"
   it("protects a feature with useAuthorization, narrows with useAuthentication, and exposes user to feature middleware", async () => {
     @AppMiddleware
     class ReadUserMw extends MeghMiddleware {
-      async invoke(req: IRequest) {
+      async invoke(req: HttpRequest) {
         (req as any).seenUserInMw =
           requestContext.getUser<AuthUserInfo>()?.via ?? null;
         return req;

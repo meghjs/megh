@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UploadFileFromRequest } from "./multipart";
 import {
   BadRequestException,
-  InternalErrorException,
+  InternalServerErrorException,
 } from "../common/exceptions";
 import fs from "fs";
 import os from "os";
 import path from "path";
 import { Readable } from "stream";
-import { IRequest } from "../core/types";
+import { HttpRequest } from "../core/types";
 
 const mockReq = (fileData: any) =>
   ({
@@ -19,7 +19,7 @@ const mockReq = (fileData: any) =>
     method: "POST",
     url: "/upload",
     file: vi.fn().mockResolvedValue(fileData),
-  }) as unknown as IRequest;
+  }) as unknown as HttpRequest;
 
 const upload = (filename: string, content = "data") => ({
   file: Readable.from([Buffer.from(content)]),
@@ -92,7 +92,7 @@ describe("UploadFileFromRequest", () => {
         dest,
         preserveFilename: true,
       }),
-    ).rejects.toThrow(InternalErrorException);
+    ).rejects.toThrow(InternalServerErrorException);
     expect(fs.readFileSync(path.join(dest, "exists.txt"), "utf8")).toBe(
       "original",
     );

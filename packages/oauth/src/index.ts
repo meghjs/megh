@@ -10,7 +10,11 @@
 import "./core";
 
 export { OAuthManager, type RedirectOptions } from "./manager";
-export { OAuthError, type OAuthErrorReason } from "./errors";
+export { OAuthException, type OAuthErrorReason } from "./errors";
+export {
+  /** @deprecated Use {@link OAuthException}, the same class. Removed in 1.0. */
+  OAuthException as OAuthError,
+} from "./errors";
 export {
   MemoryCodeStore,
   RedisCodeStore,

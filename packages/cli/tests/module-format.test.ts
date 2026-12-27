@@ -436,10 +436,10 @@ export default defineSeeder({
     fs.writeFileSync(
       path.join(root, "src", "workers", "ping.worker.ts"),
       `import fs from 'fs';
-import { MeghWorker, MeghWorkerBase } from '@meghjs/core';
+import { AppWorker, MeghWorker } from '@meghjs/core';
 await Promise.resolve();
-@MeghWorker({ queue: 'ping-esm', transport: 'memory' })
-export class PingWorker extends MeghWorkerBase {
+@AppWorker({ queue: 'ping-esm', transport: 'memory' })
+export class PingWorker extends MeghWorker {
   async process() {}
   start() {
     fs.appendFileSync(${JSON.stringify(workerLog)}, 'started:PingWorker\\n');

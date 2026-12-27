@@ -30,14 +30,14 @@ import {
   AppMiddleware,
   Authorized,
   MeghMiddleware,
-  UseMiddleware,
+  UseMiddlewares,
 } from "../http/middleware";
 import { AppService } from "../common/decorators";
 import {
-  InternalErrorException,
+  InternalServerErrorException,
   NotFoundException,
 } from "../common/exceptions";
-import { IRequest } from "./types";
+import { HttpRequest } from "./types";
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -110,7 +110,9 @@ class OpenController {
 
   @Get("/internal")
   internal() {
-    throw new InternalErrorException({ dsn: "postgres://user:secret@db" });
+    throw new InternalServerErrorException({
+      dsn: "postgres://user:secret@db",
+    });
   }
 
   @Get("/crash")
@@ -139,7 +141,7 @@ class NamedController {
 
 @AppService
 class DenyByReturningFalse {
-  authorize(req: IRequest) {
+  authorize(req: HttpRequest) {
     return req.headers["x-allow"] === "yes";
   }
 }
@@ -154,7 +156,7 @@ class TagClassMiddleware extends MeghMiddleware {
   constructor(private greeting: Greeting) {
     super();
   }
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     (req as any).trail = [...((req as any).trail ?? []), this.greeting.text];
     return req;
   }
@@ -162,7 +164,7 @@ class TagClassMiddleware extends MeghMiddleware {
 
 @AppMiddleware
 class BlockMiddleware extends MeghMiddleware {
-  async invoke(req: IRequest, res?: any) {
+  async invoke(req: HttpRequest, res?: any) {
     if (req.headers["x-block"] === "yes") {
       res.status(401).send({ blocked: true });
     }
@@ -174,23 +176,23 @@ class TagInstanceMiddleware extends MeghMiddleware {
   constructor(private tag: string) {
     super();
   }
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     (req as any).trail = [...((req as any).trail ?? []), this.tag];
     return req;
   }
 }
 
-@UseMiddleware(TagClassMiddleware)
+@UseMiddlewares(TagClassMiddleware)
 @Controller("/scoped")
 class ScopedController {
   @Get("/class")
-  classOnly(@MeghRequest() req: IRequest) {
+  classOnly(@MeghRequest() req: HttpRequest) {
     return { trail: (req as any).trail };
   }
 
-  @UseMiddleware([new TagInstanceMiddleware("route"), BlockMiddleware])
+  @UseMiddlewares([new TagInstanceMiddleware("route"), BlockMiddleware])
   @Get("/route")
-  withRoute(@MeghRequest() req: IRequest) {
+  withRoute(@MeghRequest() req: HttpRequest) {
     return { trail: (req as any).trail };
   }
 }
@@ -285,7 +287,7 @@ describe("request pipeline", () => {
     });
   });
 
-  describe("@UseMiddleware", () => {
+  describe("@UseMiddlewares", () => {
     let app: MeghApplication;
 
     beforeAll(async () => {

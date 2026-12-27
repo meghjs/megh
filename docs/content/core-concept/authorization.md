@@ -22,7 +22,7 @@ Authorization is **deny-by-default** and **fail-closed**. Write a class with an
 request, and mark it `@CanAuthorize`:
 
 ```ts [src/auth/app.authorization.ts]
-import { CanAuthorize, HttpExceptions, IRequest } from '@meghjs/core';
+import { CanAuthorize, HttpExceptions, HttpRequest } from '@meghjs/core';
 import { RbacService } from '../services/rbac.service';
 
 export interface AppAuthOptions {
@@ -34,7 +34,7 @@ export interface AppAuthOptions {
 export class AppAuthorization {
   constructor(private readonly rbac: RbacService) {}
 
-  async authorize(req: IRequest, options: AppAuthOptions = {}): Promise<boolean> {
+  async authorize(req: HttpRequest, options: AppAuthOptions = {}): Promise<boolean> {
     const user = req.user as User | undefined;
 
     // 401 when not authenticated (also triggers loginPath redirect for browsers)
@@ -290,12 +290,12 @@ Test `401`, `403`, and `200` outcomes directly with [`MeghTest`](/advanced/testi
 
 ```ts [src/controllers/admin.controller.spec.ts]
 import { afterAll, describe, expect, it } from 'vitest';
-import { AppService, CanAuthorize, HttpExceptions, IRequest, MeghAuthentication, MeghTest } from '@meghjs/core';
+import { AppService, CanAuthorize, HttpExceptions, HttpRequest, MeghAuthentication, MeghTest } from '@meghjs/core';
 import { AdminController } from './admin.controller';
 
 @AppService
 class HeaderAuth extends MeghAuthentication<{ role: string }> {
-  authenticate(req: IRequest) {
+  authenticate(req: HttpRequest) {
     const role = req.headers['x-role'];
     return typeof role === 'string' ? { role } : null;
   }
@@ -303,7 +303,7 @@ class HeaderAuth extends MeghAuthentication<{ role: string }> {
 
 @CanAuthorize
 class RoleAuthz {
-  authorize(req: IRequest, options?: { roles?: string[] }) {
+  authorize(req: HttpRequest, options?: { roles?: string[] }) {
     if (!req.user) throw HttpExceptions.unauthorized();
     return !options?.roles || options.roles.includes((req.user as any).role);
   }

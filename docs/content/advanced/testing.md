@@ -338,7 +338,7 @@ setQueueTransport('memory', { sync: true });
 ```
 
 The transport is picked when a queue is created. If `src/app.ts` calls
-`useWorker([...])`, its queues are created when the app starts, so call
+`useWorkers([...])`, its queues are created when the app starts, so call
 `setQueueTransport()` before starting it. If your `.env` sets
 `MEGH_QUEUE_TRANSPORT` or `MEGH_MESSAGING_TRANSPORT`, override it for tests:
 

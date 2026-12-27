@@ -11,7 +11,7 @@ import {
 } from "vitest";
 import { MeghContainer } from "@meghjs/core";
 import {
-  OAuthError,
+  OAuthException,
   OAuthManager,
   RedisCodeStore,
   discord,
@@ -76,10 +76,10 @@ async function rejects(promise: Promise<unknown>, reason: string) {
     () => undefined,
     (e: unknown) => e,
   );
-  expect(error).toBeInstanceOf(OAuthError);
-  expect((error as OAuthError).reason).toBe(reason);
-  expect((error as OAuthError).statusCode ?? 401).toBe(401);
-  return error as OAuthError;
+  expect(error).toBeInstanceOf(OAuthException);
+  expect((error as OAuthException).reason).toBe(reason);
+  expect((error as OAuthException).statusCode ?? 401).toBe(401);
+  return error as OAuthException;
 }
 
 const pkce = () => {

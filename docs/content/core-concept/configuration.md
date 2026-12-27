@@ -62,7 +62,7 @@ export class MailerService {
 | Method | Returns |
 |--------|---------|
 | `get<T>(key)` | The value, or `undefined` when it isn't set |
-| `getOrThrow<T>(key)` | The value. Throws `EnvironmentVariableNotFound` (`"<KEY> not found in environment variables."`, with the name in `error.key`) when it isn't set |
+| `getOrThrow<T>(key)` | The value. Throws `EnvironmentVariableError` (`"<KEY> not found in environment variables."`, with the name in `error.key`) when it isn't set |
 | `getAll<T>()` | Every variable, `.env` merged with `process.env` |
 | `Environment.reload()` | Static. Forget the cached `.env` so the next read loads it again |
 
@@ -162,7 +162,7 @@ and the next `GetConfig` call runs `config()` again.
 If the class isn't registered, `GetConfig` throws
 `Config class "MailConfig" is not registered. Did you forget to apply the @AppConfig decorator?`.
 
-An error thrown inside `config()`, for example `EnvironmentVariableNotFound`
+An error thrown inside `config()`, for example `EnvironmentVariableError`
 from `getOrThrow`, reaches you as it is.
 
 ### Validating at boot
@@ -258,7 +258,7 @@ extend it. The config is read once, when the method is called.
 | API | Use |
 |-----|-----|
 | `Environment` | Injectable service: `get`, `getOrThrow`, `getAll`, `Environment.reload()` |
-| `EnvironmentVariableNotFound` | Error thrown by `getOrThrow()`; check it with `instanceof` |
+| `EnvironmentVariableError` | Error thrown by `getOrThrow()`; check it with `instanceof` |
 | `MeghConfig<T>` | Base class for config classes. Implement `config(env): T` |
 | `@AppConfig` | Registers a config class for injection |
 | `GetConfig(ConfigClass)` | Builds and returns the typed settings |

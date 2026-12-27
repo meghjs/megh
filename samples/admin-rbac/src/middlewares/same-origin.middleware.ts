@@ -1,4 +1,4 @@
-import { AppMiddleware, HttpExceptions, IRequest, MeghMiddleware } from "@meghjs/core";
+import { AppMiddleware, HttpExceptions, HttpRequest, MeghMiddleware } from "@meghjs/core";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -15,7 +15,7 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
  */
 @AppMiddleware
 export class SameOriginMiddleware extends MeghMiddleware {
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     if (SAFE_METHODS.has(req.method)) return req;
 
     const source = req.headers.origin ?? req.headers.referer;

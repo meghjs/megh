@@ -32,7 +32,7 @@ app.useOAuth({ providers: { github: github() } });
 ```ts
 // auth.controller.ts
 import { Controller, Get, Param, Query, Results, type MeghSession, Session } from "@meghjs/core";
-import { OAuthError, OAuthManager } from "@meghjs/oauth";
+import { OAuthException, OAuthManager } from "@meghjs/oauth";
 
 @Controller("/auth")
 export class OAuthController {
@@ -57,7 +57,7 @@ export class OAuthController {
       session.regenerate().set("userId", user.id);
       return Results.Redirect(returnTo ?? "/");
     } catch (error) {
-      if (error instanceof OAuthError) return Results.Redirect(`/login?error=${error.reason}`);
+      if (error instanceof OAuthException) return Results.Redirect(`/login?error=${error.reason}`);
       throw error;
     }
   }
@@ -90,7 +90,7 @@ address to a provider account, unverified, could sign in as them.
   HMAC), RSA keys of 2048 bits or more, the exact issuer, this app as the
   audience, not expired, and the nonce this browser's sign-in sent. Rotated
   keys are fetched again, at most every 30 seconds.
-- **Safe errors.** A failed sign-in throws `OAuthError`, a 401 whose
+- **Safe errors.** A failed sign-in throws `OAuthException`, a 401 whose
   `reason` you can branch on and whose message is safe to show.
 
 ## Google

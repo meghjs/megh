@@ -19,7 +19,7 @@ import {
   Results,
 } from "@meghjs/core";
 import {
-  OAuthError,
+  OAuthException,
   OAuthManager,
   apple,
   github,
@@ -50,7 +50,7 @@ class AuthController {
       const { profile, tokens, returnTo } = await this.oauth.callback(provider);
       return Results.Ok({ profile, scope: tokens.scope, returnTo });
     } catch (error) {
-      if (error instanceof OAuthError) {
+      if (error instanceof OAuthException) {
         return Results.Json(
           { reason: error.reason, message: error.message },
           401,

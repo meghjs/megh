@@ -24,7 +24,7 @@ export class InvoiceController {
   constructor(private readonly invoices: InvoiceService) {}
 
   @Get('/')
-  list(@MeghRequest() req: IRequest) {
+  list(@MeghRequest() req: HttpRequest) {
     return this.invoices.list(); // which tenant? the service can't see req
   }
 }
@@ -54,12 +54,12 @@ export const TENANT = createContextKey<string>('tenant');
 **2. Set the value** early in the request, usually in middleware:
 
 ```ts [middlewares/tenant.middleware.ts]
-import { AppMiddleware, IRequest, MeghMiddleware, requestContext } from '@meghjs/core';
+import { AppMiddleware, HttpRequest, MeghMiddleware, requestContext } from '@meghjs/core';
 import { TENANT } from '../context';
 
 @AppMiddleware
 export class TenantMiddleware extends MeghMiddleware {
-  invoke(req: IRequest) {
+  invoke(req: HttpRequest) {
     requestContext.set(TENANT, String(req.headers['x-tenant'] ?? 'public'));
     return req;
   }
@@ -148,7 +148,7 @@ export const LOCALE = createContextKey<string>('locale');
 
 @AppMiddleware
 export class LocaleMiddleware extends MeghMiddleware {
-  invoke(req: IRequest) {
+  invoke(req: HttpRequest) {
     const header = String(req.headers['accept-language'] ?? '');
     requestContext.set(LOCALE, header.split(',')[0] || 'en');
     return req;
@@ -219,8 +219,8 @@ what the job needs (a tenant ID, a user ID) in the job data, and use `run()`
 in the worker if the code you call reads the context:
 
 ```ts
-@MeghWorker({ queue: 'invoices' })
-export class InvoiceWorker extends MeghWorkerBase<{ tenant: string }> {
+@AppWorker({ queue: 'invoices' })
+export class InvoiceWorker extends MeghWorker<{ tenant: string }> {
   private readonly invoices = inject(InvoiceService);
 
   process(job: Job<{ tenant: string }>) {

@@ -8,11 +8,11 @@ import {
   waitForMemoryQueues,
 } from "../queue/memory-driver";
 import {
-  ArrayTransport,
+  ArrayMailTransport,
   Mailable,
   MailError,
   Mailer,
-  SmtpTransport,
+  SmtpMailTransport,
   mailConfigFromEnv,
   resolveMailConfig,
   type MailConfig,
@@ -42,9 +42,9 @@ class OTPCodeMail extends Mailable {
 const none = { to: [], cc: [], bcc: [] };
 const env = (vars: Record<string, string>) => mailConfigFromEnv((k) => vars[k]);
 
-let memory: ArrayTransport;
+let memory: ArrayMailTransport;
 const configure = (extra: MailConfig = {}) => {
-  memory = new ArrayTransport();
+  memory = new ArrayMailTransport();
   Mailer.configure({
     default: "memory",
     from: "Megh <hello@megh.dev>",
@@ -114,7 +114,7 @@ describe("mail config", () => {
 
   it("lets options override the environment, and checks the default exists", () => {
     const config = resolveMailConfig(
-      { from: "a@x.io", mailers: { audit: new ArrayTransport() } },
+      { from: "a@x.io", mailers: { audit: new ArrayMailTransport() } },
       env({ MEGH_MAIL_MAILER: "audit", MEGH_MAIL_FROM_ADDRESS: "b@x.io" }),
     );
     expect(config.default).toBe("audit");
@@ -182,7 +182,7 @@ describe("smtp options", () => {
   });
 
   it("builds a real MIME message with Nodemailer", async () => {
-    const transport = new SmtpTransport({
+    const transport = new SmtpMailTransport({
       transport: "smtp",
       options: { streamTransport: true, buffer: true, newline: "unix" },
     });
@@ -463,7 +463,7 @@ describe("Mailer.fake", () => {
 
 describe("app.useMail", () => {
   it("configures the mailer from options or an @AppConfig class", async () => {
-    const transport = new ArrayTransport();
+    const transport = new ArrayMailTransport();
     @AppConfig
     class MailSettings extends MeghConfig<MailConfig> {
       config() {
@@ -524,7 +524,7 @@ describe("queued mail", () => {
   });
 
   it("sends through the named mailer in the worker", async () => {
-    const audit = new ArrayTransport();
+    const audit = new ArrayMailTransport();
     configure({
       queue: { transport: "memory", sync: true },
       mailers: { audit },

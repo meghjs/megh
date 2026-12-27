@@ -161,14 +161,14 @@ route-এ। Middleware class-গুলো DI দিয়ে তৈরি হ�
 ```typescript
 @AppMiddleware
 class LoggingMiddleware extends MeghMiddleware {
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     console.log(`${req.method} ${req.url}`);
     return req;
   }
 }
 
 app.useMiddlewares([LoggingMiddleware]);        // প্রতিটি request
-@UseMiddleware(LoggingMiddleware)               // একটি controller বা route
+@UseMiddlewares(LoggingMiddleware)               // একটি controller বা route
 ```
 
 → [Middleware](https://meghjs.github.io/core-concept/middleware)
@@ -272,7 +272,7 @@ paginator একই `{ data, meta }` আকারে ফল দেয়।
 job চালায়।
 
 ```typescript
-@Queue({ name: "email" })
+@AppQueue({ name: "email" })
 export class EmailQueue extends MeghQueue<{ email: string }> {
   constructor() {
     super();

@@ -16,7 +16,7 @@ export class ClearCatalogCacheListener extends MeghEventListener<StockChangedEve
     super();
   }
 
-  async handler(event: StockChangedEvent) {
+  async handle(event: StockChangedEvent) {
     const had = this.catalog.clear();
     await this.activity.record(
       "broadcast",

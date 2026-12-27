@@ -16,7 +16,7 @@ import {
   MeghAuthentication,
   Param,
   Post,
-  type IRequest,
+  type HttpRequest,
 } from "@meghjs/core";
 import { Tool, aiPlugin, type McpOptions } from "../src";
 
@@ -29,7 +29,7 @@ class RefundDto {
 /** `authorization: Bearer <name>` signs in as <name>. */
 @AppService
 class BearerAuthentication extends MeghAuthentication {
-  async authenticate(req: IRequest) {
+  async authenticate(req: HttpRequest) {
     const header = req.headers.authorization;
     return typeof header === "string" && header.startsWith("Bearer ") ? { name: header.slice(7) } : null;
   }
@@ -37,7 +37,7 @@ class BearerAuthentication extends MeghAuthentication {
 
 @AppService
 class RequireUser {
-  authorize(req: IRequest) {
+  authorize(req: HttpRequest) {
     return Boolean((req as any).user);
   }
 }

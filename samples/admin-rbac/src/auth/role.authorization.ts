@@ -1,4 +1,4 @@
-import { CanAuthorize, HttpExceptions, IRequest } from "@meghjs/core";
+import { CanAuthorize, HttpExceptions, HttpRequest } from "@meghjs/core";
 import { hasPermission, hasRole, type CurrentUser } from "./current-user";
 
 export interface AccessOptions {
@@ -17,7 +17,7 @@ export interface AccessOptions {
  */
 @CanAuthorize
 export class RoleAuthorization {
-  authorize(req: IRequest, options?: AccessOptions) {
+  authorize(req: HttpRequest, options?: AccessOptions) {
     const user = req.user as CurrentUser | undefined;
     if (!user) throw HttpExceptions.unauthorized("Please log in.");
     if (options?.roles?.length && !hasRole(user, ...options.roles)) return false;

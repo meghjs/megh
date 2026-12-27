@@ -484,7 +484,7 @@ const queueDefault: Codemod = {
   guide: `${GUIDE_080}#the-default-is-memory-and-production-refuses-it`,
   project({ sources, envFiles, manual }) {
     const code = coreSources(sources);
-    const usesQueues = code.some((t) => /@Queue\(|@MeghWorker\(|\bMeghQueue\b/.test(t));
+    const usesQueues = code.some((t) => /@(App)?Queue\(|@(Megh|App)Worker\(|\bMeghQueue\b/.test(t));
     if (!usesQueues) return;
     const setsTransport =
       code.some((t) => /\btransport\s*:/.test(t)) ||

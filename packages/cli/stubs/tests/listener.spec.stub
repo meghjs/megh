@@ -15,6 +15,6 @@ describe('{ClassName}', () => {
 
   it('handles {EventClass}', async () => {
     // Replace with what the listener should do, e.g. check a service it calls.
-    await expect(listener.handler(new {EventClass}({ id: 1 }))).resolves.toBeUndefined();
+    await expect(listener.handle(new {EventClass}({ id: 1 }))).resolves.toBeUndefined();
   });
 });

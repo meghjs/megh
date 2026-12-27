@@ -12,7 +12,7 @@ import {
   vi,
 } from "vitest";
 import { MeghApplication } from "../core/application";
-import { IRequest } from "../core/types";
+import { HttpRequest } from "../core/types";
 import { AppService } from "../common/decorators";
 import { MeghAuthentication } from "../security/authentication";
 import { clearGates, gate } from "../security/gate";
@@ -38,7 +38,7 @@ const POSTS: Record<number, { id: number; authorId: number }> = {
 
 @AppService
 class SessionAuth extends MeghAuthentication<User> {
-  authenticate(_request: IRequest) {
+  authenticate(_request: HttpRequest) {
     const id = currentSession()?.get<number>("userId");
     return id ? USERS[id] : null;
   }
@@ -46,7 +46,7 @@ class SessionAuth extends MeghAuthentication<User> {
 
 @CanAuthorize
 class RoleAuthorization {
-  authorize(request: IRequest, options?: { roles?: string[] }) {
+  authorize(request: HttpRequest, options?: { roles?: string[] }) {
     const user = (request as any).user as User | undefined;
     if (!user) return false;
     return !options?.roles || options.roles.includes(user.role);

@@ -1,4 +1,4 @@
-import { Job, MeghWorker, MeghWorkerBase } from '@meghjs/core';
+import { AppWorker, Job, MeghWorker } from '@meghjs/core';
 
 /** The data each job on the "{QueueName}" queue carries. */
 export type {Base}Payload = {
@@ -9,15 +9,15 @@ export type {Base}Payload = {
  * Processes jobs on the "{QueueName}" queue, which another part of the system
  * (or another service) fills.
  *
- * Register it in src/app.ts so it starts: `app.useWorker([{ClassName}])`.
+ * Register it in src/app.ts so it starts: `app.useWorkers([{ClassName}])`.
  */
-@MeghWorker({
+@AppWorker({
   queue: '{QueueName}',
   concurrency: 1,
   // Redis defaults to 127.0.0.1:6379. To change it:
   // connection: { host: 'redis.internal', port: 6379 },
 })
-export class {ClassName} extends MeghWorkerBase<{Base}Payload> {
+export class {ClassName} extends MeghWorker<{Base}Payload> {
   /** Handle one job. Throw to fail it; the return value is the job's result. */
   async process(job: Job<{Base}Payload>) {
     // job.data is the payload

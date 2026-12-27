@@ -73,7 +73,7 @@ OpenAPI metadata:
 
 ```ts
 app.mapGet('/secret', handler)
-  .useMiddleware([ApiKeyMiddleware])  // classes (resolved through DI) or instances
+  .useMiddlewares([ApiKeyMiddleware])  // classes (resolved through DI) or instances
   .authorized()                       // like @Authorized(); .authorized('jwt') picks a handler
   .useOpenApi({ tags: ['internal'] });
 ```
@@ -90,7 +90,7 @@ Returning an object or array sends JSON; returning a string sends it as-is.
 Set the status code with `@HttpCode`, or return a result that carries one:
 
 ```ts
-import { Post, Get, HttpCode, Results, HttpResponse } from '@meghjs/core';
+import { Post, Get, HttpCode, Results } from '@meghjs/core';
 
 @Post('/')
 @HttpCode(201)
@@ -120,8 +120,6 @@ async findOne(@Param('id') id: number) {
 | `Results.Download(source, filename?)` | 200 | a path, Buffer or stream, downloaded |
 | `Results.OkStream(stream, { contentType, filename })` | 200 | the stream |
 | `Results.Redirect(url, status?)` | 302 (or 301, 303, 307, 308) | empty, `Location: url`. [This site only](#redirects-to-other-sites) by default |
-| `HttpResponse.Created(x)` | 201 | `{ message, data }` |
-| `HttpResponse.NoContent()` | 204 | empty |
 
 A returned result's status wins over `@HttpCode`.
 

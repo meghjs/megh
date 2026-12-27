@@ -259,7 +259,7 @@ Run queue workers in a dedicated process without starting the HTTP server,
 scheduled tasks, or `@Listener` classes:
 
 ```sh
-npx megh worker:run                       # all workers registered via app.useWorker([...])
+npx megh worker:run                       # all workers registered via app.useWorkers([...])
 npx megh worker:run EmailWorker           # filter by worker class name
 npx megh worker:run email reports         # filter by queue name
 npx megh build && npx megh worker:run --build

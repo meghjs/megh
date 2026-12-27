@@ -5,7 +5,7 @@
  * @url https://github.com/xtareq
  */
 import { Constructor } from "./common-utils";
-import { InternalErrorException } from "../exceptions"; // Need to check path relative to utils
+import { InternalServerErrorException } from "../exceptions"; // Need to check path relative to utils
 import { isMeghValidatorClass } from "../../validator/metadata";
 import { runValidation } from "../../validator/compiler";
 import {
@@ -118,7 +118,7 @@ export async function validateObjectByInstance(
     } else {
       if (error instanceof Error && error.message.startsWith("[Megh]"))
         throw error;
-      throw new InternalErrorException("Can't validate object");
+      throw new InternalServerErrorException("Can't validate object");
     }
   }
 }

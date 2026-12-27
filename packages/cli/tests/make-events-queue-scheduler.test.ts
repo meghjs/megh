@@ -57,7 +57,7 @@ describe("make:listener", () => {
     expect(listener).toContain("import { Listener, MeghEventListener } from '@meghjs/core';");
     expect(listener).toContain("import { UserCreatedEvent } from '../../events/user-created.event';");
     expect(listener).toContain("@Listener(UserCreatedEvent)\nexport class SendWelcomeEmailListener extends MeghEventListener<UserCreatedEvent> {");
-    expect(listener).toContain("async handler(event: UserCreatedEvent): Promise<void> {");
+    expect(listener).toContain("async handle(event: UserCreatedEvent): Promise<void> {");
     expect(listener).not.toMatch(/\{(Imports|ClassName|EventClass)\}/);
     expect(exists("src", "events", "user-created.event.ts")).toBe(true);
     expect(logged()).toContain(
@@ -99,23 +99,23 @@ describe("make:queue and make:worker", () => {
   it("creates a queue with a job handler, named after the class", () => {
     makeQueue("OrderExport", { cwd: tmp });
     const queue = read("src", "queues", "order-export.queue.ts");
-    expect(queue).toContain("import { Job, JobHandler, MeghQueue, Queue } from '@meghjs/core';");
+    expect(queue).toContain("import { AppQueue, Job, JobHandler, MeghQueue } from '@meghjs/core';");
     expect(queue).toContain("name: 'order-export',");
     expect(queue).toContain("export class OrderExportQueue extends MeghQueue<OrderExportPayload> {");
     expect(queue).toContain("constructor() {\n    super();\n  }");
     expect(queue).toContain("@JobHandler('process')\n  async handleProcess(job: Job<OrderExportPayload>) {");
     expect(queue).toContain("await this.orderExportQueue.add('process', { id: 1 });");
     expect(queue).not.toMatch(/\{(ClassName|Base|QueueName|varName|JobName|JobMethod)\}/);
-    expect(logged()).toContain("app.useWorker([OrderExportQueue])");
+    expect(logged()).toContain("app.useWorkers([OrderExportQueue])");
     expect(logged()).toContain("MEGH_QUEUE_TRANSPORT=redis");
   });
 
   it("creates a worker for a named queue", () => {
     makeWorker("ReportWorker", { cwd: tmp, queue: "reports.daily" });
     const worker = read("src", "workers", "report.worker.ts");
-    expect(worker).toContain("import { Job, MeghWorker, MeghWorkerBase } from '@meghjs/core';");
+    expect(worker).toContain("import { AppWorker, Job, MeghWorker } from '@meghjs/core';");
     expect(worker).toContain("queue: 'reports.daily',");
-    expect(worker).toContain("export class ReportWorker extends MeghWorkerBase<ReportPayload> {");
+    expect(worker).toContain("export class ReportWorker extends MeghWorker<ReportPayload> {");
     expect(worker).toContain("async process(job: Job<ReportPayload>) {");
     expect(worker).toContain("onFailed(job: Job<ReportPayload> | undefined, error: Error) {");
     expect(worker).not.toMatch(/\{(ClassName|Base|QueueName)\}/);
@@ -130,9 +130,9 @@ describe("make:queue and make:worker", () => {
 
   it("drops the hints once the app registers it and .env picks a transport", () => {
     fs.writeFileSync(path.join(tmp, ".env"), "MEGH_QUEUE_TRANSPORT=redis\n");
-    writeApp("app.useWorker([MailerQueue]);\n");
+    writeApp("app.useWorkers([MailerQueue]);\n");
     makeQueue("Mailer", { cwd: tmp });
-    expect(logged()).not.toContain("app.useWorker");
+    expect(logged()).not.toContain("app.useWorkers");
     expect(logged()).not.toContain("MEGH_QUEUE_TRANSPORT");
   });
 });

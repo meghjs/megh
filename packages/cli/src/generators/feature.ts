@@ -125,7 +125,7 @@ export function makeFeature(name: string, opts: MakeFeatureOptions = {}): string
 export function registerInFeature(
   projectRoot: string,
   ref: FeatureRef,
-  method: "useControllers" | "useScheduler" | "useWorker",
+  method: "useControllers" | "useScheduler" | "useWorkers",
   className: string,
   file: string,
 ) {

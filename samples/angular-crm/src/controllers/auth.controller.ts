@@ -11,7 +11,7 @@ import {
   MeghRequest,
   Results,
   Session,
-  type IRequest,
+  type HttpRequest,
   type MeghSession,
 } from '@meghjs/core';
 import { fieldError } from '../auth/field-error';
@@ -41,7 +41,7 @@ export class AuthController {
 
   @Public()
   @Post('/login')
-  async login(@Body() form: LoginDto, @Session() session: MeghSession, @MeghRequest() req: IRequest) {
+  async login(@Body() form: LoginDto, @Session() session: MeghSession, @MeghRequest() req: HttpRequest) {
     const key = `${form.email.toLowerCase()}|${req.ip}`;
     const wait = this.throttle.lockedFor(key);
     if (wait) fieldError('email', `Too many login attempts. Try again in ${wait} seconds.`);
@@ -93,7 +93,7 @@ export class AuthController {
 
   @Public()
   @Post('/forgot-password')
-  async forgot(@Body() form: ForgotPasswordDto, @Session() session: MeghSession, @MeghRequest() req: IRequest) {
+  async forgot(@Body() form: ForgotPasswordDto, @Session() session: MeghSession, @MeghRequest() req: HttpRequest) {
     const token = await this.users.createResetToken(form.email);
     if (token) {
       const link = `${req.protocol}://${req.host}/reset-password/${token}?email=${encodeURIComponent(form.email)}`;

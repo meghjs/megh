@@ -153,9 +153,9 @@ describe("--feature on other generators", () => {
     makeWorker("Payment", { cwd: tmp, feature: "billing" });
     expect(exists("src", "features", "billing", "send-reminders.task.ts")).toBe(true);
     expect(feature()).toContain("billingFeature.useScheduler([SendRemindersTask]);");
-    expect(feature()).toContain("billingFeature.useWorker([PaymentWorker]);");
+    expect(feature()).toContain("billingFeature.useWorkers([PaymentWorker]);");
     expect(feature()).toContain("import { SendRemindersTask } from './send-reminders.task';");
-    expect(feature()).toMatch(/useWorker\(\[PaymentWorker\]\);\n\nexport default billingFeature;/);
+    expect(feature()).toMatch(/useWorkers\(\[PaymentWorker\]\);\n\nexport default billingFeature;/);
   });
 
   it("puts a service in the feature without registering it", () => {

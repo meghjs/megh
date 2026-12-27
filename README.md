@@ -117,7 +117,7 @@ For small apps, map routes without a class: `app.mapGet("/", () => ({ ok: true }
 
 #### Dependency injection
 
-Services marked `@AppService` or `@Injectable` are created once and injected
+Services marked `@AppService` are created once and injected
 through constructors. Megh uses its own container, with no third-party DI
 library.
 
@@ -168,14 +168,14 @@ Middleware classes are resolved through DI.
 ```typescript
 @AppMiddleware
 class LoggingMiddleware extends MeghMiddleware {
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     console.log(`${req.method} ${req.url}`);
     return req;
   }
 }
 
 app.useMiddlewares([LoggingMiddleware]);        // every request
-@UseMiddleware(LoggingMiddleware)               // a controller or route
+@UseMiddlewares(LoggingMiddleware)               // a controller or route
 ```
 
 → [Middleware](https://meghjs.github.io/core-concept/middleware)
@@ -278,7 +278,7 @@ process or a separate one. Set `MEGH_QUEUE_TRANSPORT` for production; tests
 run in memory.
 
 ```typescript
-@Queue({ name: "email" })
+@AppQueue({ name: "email" })
 export class EmailQueue extends MeghQueue<{ email: string }> {
   constructor() {
     super();

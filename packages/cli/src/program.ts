@@ -230,7 +230,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
         "tasks, @Listener classes and the HTTP server don't. Ctrl+C or SIGTERM closes",
         "the workers and runs the onClose hooks.",
         "",
-        "  megh worker:run                    every app.useWorker([...]) worker",
+        "  megh worker:run                    every app.useWorkers([...]) worker",
         "  megh worker:run EmailWorker        one worker, by class name",
         "  megh worker:run email reports      by queue name",
         "  megh build && megh worker:run --build",

@@ -98,7 +98,7 @@ Store the user's ID in the session, and read it back in an
 ```ts [auth/session.authentication.ts]
 import {
   AppService,
-  IRequest,
+  HttpRequest,
   MeghAuthentication,
   currentSession,
 } from "@meghjs/core";
@@ -109,7 +109,7 @@ export class SessionAuthentication extends MeghAuthentication<User> {
     super();
   }
 
-  async authenticate(_request: IRequest) {
+  async authenticate(_request: HttpRequest) {
     const id = currentSession()?.get<number>("userId");
     return id ? this.users.find(id) : null;
   }

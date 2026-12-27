@@ -2,7 +2,7 @@
  * Megh's dependency injection container.
  *
  * Core and plugins use only this module. Classes are registered with
- * `@Injectable()` (or a decorator that applies it, such as `@AppService` or
+ * `@AppService` (or another decorator that registers the class, such as
  * `@Controller`) and built on first `get`, with their constructor parameters
  * resolved from the types TypeScript emits as `design:paramtypes`, or pulled
  * in with `inject()` from field initializers.
@@ -139,7 +139,7 @@ function notRegistered(s: Store, id: unknown): ContainerError {
   const name = describe(id);
   const hint =
     typeof id === "function"
-      ? `${name} is not registered. Mark it with @Injectable() (or @AppService), or register an instance with MeghContainer.set(${name}, value).`
+      ? `${name} is not registered. Mark it with @AppService, or register an instance with MeghContainer.set(${name}, value).`
       : `Nothing is registered for ${name}. Register a value with MeghContainer.set(...) before resolving it.`;
   return new ContainerError(pathPrefix(s) + hint);
 }

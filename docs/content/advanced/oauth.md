@@ -61,7 +61,7 @@ appears. It has no dependencies of its own: it uses `fetch` and
 
    ```ts [src/controllers/auth.controller.ts]
    import { Controller, Get, MeghSession, Param, Results, Session } from "@meghjs/core";
-   import { OAuthError, OAuthManager } from "@meghjs/oauth";
+   import { OAuthException, OAuthManager } from "@meghjs/oauth";
    import { UsersService } from "../services/users.service";
 
    @Controller("/auth")
@@ -85,7 +85,7 @@ appears. It has no dependencies of its own: it uses `fetch` and
          session.regenerate().set("userId", user.id);
          return Results.Redirect(returnTo ?? "/");
        } catch (error) {
-         if (!(error instanceof OAuthError)) throw error;
+         if (!(error instanceof OAuthException)) throw error;
          session.flash("error", error.message);
          return Results.Redirect("/login");
        }
@@ -502,7 +502,7 @@ Anyone can post to this route, so give it a
 
 ## Errors
 
-A failed sign-in throws `OAuthError`, an `UnauthorizedException` (401) whose
+A failed sign-in throws `OAuthException`, an `UnauthorizedException` (401) whose
 message is safe to show the visitor. Branch on its `reason`:
 
 | `reason` | When |
@@ -523,7 +523,7 @@ message is safe to show the visitor. Branch on its `reason`:
 
 ```ts
 catch (error) {
-  if (error instanceof OAuthError) {
+  if (error instanceof OAuthException) {
     this.logger.warn({ reason: error.reason, provider: error.provider, detail: error.detail }, "sign-in failed");
     session.flash("error", error.message);
     return Results.Redirect("/login");

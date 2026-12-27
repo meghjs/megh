@@ -9,7 +9,7 @@ import {
   Results,
   Session,
 } from "@meghjs/core";
-import { OAuthError, OAuthManager } from "@meghjs/oauth";
+import { OAuthException, OAuthManager } from "@meghjs/oauth";
 import { providerName } from "../providers";
 import { UsersService, type User } from "../services/users.service";
 
@@ -59,7 +59,7 @@ export class AuthController {
       return Results.Redirect(returnTo ?? "/");
     } catch (error) {
       // Denied, expired, or started in another browser: back to the login page.
-      if (!(error instanceof OAuthError)) throw error;
+      if (!(error instanceof OAuthException)) throw error;
       session.flash("error", error.message);
       return Results.Redirect("/login");
     }
@@ -72,7 +72,7 @@ export class AuthController {
       if (error) session.flash("error", error);
       else session.flash("success", `Linked your ${providerName(provider)} account.`);
     } catch (error) {
-      if (!(error instanceof OAuthError)) throw error;
+      if (!(error instanceof OAuthException)) throw error;
       session.flash("error", error.message);
     }
     return Results.Redirect("/");

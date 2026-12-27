@@ -1,4 +1,4 @@
-import { OAuthError } from "../errors";
+import { OAuthException } from "../errors";
 import type { OAuthProvider } from "../types";
 import { oauth2, str, type ProviderOptions } from "./oauth2";
 
@@ -28,7 +28,7 @@ export function x(options: ProviderOptions = {}): OAuthProvider {
       );
       const user = body.data;
       if (!user || typeof user.id !== "string" || user.id === "") {
-        throw new OAuthError(
+        throw new OAuthException(
           "profile_failed",
           "x",
           "X didn't return the account.",

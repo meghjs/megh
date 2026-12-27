@@ -501,16 +501,13 @@ routes (`app.mapGet`), or to a reply you send yourself with `reply.send()`.
 
 ## Shaping responses by hand {#shaping-responses}
 
-[`@Returns`](#returns) does this for a whole route. Don't combine it with
-`HttpResponse`: its `{ message, data }` object isn't your DTO.
-
-`HttpResponse.Ok(data, Class)` and `HttpResponse.Created(data, Class)` return
-`data` shaped by `Class`: only properties marked with `@Expose()` are kept,
-converted to their declared types, and nested classes are shaped by their own
-decorators:
+[`@Returns`](#returns) does this for a whole route. To shape a value yourself,
+such as a message you publish or a reply you send, use `plainToInstance`. With
+`excludeExtraneousValues`, only properties marked with `@Expose()` are kept, and
+nested classes are shaped by their own decorators:
 
 ```ts
-import { Exclude, Expose, HttpResponse, Type } from '@meghjs/core';
+import { Expose, plainToInstance, Type } from '@meghjs/core';
 
 class AuthorView {
   @Expose()
@@ -529,9 +526,10 @@ export class PostView {
   author: AuthorView;
 }
 
-// In a controller:
-return HttpResponse.Ok(post, PostView);
-// { message: 'success', data: { id: 1, post_title: '…', author: { name: '…' } } }
+const view = plainToInstance(PostView, post, {
+  excludeExtraneousValues: true,
+  enableImplicitConversion: true, // convert to the declared types
+});
 ```
 
 `@Exclude()` drops a property (`@Exclude({ toPlainOnly: true })` drops it from
@@ -539,9 +537,8 @@ responses only), and `@Exclude()` on a class drops every property that isn't
 `@Expose`d. `@Transform(fn, { toPlainOnly: true })` changes a value in
 responses only.
 
-The same conversions are available directly as `plainToInstance(Class, plain,
-options?)` and `instanceToPlain(object, options?)`, with class-transformer's
-names. They support the `excludeExtraneousValues`, `enableImplicitConversion`
+`plainToInstance(Class, plain, options?)` and `instanceToPlain(object,
+options?)` have class-transformer's names. They support the `excludeExtraneousValues`, `enableImplicitConversion`
 and `exposeUnsetFields` options. `groups` and versions (`since`, `until`) are
 not supported: an `@Expose` with `groups` is never applied.
 

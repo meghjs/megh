@@ -39,7 +39,7 @@ export class OrderPlacedEvent extends MeghEvent<{ id: number }> {}
 import { UserCreatedEvent } from "../events/user-created.event";
 @AppService
 export class SendWelcomeListener extends MeghEventListener<UserCreatedEvent> {
-  async handler() {}
+  async handle() {}
 }
 `,
   );
@@ -49,31 +49,31 @@ export class SendWelcomeListener extends MeghEventListener<UserCreatedEvent> {
 import { OrderPlacedEvent } from "../events/order-placed.event";
 @Listener(OrderPlacedEvent, { group: "inventory" })
 export class ReserveStockListener {
-  async handler() {}
+  async handle() {}
 }
 @Listener(OrderPlacedEvent, { broadcast: true })
 export class RefreshStockCacheListener {
-  async handler() {}
+  async handle() {}
 }
 `,
   );
   write(
     "src/queues/email.queue.ts",
-    `import { JobHandler, MeghQueue, Queue } from "@meghjs/core";
-@Queue({ name: "email", transport: "memory", worker: { concurrency: 3 } })
+    `import { JobHandler, MeghQueue, AppQueue } from "@meghjs/core";
+@AppQueue({ name: "email", transport: "memory", worker: { concurrency: 3 } })
 export class EmailQueue extends MeghQueue {
   @JobHandler("welcome") async welcome() {}
   @JobHandler("reset") async reset() {}
 }
-@Queue({ name: "report", worker: false })
+@AppQueue({ name: "report", worker: false })
 export class ReportProducer extends MeghQueue {}
 `,
   );
   write(
     "src/workers/payment.worker.ts",
-    `import { MeghWorker, MeghWorkerBase } from "@meghjs/core";
-@MeghWorker({ queue: "payments", concurrency: 5 })
-export class PaymentWorker extends MeghWorkerBase {
+    `import { AppWorker, MeghWorker } from "@meghjs/core";
+@AppWorker({ queue: "payments", concurrency: 5 })
+export class PaymentWorker extends MeghWorker {
   async process() {}
 }
 `,

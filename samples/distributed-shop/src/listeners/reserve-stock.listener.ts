@@ -21,7 +21,7 @@ export class ReserveStockListener extends MeghEventListener<OrderPlacedEvent> {
     super();
   }
 
-  async handler(event: OrderPlacedEvent) {
+  async handle(event: OrderPlacedEvent) {
     const { orderId, productId, quantity } = event.payload;
     // One statement, so two replicas can't both take the last units.
     const taken = await Product.where("id", productId).where("stock", ">=", quantity).decrement("stock", quantity);

@@ -7,4 +7,8 @@ export {
 } from "./config";
 export type { MeghConfigClass, AppConfigOptions } from "./config";
 export * from "./environment-variables";
-export { EnvironmentVariableNotFound } from "../common/exceptions/system-exception";
+export {
+  EnvironmentVariableError,
+  /** @deprecated Use {@link EnvironmentVariableError}, the same class. Removed in 1.0. */
+  EnvironmentVariableError as EnvironmentVariableNotFound,
+} from "../common/exceptions/system-exception";

@@ -67,7 +67,7 @@ export function toNodemailerMessage(
 }
 
 /** Sends through an SMTP server with Nodemailer, connecting on the first send. */
-export class SmtpTransport implements MailTransport {
+export class SmtpMailTransport implements MailTransport {
   private transporter: any;
 
   constructor(
@@ -92,7 +92,7 @@ export class SmtpTransport implements MailTransport {
 }
 
 /** Writes each message to the Megh logger (module `mail`) instead of sending it. */
-export class LogTransport implements MailTransport {
+export class LogMailTransport implements MailTransport {
   private readonly logger = internalLogger("mail");
 
   async send(message: MailMessage): Promise<MailTransportResult> {
@@ -124,7 +124,7 @@ export class LogTransport implements MailTransport {
  * Sends through the first mailer in the list that succeeds, logging each
  * failure. Fails only when every mailer has.
  */
-export class FailoverTransport implements MailTransport {
+export class FailoverMailTransport implements MailTransport {
   private readonly logger = internalLogger("mail");
 
   constructor(
@@ -165,7 +165,7 @@ export class FailoverTransport implements MailTransport {
 }
 
 /** Keeps every message in `messages`, for tests. */
-export class ArrayTransport implements MailTransport {
+export class ArrayMailTransport implements MailTransport {
   readonly messages: MailMessage[] = [];
 
   async send(message: MailMessage): Promise<MailTransportResult> {

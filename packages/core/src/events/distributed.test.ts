@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Messaging } from "../messaging/bus";
 import { MessagingAssertionError } from "../messaging/fake";
-import { MeghQueue, JobHandler, Queue } from "../queue/queue";
+import { MeghQueue, JobHandler, AppQueue } from "../queue/queue";
 import {
   DistributedEvent,
   Listener,
@@ -38,7 +38,7 @@ class ChargeCustomer extends MeghEventListener<OrderPlaced> {
   constructor(private readonly ledger: Ledger) {
     super();
   }
-  async handler(event: OrderPlaced) {
+  async handle(event: OrderPlaced) {
     this.ledger.entries.push(`charge ${event.payload.id}`);
     received.push({ group: "billing", event });
   }
@@ -46,7 +46,7 @@ class ChargeCustomer extends MeghEventListener<OrderPlaced> {
 
 @Listener(OrderPlaced)
 class SendReceipt extends MeghEventListener<OrderPlaced> {
-  async handler(event: OrderPlaced) {
+  async handle(event: OrderPlaced) {
     received.push({ group: "SendReceipt", event });
   }
 }
@@ -54,7 +54,7 @@ class SendReceipt extends MeghEventListener<OrderPlaced> {
 const local: number[] = [];
 @Listener(LocalOnly)
 class CountLocal extends MeghEventListener<LocalOnly> {
-  async handler(event: LocalOnly) {
+  async handle(event: LocalOnly) {
     local.push(event.payload.n);
   }
 }
@@ -145,7 +145,7 @@ describe("distributed events", () => {
 });
 
 describe("Messaging.fake()", () => {
-  @Queue({ name: "emails", transport: "memory" })
+  @AppQueue({ name: "emails", transport: "memory" })
   class EmailQueue extends MeghQueue<{ to: string }> {
     @JobHandler("receipt")
     async receipt() {

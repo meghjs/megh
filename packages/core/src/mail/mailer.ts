@@ -14,17 +14,17 @@ import {
 import { MailError } from "./errors";
 import { Mailable } from "./mailable";
 import {
-  MailgunTransport,
-  PostmarkTransport,
-  ResendTransport,
-  SendGridTransport,
+  MailgunMailTransport,
+  PostmarkMailTransport,
+  ResendMailTransport,
+  SendGridMailTransport,
 } from "./http-transports";
 import { MailQueue } from "./queue";
 import {
-  ArrayTransport,
-  FailoverTransport,
-  LogTransport,
-  SmtpTransport,
+  ArrayMailTransport,
+  FailoverMailTransport,
+  LogMailTransport,
+  SmtpMailTransport,
 } from "./transports";
 import type {
   MailAddress,
@@ -275,21 +275,21 @@ function createTransport(
   const c = config as Exclude<MailerConfig, MailTransport>;
   switch (c.transport) {
     case "smtp":
-      return new SmtpTransport(c, access);
+      return new SmtpMailTransport(c, access);
     case "log":
-      return new LogTransport();
+      return new LogMailTransport();
     case "array":
-      return new ArrayTransport();
+      return new ArrayMailTransport();
     case "sendgrid":
-      return new SendGridTransport(c);
+      return new SendGridMailTransport(c);
     case "mailgun":
-      return new MailgunTransport(c);
+      return new MailgunMailTransport(c);
     case "postmark":
-      return new PostmarkTransport(c);
+      return new PostmarkMailTransport(c);
     case "resend":
-      return new ResendTransport(c);
+      return new ResendMailTransport(c);
     case "failover":
-      return new FailoverTransport(
+      return new FailoverMailTransport(
         (c as FailoverMailerConfig).mailers,
         (mailer, message) => Mailer.deliver(mailer, message),
       );

@@ -45,7 +45,7 @@ import { MeghEventListener } from '@meghjs/core';
 import { UserCreatedEvent } from '../events/user-created.event';
 
 export class UserCreatedListener extends MeghEventListener<UserCreatedEvent> {
-  async handler(event: UserCreatedEvent): Promise<void> {
+  async handle(event: UserCreatedEvent): Promise<void> {
     console.log(`User created → id=${event.payload.userId}, name=${event.payload.name}`);
   }
 }
@@ -67,7 +67,7 @@ export class UserCreatedListener extends MeghEventListener<UserCreatedEvent> {
     super();
   }
 
-  async handler(event: UserCreatedEvent): Promise<void> {
+  async handle(event: UserCreatedEvent): Promise<void> {
     await this.mail.welcome(event.payload.userId);
   }
 }
@@ -96,7 +96,7 @@ Use `once` for a listener that should fire a single time and then be discarded:
 
 ```ts
 registry.once(UserCreatedEvent, {
-  handler(event: UserCreatedEvent) {
+  handle(event: UserCreatedEvent) {
     console.log(`Sending welcome email to ${event.payload.name}`);
   },
 });
@@ -188,7 +188,7 @@ event. With `queue: true`, the failure is retried according to `retry`.
 ::: warning Errors don't reach the caller
 Because of that, `dispatch()` succeeds even when a listener failed, and a mail
 sent from a listener can fail with only a log line to show for it. In tests,
-check the listener's effect or call its `handler()` directly. When the request
+check the listener's effect or call its `handle()` directly. When the request
 must fail with it, call the service instead of dispatching an event.
 :::
 
@@ -216,7 +216,7 @@ export class UserCreatedEvent extends MeghEvent<UserCreatedPayload> {}
 
 @Listener(UserCreatedEvent, { group: 'mail', retry: { retries: 5 } })
 export class SendWelcomeMail extends MeghEventListener<UserCreatedEvent> {
-  async handler(event: UserCreatedEvent) {
+  async handle(event: UserCreatedEvent) {
     // runs once per event, on one replica in the "mail" group
   }
 }

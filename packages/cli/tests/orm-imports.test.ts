@@ -19,8 +19,8 @@ describe("splitOrmImports", () => {
   });
 
   it("keeps type-only imports type-only", () => {
-    expect(splitOrmImports(`import type { Row, IRequest } from "@meghjs/core";\n`)).toBe(
-      `import type { IRequest } from "@meghjs/core";\nimport { type Row } from "@meghjs/orm";\n`,
+    expect(splitOrmImports(`import type { Row, HttpRequest } from "@meghjs/core";\n`)).toBe(
+      `import type { HttpRequest } from "@meghjs/core";\nimport { type Row } from "@meghjs/orm";\n`,
     );
   });
 

@@ -15,12 +15,13 @@ export type CoreImports = {
   namespaces: Set<string>;
 };
 
-export function coreImports(sf: SourceFile): CoreImports {
+/** What `sf` imports from `module`: `@meghjs/core`, unless another Megh package is given. */
+export function coreImports(sf: SourceFile, module: string = CORE): CoreImports {
   const named = new Map<string, string>();
   const specifiers = new Map<string, ImportSpecifier>();
   const namespaces = new Set<string>();
   for (const decl of sf.getImportDeclarations()) {
-    if (decl.getModuleSpecifierValue() !== CORE) continue;
+    if (decl.getModuleSpecifierValue() !== module) continue;
     const ns = decl.getNamespaceImport();
     if (ns) namespaces.add(ns.getText());
     for (const spec of decl.getNamedImports()) {
@@ -44,6 +45,31 @@ export function isCoreRef(expr: Node, name: string, imports: CoreImports): boole
     return Node.isIdentifier(target) && imports.namespaces.has(target.getText()) && expr.getName() === name;
   }
   return false;
+}
+
+/** True when `name` in this file means something other than Megh's `name`. */
+export function nameTaken(sf: SourceFile, imports: CoreImports, name: string): boolean {
+  if (imports.named.has(name)) return imports.named.get(name) !== name;
+  const imported = sf
+    .getImportDeclarations()
+    .some(
+      (d) =>
+        d.getDefaultImport()?.getText() === name ||
+        d.getNamespaceImport()?.getText() === name ||
+        d.getNamedImports().some((s) => (s.getAliasNode() ?? s.getNameNode()).getText() === name),
+    );
+  if (imported) return true;
+  const declared = [
+    SyntaxKind.ClassDeclaration,
+    SyntaxKind.FunctionDeclaration,
+    SyntaxKind.InterfaceDeclaration,
+    SyntaxKind.TypeAliasDeclaration,
+    SyntaxKind.EnumDeclaration,
+  ] as const;
+  if (declared.some((kind) => sf.getDescendantsOfKind(kind).some((d) => d.getName() === name))) return true;
+  return sf
+    .getDescendantsOfKind(SyntaxKind.VariableDeclaration)
+    .some((v) => Node.isIdentifier(v.getNameNode()) && v.getName() === name);
 }
 
 /** The callee of a decorator `@X(...)` or `@X`. */
@@ -118,10 +144,16 @@ export function referencesTo(sf: SourceFile, local: string): Node[] {
  * Rename the `@meghjs/core` import `from` to `to` and every use of it in the
  * file. When `to` is already imported, the `from` specifier is removed
  * instead. Aliased imports (`import { from as x }`) keep their alias, so only
- * the specifier changes.
+ * the specifier changes. `module` is the Megh package that exports it.
  */
-export function renameCoreImport(sf: SourceFile, ctx: FileContext, from: string, to: string): boolean {
-  const imports = coreImports(sf);
+export function renameCoreImport(
+  sf: SourceFile,
+  ctx: FileContext,
+  from: string,
+  to: string,
+  module: string = CORE,
+): boolean {
+  const imports = coreImports(sf, module);
   const spec = imports.specifiers.get(from);
   if (!spec) {
     // `ns.from` uses through a namespace import.

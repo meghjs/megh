@@ -58,7 +58,7 @@ Megh is a TypeScript-first web framework built on top of [Fastify](https://fasti
 ## Features
 
 - 🎯 **Decorator-based routing** — define controllers and routes with TypeScript decorators
-- 💉 **Dependency injection** — `MeghContainer`, `@Injectable` and `Token`, on Megh's own container (no third-party DI library)
+- 💉 **Dependency injection** — `MeghContainer`, `@AppService` and `Token`, on Megh's own container (no third-party DI library)
 - 📄 **OpenAPI / Swagger** — automatic docs with Swagger UI or [Scalar](https://scalar.com)
 - ✅ **Validation** — request DTOs validated and whitelisted by Megh's own compiled decorators (class-validator-compatible, no extra packages)
 - 🚨 **Error handling** — HTTP exceptions and pluggable exception filters
@@ -316,11 +316,11 @@ handler with `app.useErrorHandler()`. See
 ### Middleware
 
 ```typescript
-import { AppMiddleware, MeghMiddleware, IRequest } from "@meghjs/core";
+import { AppMiddleware, MeghMiddleware, HttpRequest } from "@meghjs/core";
 
 @AppMiddleware
 class LoggingMiddleware extends MeghMiddleware {
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     console.log(`${req.method} ${req.url}`);
     return req;
   }
@@ -330,19 +330,19 @@ class LoggingMiddleware extends MeghMiddleware {
 app.useMiddlewares([LoggingMiddleware]);
 ```
 
-Scope middleware to a controller or route with `@UseMiddleware`. Classes are
+Scope middleware to a controller or route with `@UseMiddlewares`. Classes are
 resolved through DI, so they can use constructor injection. Instances work too:
 
 ```typescript
 // Apply to entire controller
-@UseMiddleware(LoggingMiddleware)
+@UseMiddlewares(LoggingMiddleware)
 @Controller('/users')
 class UserController { ... }
 
 // Or apply to a specific route
 @Controller('/users')
 class UserController {
-  @UseMiddleware([LoggingMiddleware, new RateLimitMiddleware(100)])
+  @UseMiddlewares([LoggingMiddleware, new RateLimitMiddleware(100)])
   @Get('/')
   getAll() { ... }
 }
@@ -351,7 +351,7 @@ class UserController {
 Requests pass through these stages in order:
 
 1. Global middlewares (`useMiddlewares`)
-2. Class `@UseMiddleware`, then method `@UseMiddleware`
+2. Class `@UseMiddlewares`, then method `@UseMiddlewares`
 3. Authentication (sets `request.user`)
 4. Class `@Authorized`, then method `@Authorized`
 5. Parameter and DTO validation
@@ -359,7 +359,7 @@ Requests pass through these stages in order:
 
 Middleware runs before authentication, so it can reject a request early but
 cannot read `request.user`. Inline routes follow the same order. (Before
-0.5.5, `@UseMiddleware` ran after `@Authorized`.)
+0.5.5, `@UseMiddlewares` ran after `@Authorized`.)
 
 ---
 
@@ -371,11 +371,11 @@ whatever it returns becomes `request.user`, the value `@AuthUser()` injects.
 **1 — Define your authentication class:**
 
 ```typescript
-import { MeghAuthentication, AppService, IRequest } from "@meghjs/core";
+import { MeghAuthentication, AppService, HttpRequest } from "@meghjs/core";
 
 @AppService
 export class JwtAuthentication extends MeghAuthentication<User> {
-  async authenticate(request: IRequest) {
+  async authenticate(request: HttpRequest) {
     const header = request.headers.authorization;
     if (!header?.startsWith("Bearer ")) return null;
     return verifyToken(header.slice(7)); // becomes request.user
@@ -425,11 +425,11 @@ Authorization is **deny-by-default**. A route marked `@Authorized` answers
 `HttpExceptions` error to deny. Any other return value allows the request:
 
 ```typescript
-import { CanAuthorize, IRequest, HttpExceptions } from "@meghjs/core";
+import { CanAuthorize, HttpRequest, HttpExceptions } from "@meghjs/core";
 
 @CanAuthorize
 class JwtAuthorization {
-  async authorize(req: IRequest, options?: { roles?: string[] }) {
+  async authorize(req: HttpRequest, options?: { roles?: string[] }) {
     if (!req.user) throw HttpExceptions.unauthorized("Login required");
     if (options?.roles && !options.roles.includes(req.user.role)) return false;
   }
@@ -796,7 +796,7 @@ import {
 class UserCreated extends MeghEvent<{ userId: number }> {}
 
 class SendWelcome extends MeghEventListener<UserCreated> {
-  async handler(event: UserCreated) {
+  async handle(event: UserCreated) {
     await mailer.welcome(event.payload.userId);
   }
 }
@@ -845,11 +845,11 @@ MEGH_MESSAGING_URL=redis://127.0.0.1:6379
 A queue both produces and consumes jobs. Name each job with `@JobHandler`:
 
 ```typescript
-import { MeghQueue, Queue, JobHandler, Job } from "@meghjs/core";
+import { MeghQueue, AppQueue, JobHandler, Job } from "@meghjs/core";
 
 type EmailPayload = { userId: number; email: string };
 
-@Queue({
+@AppQueue({
   name: "email",
   transport: "redis",
   redis: { url: process.env.REDIS_URL },
@@ -896,7 +896,7 @@ by reusing its job name.
 jobs. No worker is started:
 
 ```typescript
-@Queue({ name: "reports", worker: false })
+@AppQueue({ name: "reports", worker: false })
 export class ReportProducer extends MeghQueue<ReportPayload> {
   constructor() {
     super();
@@ -905,13 +905,13 @@ export class ReportProducer extends MeghQueue<ReportPayload> {
 ```
 
 **Standalone workers.** When the consumer runs in its own process, use
-`MeghWorkerBase`:
+`MeghWorker`:
 
 ```typescript
-import { MeghWorker, MeghWorkerBase, Job } from "@meghjs/core";
+import { AppWorker, MeghWorker, Job } from "@meghjs/core";
 
-@MeghWorker({ queue: "email", concurrency: 5 })
-export class EmailWorker extends MeghWorkerBase<EmailPayload> {
+@AppWorker({ queue: "email", concurrency: 5 })
+export class EmailWorker extends MeghWorker<EmailPayload> {
   async process(job: Job<EmailPayload>) {
     await mailer.send(job.data.email, "Welcome!");
   }
@@ -926,7 +926,7 @@ Register queues and workers so they start with the app and close on shutdown.
 Decorating a worker class no longer starts it:
 
 ```typescript
-app.useWorker([EmailQueue, EmailWorker]);
+app.useWorkers([EmailQueue, EmailWorker]);
 ```
 
 **In memory, for tests.** The `memory` transport runs jobs in process and
@@ -1225,7 +1225,7 @@ app
   .mapGet("/users", async (req, res) => {
     return { users: [] };
   })
-  .useMiddleware([AuthMiddleware])
+  .useMiddlewares([AuthMiddleware])
   .useOpenApi({
     summary: "Get all users",
     tags: ["users"],

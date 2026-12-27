@@ -18,7 +18,7 @@ class OrderPlaced extends MeghEvent<{ total: number }> {}
 function recorder<T extends MeghEvent>(fn?: (event: T) => unknown) {
   const seen: unknown[] = [];
   const listener = {
-    handler: vi.fn(async (event: T) => {
+    handle: vi.fn(async (event: T) => {
       seen.push(event.payload);
       await fn?.(event);
     }),
@@ -173,13 +173,13 @@ describe("EventDispatcher", () => {
   it("runs the event's listeners in order, and only those", async () => {
     const order: string[] = [];
     registry.register(UserCreated, {
-      handler: async () => {
+      handle: async () => {
         await Promise.resolve();
         order.push("first");
       },
     });
     registry.register(UserCreated, {
-      handler: () => void order.push("second"),
+      handle: () => void order.push("second"),
     });
     const other = recorder();
     registry.register(OrderPlaced, other.listener);
@@ -187,13 +187,13 @@ describe("EventDispatcher", () => {
     await new EventDispatcher().dispatch(new UserCreated({ id: 1 }));
 
     expect(order).toEqual(["first", "second"]);
-    expect(other.listener.handler).not.toHaveBeenCalled();
+    expect(other.listener.handle).not.toHaveBeenCalled();
   });
 
   it("works with MeghEventListener subclasses", async () => {
     const seen: number[] = [];
     class SendWelcome extends MeghEventListener<UserCreated> {
-      handler(event: UserCreated) {
+      handle(event: UserCreated) {
         seen.push(event.payload.id);
       }
     }
@@ -205,7 +205,7 @@ describe("EventDispatcher", () => {
   it("isolates a throwing listener from the rest", async () => {
     const after = recorder();
     registry.register(UserCreated, {
-      handler: () => {
+      handle: () => {
         throw new Error("boom");
       },
     });
@@ -269,7 +269,7 @@ describe("EventDispatcher", () => {
         delay: "soon",
       }),
     ).rejects.toThrow("Invalid delay format");
-    expect(listener.handler).not.toHaveBeenCalled();
+    expect(listener.handle).not.toHaveBeenCalled();
   });
 
   describe("queue: true", () => {
@@ -303,7 +303,7 @@ describe("EventDispatcher", () => {
     it("retries a failing listener, then succeeds", async () => {
       let calls = 0;
       registry.register(UserCreated, {
-        handler: () => {
+        handle: () => {
           if (++calls < 3) throw new Error(`fail ${calls}`);
         },
       });
@@ -321,7 +321,7 @@ describe("EventDispatcher", () => {
 
     it("records a listener that still fails after its retries", async () => {
       const failing = {
-        handler: vi.fn(() => {
+        handle: vi.fn(() => {
           throw new Error("down");
         }),
       };
@@ -337,7 +337,7 @@ describe("EventDispatcher", () => {
       });
       await queue.whenIdle();
 
-      expect(failing.handler).toHaveBeenCalledTimes(2);
+      expect(failing.handle).toHaveBeenCalledTimes(2);
       expect(healthy.seen).toEqual([{ id: 1 }]);
       const [failed, ...rest] = queue.getFailedJobs();
       expect(rest).toEqual([]);
@@ -428,7 +428,7 @@ describe("EventDispatcher", () => {
           broadcast: { type: "socket", channel: "users" },
         }),
       ).rejects.toThrow("app.useSocketIo()");
-      expect(listener.handler).not.toHaveBeenCalled();
+      expect(listener.handle).not.toHaveBeenCalled();
     });
 
     it.each(["kafka", "rabbitmq"])(

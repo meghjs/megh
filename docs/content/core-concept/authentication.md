@@ -27,7 +27,7 @@ See [Scaffold: Auth](/cli/scaffold/auth).
 ## Writing an authentication handler
 
 Extend `MeghAuthentication<TUser>`, decorate with `@AppService` (or
-`@Injectable()`), and implement `authenticate(request)`. Handlers are resolved
+`@AppService()`), and implement `authenticate(request)`. Handlers are resolved
 through [dependency injection](/core-concept/dependency-injection), so you can
 inject repositories, config classes, or services via the constructor.
 
@@ -38,7 +38,7 @@ Whatever `authenticate()` returns becomes `request.user` and
 
 ::: code-group
 ```ts [JWT (Bearer token)]
-import { AppService, IRequest, MeghAuthentication } from '@meghjs/core';
+import { AppService, HttpRequest, MeghAuthentication } from '@meghjs/core';
 import { TokenService } from '../services/token.service';
 import { UserRepository } from '../repositories/user.repository';
 
@@ -51,7 +51,7 @@ export class JwtAuthentication extends MeghAuthentication<User> {
     super();
   }
 
-  async authenticate(request: IRequest) {
+  async authenticate(request: HttpRequest) {
     const header = request.headers.authorization;
     if (!header?.startsWith('Bearer ')) return null;
     try {
@@ -65,7 +65,7 @@ export class JwtAuthentication extends MeghAuthentication<User> {
 ```
 
 ```ts [Cookie Session]
-import { AppService, IRequest, MeghAuthentication, currentSession } from '@meghjs/core';
+import { AppService, HttpRequest, MeghAuthentication, currentSession } from '@meghjs/core';
 import { UserRepository } from '../repositories/user.repository';
 
 @AppService
@@ -74,7 +74,7 @@ export class SessionAuthentication extends MeghAuthentication<User> {
     super();
   }
 
-  async authenticate(_request: IRequest) {
+  async authenticate(_request: HttpRequest) {
     const userId = currentSession()?.get<number>('userId');
     return userId ? this.users.find(userId) : null;
   }
@@ -82,7 +82,7 @@ export class SessionAuthentication extends MeghAuthentication<User> {
 ```
 
 ```ts [API Key]
-import { AppService, Hash, IRequest, MeghAuthentication } from '@meghjs/core';
+import { AppService, Hash, HttpRequest, MeghAuthentication } from '@meghjs/core';
 import { ApiKeyRepository } from '../repositories/api-key.repository';
 
 @AppService
@@ -91,7 +91,7 @@ export class ApiKeyAuthentication extends MeghAuthentication<ApiClient> {
     super();
   }
 
-  async authenticate(request: IRequest) {
+  async authenticate(request: HttpRequest) {
     const raw = request.headers['x-api-key'];
     if (typeof raw !== 'string' || !raw) return null;
 
@@ -259,12 +259,12 @@ database:
 
 ```ts [src/controllers/me.controller.spec.ts]
 import { afterAll, describe, expect, it } from 'vitest';
-import { AppService, IRequest, MeghAuthentication, MeghTest } from '@meghjs/core';
+import { AppService, HttpRequest, MeghAuthentication, MeghTest } from '@meghjs/core';
 import { MeController } from './me.controller';
 
 @AppService
 class StubAuth extends MeghAuthentication<{ id: number; role: string }> {
-  authenticate(req: IRequest) {
+  authenticate(req: HttpRequest) {
     const id = req.headers['x-test-user'];
     return id ? { id: Number(id), role: String(req.headers['x-test-role'] ?? 'member') } : null;
   }

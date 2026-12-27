@@ -40,7 +40,7 @@ app.useMonitor();
 // the web replicas set RUN_WORKERS=false and the worker service runs them
 // with `megh worker:run`, which boots this same app without HTTP.
 if (process.env.RUN_WORKERS !== "false") {
-  app.useWorker([EmailWorker, ReportQueue]);
+  app.useWorkers([EmailWorker, ReportQueue]);
 }
 
 export default app;

@@ -18,7 +18,7 @@ import {
   Authorized,
   MeghMiddleware,
   Public,
-  UseMiddleware,
+  UseMiddlewares,
 } from "../http/middleware";
 import { AppService } from "../common/decorators";
 import { NotFoundException } from "../common/exceptions";
@@ -36,7 +36,7 @@ import {
   ValidatorConstraint,
 } from "../validator";
 import { fastPath } from "../common/utils/fast-path";
-import { IRequest } from "./types";
+import { HttpRequest } from "./types";
 
 // Every route here is answered by both handlers, the generated one and the
 // generic one, and must answer the same way.
@@ -138,7 +138,7 @@ class PlainController {
   @Get("/crash") crash() {
     throw new Error("boom");
   }
-  @Get("/sent") sent(@MeghRequest() req: IRequest) {
+  @Get("/sent") sent(@MeghRequest() req: HttpRequest) {
     return { url: req.url };
   }
   @Redirect("/elsewhere", 301) @Get("/redirect") redirect() {
@@ -228,7 +228,7 @@ class TagMiddleware extends MeghMiddleware {
   constructor(private greeting: Greeting) {
     super();
   }
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     (req as any).trail = [...((req as any).trail ?? []), this.greeting.text];
     return req;
   }
@@ -236,7 +236,7 @@ class TagMiddleware extends MeghMiddleware {
 
 @AppMiddleware
 class BlockMiddleware extends MeghMiddleware {
-  async invoke(req: IRequest, res?: any) {
+  async invoke(req: HttpRequest, res?: any) {
     if (req.headers["x-block"] === "yes") {
       res.status(401).send({ blocked: true });
     }
@@ -244,15 +244,15 @@ class BlockMiddleware extends MeghMiddleware {
   }
 }
 
-@UseMiddleware(TagMiddleware)
+@UseMiddlewares(TagMiddleware)
 @Controller("/m")
 class MiddlewareController {
-  @Get("/class") cls(@MeghRequest() req: IRequest) {
+  @Get("/class") cls(@MeghRequest() req: HttpRequest) {
     return { trail: (req as any).trail };
   }
-  @UseMiddleware(BlockMiddleware)
+  @UseMiddlewares(BlockMiddleware)
   @Get("/block")
-  block(@MeghRequest() req: IRequest) {
+  block(@MeghRequest() req: HttpRequest) {
     return { trail: (req as any).trail };
   }
 }
@@ -261,7 +261,7 @@ class MiddlewareController {
 
 @AppService
 class HeaderAuthentication {
-  authenticate(req: IRequest) {
+  authenticate(req: HttpRequest) {
     const user = req.headers["x-user"];
     return typeof user === "string" ? { name: user } : null;
   }
@@ -269,7 +269,7 @@ class HeaderAuthentication {
 
 @AppService
 class RoleAuthorization {
-  authorize(req: IRequest) {
+  authorize(req: HttpRequest) {
     return (req as any).user?.name === "admin";
   }
 }

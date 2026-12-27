@@ -25,7 +25,7 @@ import { IsInt, IsString, MinLength } from "../validator/decorators";
 import { validateDto } from "../validator/compiler";
 import { AppConfig, GetConfig, MeghConfig } from "../config/config";
 import { Environment } from "../config/environment-variables";
-import { EnvironmentVariableNotFound } from "../config";
+import { EnvironmentVariableError } from "../config";
 import * as core from "../index";
 import { Injectable } from "../di";
 import { MeghScheduler } from "../scheduler/scheduler";
@@ -218,7 +218,7 @@ describe("GetConfig (#97)", () => {
         return env.getOrThrow("MEGH_TEST_SURELY_MISSING");
       }
     }
-    expect(() => GetConfig(StrictConfig)).toThrow(EnvironmentVariableNotFound);
+    expect(() => GetConfig(StrictConfig)).toThrow(EnvironmentVariableError);
   });
 
   it("caches config() until Environment.reload()", () => {
@@ -240,12 +240,12 @@ describe("GetConfig (#97)", () => {
 
 // ─── #99 export ──────────────────────────────────────────────────────────────
 
-describe("EnvironmentVariableNotFound (#99)", () => {
+describe("EnvironmentVariableError (#99)", () => {
   it("is exported and carries the key", () => {
-    expect(core.EnvironmentVariableNotFound).toBe(EnvironmentVariableNotFound);
-    const err = new EnvironmentVariableNotFound("X");
+    expect(core.EnvironmentVariableError).toBe(EnvironmentVariableError);
+    const err = new EnvironmentVariableError("X");
     expect(err.key).toBe("X");
-    expect(err.name).toBe("EnvironmentVariableNotFound");
+    expect(err.name).toBe("EnvironmentVariableError");
   });
 });
 

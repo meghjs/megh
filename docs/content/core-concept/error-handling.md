@@ -31,7 +31,7 @@ export class UsersController {
 | Class                           | Status | Factory                               |
 | ------------------------------- | ------ | ------------------------------------- |
 | `BadRequestException`           | 400    | `HttpExceptions.badRequest()`         |
-| `ValidationErrorException`      | 400    | `HttpExceptions.validationError()`    |
+| `ValidationException`      | 400    | `HttpExceptions.validationError()`    |
 | `UnauthorizedException`         | 401    | `HttpExceptions.unauthorized()`       |
 | `ForbiddenException`            | 403    | `HttpExceptions.forbidden()`          |
 | `NotFoundException`             | 404    | `HttpExceptions.notFound()`           |
@@ -44,7 +44,7 @@ export class UsersController {
 | `UnsupportedMediaTypeException` | 415    | `HttpExceptions.unsupportedMediaType()` |
 | `UnprocessableEntityException`  | 422    | `HttpExceptions.unprocessableEntity()` |
 | `TooManyRequestsException`      | 429    | `HttpExceptions.tooManyRequests()`    |
-| `InternalErrorException`        | 500    | `HttpExceptions.internalError()`      |
+| `InternalServerErrorException`        | 500    | `HttpExceptions.internalError()`      |
 | `NotImplementedException`       | 501    | `HttpExceptions.notImplemented()`     |
 | `BadGatewayException`           | 502    |                                       |
 | `ServiceUnavailableException`   | 503    | `HttpExceptions.serviceUnavailable()` |

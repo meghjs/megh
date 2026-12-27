@@ -9,7 +9,7 @@ import {
   OpenApi,
   Post,
   RateLimit,
-  type IRequest,
+  type HttpRequest,
 } from "@meghjs/core";
 import type { ToolFilter } from "./registry";
 import type { ToolSet } from "./toolset";
@@ -139,7 +139,7 @@ export function createMcpEndpoint(ctx: McpContext): { controller: Function; clos
     await s.server.close();
   }
 
-  async function handle(req: IRequest, method: "POST" | "GET" | "DELETE") {
+  async function handle(req: HttpRequest, method: "POST" | "GET" | "DELETE") {
     const reply = take(ctx, req);
     const raw = (req as any).raw as IncomingMessage;
     const body = (req as any).body;
@@ -189,19 +189,19 @@ export function createMcpEndpoint(ctx: McpContext): { controller: Function; clos
   @Controller(path)
   class MeghMcpController {
     @Post("/")
-    post(@MeghRequest() req: IRequest) {
+    post(@MeghRequest() req: HttpRequest) {
       return handle(req, "POST");
     }
 
     /** The server-to-client stream of a session. */
     @Get("/")
-    stream(@MeghRequest() req: IRequest) {
+    stream(@MeghRequest() req: HttpRequest) {
       return handle(req, "GET");
     }
 
     /** Ends a session. */
     @Delete("/")
-    end(@MeghRequest() req: IRequest) {
+    end(@MeghRequest() req: HttpRequest) {
       return handle(req, "DELETE");
     }
   }
@@ -231,7 +231,7 @@ function owner(raw: IncomingMessage): string {
 }
 
 /** Take over the response, keeping headers set so far (CORS, request ID, security headers). */
-function take(ctx: McpContext, req: IRequest): Reply {
+function take(ctx: McpContext, req: HttpRequest): Reply {
   const reply = ctx.reply((req as any).raw);
   if (!reply) throw new Error("[Megh] MCP request without a reply; is the @meghjs/ai plugin registered?");
   for (const [name, value] of Object.entries(reply.getHeaders())) {

@@ -108,7 +108,7 @@ export class AssistantController {
 
   @Post("/")
   @Authorized()
-  async ask(@Body() body: AskDto, @MeghRequest() req: IRequest) {
+  async ask(@Body() body: AskDto, @MeghRequest() req: HttpRequest) {
     const tools = this.tools.filter({ tags: ["orders"] });
     const messages: Anthropic.MessageParam[] = [{ role: "user", content: body.question }];
 

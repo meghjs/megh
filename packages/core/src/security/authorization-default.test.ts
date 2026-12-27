@@ -7,12 +7,12 @@ import { Authorized, Public } from "../http/middleware";
 import { AppService } from "../common/decorators";
 import { MeghAuthentication } from "./authentication";
 import { LoggerService } from "../observability/logger";
-import type { IRequest } from "../core/types";
+import type { HttpRequest } from "../core/types";
 import type { UseAuthorizationOptions } from "../http/middleware";
 
 @AppService
 class HeaderAuthentication extends MeghAuthentication {
-  authenticate(req: IRequest) {
+  authenticate(req: HttpRequest) {
     const name = req.headers["x-user"];
     return name ? { name, role: req.headers["x-role"] } : null;
   }
@@ -21,7 +21,7 @@ class HeaderAuthentication extends MeghAuthentication {
 /** Allows signed-in users; with `{ role }`, only that role. */
 @AppService
 class RoleAuthorization {
-  authorize(req: IRequest, options?: { role?: string }) {
+  authorize(req: HttpRequest, options?: { role?: string }) {
     const user = (req as any).user;
     if (!user) return false;
     return !options?.role || user.role === options.role;
@@ -30,7 +30,7 @@ class RoleAuthorization {
 
 @AppService
 class AdminOnly {
-  authorize(req: IRequest) {
+  authorize(req: HttpRequest) {
     return (req as any).user?.role === "admin";
   }
 }

@@ -140,7 +140,7 @@ export class ChargeCustomer extends MeghEventListener<OrderPlaced> {
     super();
   }
 
-  async handler(event: OrderPlaced) {
+  async handle(event: OrderPlaced) {
     await this.payments.charge(event.payload.orderId, event.payload.total);
   }
 }
@@ -190,7 +190,7 @@ export class ClearLocalCache extends MeghEventListener<ProductUpdated> {
     super();
   }
 
-  async handler(event: ProductUpdated) {
+  async handle(event: ProductUpdated) {
     this.cache.delete(`product:${event.payload.id}`);
   }
 }

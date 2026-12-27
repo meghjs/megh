@@ -42,12 +42,12 @@ export type OAuthErrorReason =
  * try {
  *   const { profile } = await this.oauth.callback("github");
  * } catch (error) {
- *   if (error instanceof OAuthError) return Results.Redirect("/login?error=" + error.reason);
+ *   if (error instanceof OAuthException) return Results.Redirect("/login?error=" + error.reason);
  *   throw error;
  * }
  * ```
  */
-export class OAuthError extends UnauthorizedException {
+export class OAuthException extends UnauthorizedException {
   constructor(
     public readonly reason: OAuthErrorReason,
     public readonly provider: string,
@@ -56,6 +56,6 @@ export class OAuthError extends UnauthorizedException {
     public readonly detail?: string,
   ) {
     super(message);
-    this.name = "OAuthError";
+    this.name = "OAuthException";
   }
 }

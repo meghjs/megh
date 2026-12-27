@@ -28,7 +28,7 @@ send a response directly via `res` — to stop the pipeline:
 import {
   AppMiddleware,
   HttpExceptions,
-  IRequest,
+  HttpRequest,
   MeghMiddleware,
   createContextKey,
   requestContext,
@@ -38,7 +38,7 @@ export const TENANT_ID = createContextKey<string>('tenantId');
 
 @AppMiddleware
 export class TenantMiddleware extends MeghMiddleware {
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     const tenantId = (req.user as { tenantId?: string } | undefined)?.tenantId;
     if (!tenantId) throw HttpExceptions.forbidden('Tenant context required');
     requestContext.set(TENANT_ID, tenantId);
@@ -48,13 +48,13 @@ export class TenantMiddleware extends MeghMiddleware {
 ```
 
 ```ts [Pre-auth (early guard)]
-import { AppMiddleware, HttpExceptions, IRequest, MeghMiddleware } from '@meghjs/core';
+import { AppMiddleware, HttpExceptions, HttpRequest, MeghMiddleware } from '@meghjs/core';
 
 const ALLOWED_IPS = new Set(['127.0.0.1', '::1']);
 
 @AppMiddleware
 export class IpAllowlistMiddleware extends MeghMiddleware {
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     if (!ALLOWED_IPS.has(req.ip)) {
       throw HttpExceptions.forbidden('IP address not allowed');
     }
@@ -100,10 +100,10 @@ const billing = Megh.createFeature('billing')
 Runs for every route on that controller (after authentication by default):
 
 ```ts
-import { Controller, Get, UseMiddleware } from '@meghjs/core';
+import { Controller, Get, UseMiddlewares } from '@meghjs/core';
 import { TenantMiddleware } from '../middlewares/tenant.middleware';
 
-@UseMiddleware(TenantMiddleware)
+@UseMiddlewares(TenantMiddleware)
 @Controller('/projects')
 export class ProjectsController {
   @Get()
@@ -118,14 +118,14 @@ export class ProjectsController {
 Runs for a single route:
 
 ```ts
-import { Controller, Get, UseMiddleware } from '@meghjs/core';
+import { Controller, Get, UseMiddlewares } from '@meghjs/core';
 import { IpAllowlistMiddleware } from '../middlewares/ip-allowlist.middleware';
 import { AuditMiddleware } from '../middlewares/audit.middleware';
 
 @Controller('/admin')
 export class AdminController {
-  @UseMiddleware(IpAllowlistMiddleware, { beforeAuth: true })
-  @UseMiddleware(AuditMiddleware)
+  @UseMiddlewares(IpAllowlistMiddleware, { beforeAuth: true })
+  @UseMiddlewares(AuditMiddleware)
   @Get('/export')
   exportData() {}
 }
@@ -135,24 +135,24 @@ You can pass a class (resolved via DI), an instance (for per-route settings),
 or an array mixing both:
 
 ```ts
-@UseMiddleware([AuditMiddleware, new RateLimitMiddleware(100)])
+@UseMiddlewares([AuditMiddleware, new RateLimitMiddleware(100)])
 ```
 
 ::: info Decorator placement
-`@UseMiddleware` must sit above `@Controller` on a class, and above the route
+`@UseMiddlewares` must sit above `@Controller` on a class, and above the route
 decorator (`@Get`, `@Post`, …) on a method.
 :::
 
 ### Inline routes
 
-Inline routes support `.useMiddleware()` with the same `{ beforeAuth: true }`
+Inline routes support `.useMiddlewares()` with the same `{ beforeAuth: true }`
 option:
 
 ```ts
 app
   .mapGet('/internal/stats', () => ({ ok: true }))
-  .useMiddleware(IpAllowlistMiddleware, { beforeAuth: true })
-  .useMiddleware(AuditMiddleware);
+  .useMiddlewares(IpAllowlistMiddleware, { beforeAuth: true })
+  .useMiddlewares(AuditMiddleware);
 ```
 
 ## Pipeline order

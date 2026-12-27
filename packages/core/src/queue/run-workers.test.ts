@@ -1,5 +1,5 @@
 /**
- * app.useWorker() starts workers at startup, and app.runWorkers() runs them
+ * app.useWorkers() starts workers at startup, and app.runWorkers() runs them
  * without the HTTP server (what `megh worker:run` calls).
  */
 import "reflect-metadata";
@@ -10,13 +10,13 @@ import { Get } from "../http/route-methods";
 import { MeghTest } from "../core/testing";
 import { Container } from "../di";
 import { Job } from "./types";
-import { MeghWorker, MeghWorkerBase } from "./worker";
-import { MeghQueue, Queue } from "./queue";
+import { AppWorker, MeghWorker } from "./worker";
+import { MeghQueue, AppQueue } from "./queue";
 
 const order: string[] = [];
 
-@MeghWorker({ queue: "rw-email", transport: "memory" })
-class EmailWorker extends MeghWorkerBase {
+@AppWorker({ queue: "rw-email", transport: "memory" })
+class EmailWorker extends MeghWorker {
   async process(_job: Job) {}
   start() {
     order.push("EmailWorker");
@@ -24,12 +24,12 @@ class EmailWorker extends MeghWorkerBase {
   }
 }
 
-@MeghWorker({ queue: "rw-report", transport: "memory" })
-class ReportWorker extends MeghWorkerBase {
+@AppWorker({ queue: "rw-report", transport: "memory" })
+class ReportWorker extends MeghWorker {
   async process(_job: Job) {}
 }
 
-@Queue({ name: "rw-producer", transport: "memory", worker: false })
+@AppQueue({ name: "rw-producer", transport: "memory", worker: false })
 class ProducerQueue extends MeghQueue {}
 
 class NotAWorker {}
@@ -48,16 +48,16 @@ afterEach(async () => {
 
 const running = (cls: Function) => {
   // Resolved through the container, so this is the instance the app started.
-  return (Container.get(cls) as MeghWorkerBase).isRunning();
+  return (Container.get(cls) as MeghWorker).isRunning();
 };
 
-describe("useWorker()", () => {
+describe("useWorkers()", () => {
   it("starts workers at startup, after the onInit hooks", async () => {
     const app = newApp();
     app.onInit(() => {
       order.push("onInit");
     });
-    app.useWorker([EmailWorker]);
+    app.useWorkers([EmailWorker]);
     expect(order).toEqual([]);
     const t = MeghTest.from(app);
     await t.ready();
@@ -69,13 +69,13 @@ describe("useWorker()", () => {
     const app = newApp();
     const t = MeghTest.from(app);
     await t.ready();
-    app.useWorker([EmailWorker]);
+    app.useWorkers([EmailWorker]);
     expect(order).toEqual(["EmailWorker"]);
     await t.close();
   });
 
   it("rejects something that isn't a class", () => {
-    expect(() => newApp().useWorker(["EmailWorker" as any])).toThrow(
+    expect(() => newApp().useWorkers(["EmailWorker" as any])).toThrow(
       /queue or worker classes/,
     );
   });
@@ -92,7 +92,7 @@ describe("runWorkers()", () => {
     }
     const app = newApp();
     app.useControllers([RwController]);
-    app.useWorker([EmailWorker, ReportWorker]);
+    app.useWorkers([EmailWorker, ReportWorker]);
     const names = await app.runWorkers();
     expect(names).toEqual(["EmailWorker", "ReportWorker"]);
     expect(running(EmailWorker)).toBe(true);
@@ -104,12 +104,12 @@ describe("runWorkers()", () => {
 
   it("runs only the workers named, by class or queue name", async () => {
     const app = newApp();
-    app.useWorker([EmailWorker, ReportWorker]);
+    app.useWorkers([EmailWorker, ReportWorker]);
     expect(await app.runWorkers(["rw-report"])).toEqual(["ReportWorker"]);
     expect(order).toEqual([]);
   });
 
-  it("finds a @MeghWorker the app doesn't register", async () => {
+  it("finds an @AppWorker the app doesn't register", async () => {
     const app = newApp();
     expect(await app.runWorkers(["EmailWorker"])).toEqual(["EmailWorker"]);
   });

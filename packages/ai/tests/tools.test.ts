@@ -16,7 +16,7 @@ import {
   Param,
   Post,
   Query,
-  type IRequest,
+  type HttpRequest,
 } from "@meghjs/core";
 import { Tool, ToolSet, aiPlugin } from "../src";
 
@@ -33,7 +33,7 @@ class RefundDto {
 
 @AppService
 class HeaderAuthentication extends MeghAuthentication {
-  async authenticate(req: IRequest) {
+  async authenticate(req: HttpRequest) {
     const name = req.headers["x-user"];
     return name ? { name } : null;
   }
@@ -41,7 +41,7 @@ class HeaderAuthentication extends MeghAuthentication {
 
 @AppService
 class RequireUser {
-  authorize(req: IRequest) {
+  authorize(req: HttpRequest) {
     return Boolean((req as any).user);
   }
 }

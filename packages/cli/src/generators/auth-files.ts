@@ -132,7 +132,7 @@ export function renderAuthentication(plan: AuthPlan, p: Paths): string {
     .filter(Boolean)
     .join(" or ");
   return lines(
-    `import { AppService, MeghAuthentication, type IRequest, type Row } from "@meghjs/core";`,
+    `import { AppService, MeghAuthentication, type HttpRequest, type Row } from "@meghjs/core";`,
     `import { User } from "${p.rel(file, "src/models/user.model.ts")}";`,
     usesApiKeys(plan) && `import { ApiKey } from "${p.rel(file, "src/models/api-key.model.ts")}";`,
     usesApiKeys(plan) && `import { API_KEY_HEADER, hashApiKey } from "./api-keys";`,
@@ -145,7 +145,7 @@ export function renderAuthentication(plan: AuthPlan, p: Paths): string {
     ` */`,
     `@AppService`,
     `export class AppAuthentication extends MeghAuthentication<Row<User>> {`,
-    `  async authenticate(request: IRequest): Promise<Row<User> | null> {`,
+    `  async authenticate(request: HttpRequest): Promise<Row<User> | null> {`,
     usesJwt(plan) &&
       lines(
         `    const header = request.headers.authorization;`,
@@ -182,7 +182,7 @@ export function renderAuthorization(plan: AuthPlan, p: Paths): string {
   const file = "src/auth/authorization.ts";
   const roles = usesRoles(plan);
   return lines(
-    `import { CanAuthorize, UnauthorizedException, type IRequest, type Row } from "@meghjs/core";`,
+    `import { CanAuthorize, UnauthorizedException, type HttpRequest, type Row } from "@meghjs/core";`,
     `import type { User } from "${p.rel(file, "src/models/user.model.ts")}";`,
     roles && `import { ${plan.permissions ? "hasPermission, hasRole" : "hasRole"} } from "./rbac";`,
     ``,
@@ -201,7 +201,7 @@ export function renderAuthorization(plan: AuthPlan, p: Paths): string {
     ` */`,
     `@CanAuthorize`,
     `export class AppAuthorization {`,
-    `  async authorize(request: IRequest, options: AuthorizeOptions = {}): Promise<boolean> {`,
+    `  async authorize(request: HttpRequest, options: AuthorizeOptions = {}): Promise<boolean> {`,
     `    const user = request.user as Row<User> | undefined;`,
     `    if (!user) throw new UnauthorizedException("Sign in to continue.");`,
     roles && `    if (options.roles?.length && !(await hasRole(user, options.roles))) return false;`,

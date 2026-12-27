@@ -12,7 +12,7 @@ import {
   Results,
 } from "@meghjs/core";
 import {
-  OAuthError,
+  OAuthException,
   OAuthManager,
   oauthPlugin,
   type OAuthOptions,
@@ -51,7 +51,7 @@ class AuthController {
         codeChallenge,
       });
     } catch (error) {
-      if (error instanceof OAuthError) {
+      if (error instanceof OAuthException) {
         return Results.Json(
           {
             reason: error.reason,

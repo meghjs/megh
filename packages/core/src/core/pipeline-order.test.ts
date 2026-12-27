@@ -7,13 +7,13 @@ import {
   AppMiddleware,
   Authorized,
   MeghMiddleware,
-  UseMiddleware,
+  UseMiddlewares,
 } from "../http/middleware";
 import { AppService } from "../common/decorators";
 import { MeghAuthentication } from "../security/authentication";
 import { Results } from "../http/results";
 import { ConflictException } from "../errors/http-exceptions";
-import { IRequest } from "./types";
+import { HttpRequest } from "./types";
 
 // Every stage appends to `req.trail`, so a test can read the order back.
 const mark = (req: any, step: string) => {
@@ -22,7 +22,7 @@ const mark = (req: any, step: string) => {
 
 @AppMiddleware
 class GlobalMw extends MeghMiddleware {
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     mark(req, "global");
     return req;
   }
@@ -30,7 +30,7 @@ class GlobalMw extends MeghMiddleware {
 
 @AppMiddleware
 class ClassMw extends MeghMiddleware {
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     mark(req, `class(user=${!!(req as any).user})`);
     return req;
   }
@@ -38,7 +38,7 @@ class ClassMw extends MeghMiddleware {
 
 @AppMiddleware
 class RouteMw extends MeghMiddleware {
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     mark(req, "route");
     return req;
   }
@@ -55,7 +55,7 @@ class InjectedMw extends MeghMiddleware {
   constructor(private prefix: Prefix) {
     super();
   }
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     mark(req, `injected:${this.prefix.value}`);
     return req;
   }
@@ -63,14 +63,14 @@ class InjectedMw extends MeghMiddleware {
 
 /** Returns nothing: the pipeline should keep the request it had. */
 class SilentMw extends MeghMiddleware {
-  async invoke(req: IRequest): Promise<any> {
+  async invoke(req: HttpRequest): Promise<any> {
     mark(req, "silent");
   }
 }
 
 @AppService
 class HeaderAuthentication extends MeghAuthentication {
-  async authenticate(req: IRequest) {
+  async authenticate(req: HttpRequest) {
     mark(req, "authn");
     const name = req.headers["x-user"];
     return name ? { name } : null;
@@ -79,7 +79,7 @@ class HeaderAuthentication extends MeghAuthentication {
 
 @AppMiddleware
 class GlobalAfterAuthMw extends MeghMiddleware {
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     mark(req, `globalAfter(user=${!!(req as any).user})`);
     return req;
   }
@@ -87,7 +87,7 @@ class GlobalAfterAuthMw extends MeghMiddleware {
 
 @AppMiddleware
 class BeforeAuthRouteMw extends MeghMiddleware {
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     mark(req, `beforeAuth(user=${!!(req as any).user})`);
     return req;
   }
@@ -95,19 +95,19 @@ class BeforeAuthRouteMw extends MeghMiddleware {
 
 @AppService
 class RequireUser {
-  authorize(req: IRequest) {
+  authorize(req: HttpRequest) {
     mark(req, "authz");
     return Boolean((req as any).user);
   }
 }
 
-@UseMiddleware(ClassMw)
+@UseMiddlewares(ClassMw)
 @Controller("/ordered")
 class OrderedController {
-  @UseMiddleware(RouteMw)
+  @UseMiddlewares(RouteMw)
   @Authorized()
   @Get("/")
-  get(@MeghRequest() req: IRequest) {
+  get(@MeghRequest() req: HttpRequest) {
     mark(req, "handler");
     return { trail: (req as any).trail };
   }
@@ -159,13 +159,13 @@ describe("controller pipeline order", () => {
     ]);
   });
 
-  it("supports @UseMiddleware(..., { beforeAuth: true }) before authentication", async () => {
+  it("supports @UseMiddlewares(..., { beforeAuth: true }) before authentication", async () => {
     @Controller("/pre")
     class PreAuthController {
-      @UseMiddleware(BeforeAuthRouteMw, { beforeAuth: true })
-      @UseMiddleware(RouteMw)
+      @UseMiddlewares(BeforeAuthRouteMw, { beforeAuth: true })
+      @UseMiddlewares(RouteMw)
       @Get("/")
-      get(@MeghRequest() req: IRequest) {
+      get(@MeghRequest() req: HttpRequest) {
         mark(req, "handler");
         return { trail: (req as any).trail };
       }
@@ -209,7 +209,7 @@ describe("functional routes", () => {
       a.mapGet("/fn/trail", (req: any) => ({
         trail: req.trail,
         user: req.user,
-      })).useMiddleware([InjectedMw, new SilentMw()]);
+      })).useMiddlewares([InjectedMw, new SilentMw()]);
     });
     const res = await app.inject({
       url: "/fn/trail",

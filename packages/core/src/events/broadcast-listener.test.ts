@@ -25,14 +25,14 @@ const seen: string[] = [];
 
 @Listener(CacheCleared, { broadcast: true })
 class ClearLocalCache extends MeghEventListener<CacheCleared> {
-  async handler(event: CacheCleared) {
+  async handle(event: CacheCleared) {
     seen.push(`broadcast:${event.payload.key}`);
   }
 }
 
 @Listener(CacheCleared)
 class AuditCacheClear extends MeghEventListener<CacheCleared> {
-  async handler(event: CacheCleared) {
+  async handle(event: CacheCleared) {
     seen.push(`shared:${event.payload.key}`);
   }
 }
@@ -82,7 +82,7 @@ describe("@Listener({ broadcast: true }) on a local event", () => {
     class Tick extends registry.MeghEvent<number> {}
     @events.Listener(Tick, { broadcast: true })
     class OnTick extends registry.MeghEventListener<Tick> {
-      async handler() {}
+      async handle() {}
     }
     void OnTick;
     await expect(events.startListeners()).rejects.toThrow(

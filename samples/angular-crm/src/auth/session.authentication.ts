@@ -1,4 +1,4 @@
-import { AppService, MeghAuthentication, currentSession, type IRequest } from '@meghjs/core';
+import { AppService, MeghAuthentication, currentSession, type HttpRequest } from '@meghjs/core';
 import { UserService, type User } from '../services/user.service';
 
 /** The logged-in user is the one whose id the session holds. */
@@ -8,7 +8,7 @@ export class SessionAuthentication extends MeghAuthentication<User> {
     super();
   }
 
-  async authenticate(_request: IRequest) {
+  async authenticate(_request: HttpRequest) {
     const id = currentSession()?.get<number>('userId');
     return (id && (await this.users.find(id))) || null;
   }

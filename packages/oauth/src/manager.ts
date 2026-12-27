@@ -12,7 +12,7 @@ import {
 import { codeKey } from "./codes";
 import { readCookie, serializeCookie } from "./cookie";
 import { pkceChallenge, randomToken, safeEqual, seal, unseal } from "./crypto";
-import { OAuthError } from "./errors";
+import { OAuthException } from "./errors";
 import { requestJson, type HttpSettings } from "./http";
 import { IdTokenError, JwksCache, discover, verifyIdToken } from "./oidc";
 import type { ResolvedOptions, ResolvedProvider } from "./options";
@@ -186,7 +186,7 @@ export class OAuthManager {
 
   /**
    * Finish signing in: check the state, exchange the code, and read the
-   * profile. Throws `OAuthError` (a 401) when anything doesn't check out.
+   * profile. Throws `OAuthException` (a 401) when anything doesn't check out.
    * The state cookie is cleared either way, so a callback can't be replayed.
    */
   async callback(providerName: string): Promise<OAuthCallbackResult> {
@@ -208,12 +208,12 @@ export class OAuthManager {
     if (typeof params.error === "string") {
       const code = /^[a-z_]{1,64}$/.test(params.error) ? params.error : "error";
       throw code === "access_denied"
-        ? new OAuthError(
+        ? new OAuthException(
             "denied",
             name,
             `Sign-in with ${provider.displayName} was cancelled.`,
           )
-        : new OAuthError(
+        : new OAuthException(
             "provider_error",
             name,
             `${provider.displayName} couldn't sign you in (${code}).`,
@@ -225,7 +225,7 @@ export class OAuthManager {
       ? unseal<PendingSignIn>(raw, this.options.secrets, name)
       : null;
     if (!pending || pending.v !== 1 || !(pending.exp > Date.now())) {
-      throw new OAuthError(
+      throw new OAuthException(
         "state_missing",
         name,
         "This sign-in expired or was started in another browser. Please try again.",
@@ -235,14 +235,14 @@ export class OAuthManager {
       typeof params.state !== "string" ||
       !safeEqual(params.state, pending.state)
     ) {
-      throw new OAuthError(
+      throw new OAuthException(
         "state_mismatch",
         name,
         "This sign-in doesn't match the one this browser started. Please try again.",
       );
     }
     if (typeof params.code !== "string" || params.code === "") {
-      throw new OAuthError(
+      throw new OAuthException(
         "code_missing",
         name,
         `${provider.displayName} didn't send an authorization code.`,
@@ -274,7 +274,7 @@ export class OAuthManager {
       },
     );
     if (typeof profile?.id !== "string" || profile.id === "") {
-      throw new OAuthError(
+      throw new OAuthException(
         "profile_failed",
         name,
         `${provider.displayName} didn't return an account ID.`,
@@ -325,14 +325,14 @@ export class OAuthManager {
   /**
    * Trade a one-time code for the payload given to `issueCode()`. The code
    * is used up even when the verifier is wrong, so it can't be guessed at.
-   * Throws `OAuthError` (`code_invalid`, 401) otherwise.
+   * Throws `OAuthException` (`code_invalid`, 401) otherwise.
    */
   async exchangeCode<T = unknown>(
     code: unknown,
     options: { codeVerifier?: string } = {},
   ): Promise<T> {
     const refuse = () =>
-      new OAuthError(
+      new OAuthException(
         "code_invalid",
         "",
         "This sign-in link has expired or was already used. Please sign in again.",
@@ -395,7 +395,7 @@ export class OAuthManager {
         );
       }
       if (!tokens.accessToken) {
-        throw new OAuthError(
+        throw new OAuthException(
           "access_token_invalid",
           name,
           `${provider.displayName} sign-in needs an access token.`,
@@ -418,7 +418,7 @@ export class OAuthManager {
           ),
       });
       if (typeof reason === "string") {
-        throw new OAuthError(
+        throw new OAuthException(
           "access_token_invalid",
           name,
           `${provider.displayName}'s sign-in couldn't be verified. Please try again.`,
@@ -437,7 +437,7 @@ export class OAuthManager {
       },
     );
     if (typeof profile?.id !== "string" || profile.id === "") {
-      throw new OAuthError(
+      throw new OAuthException(
         "profile_failed",
         name,
         `${provider.displayName} didn't return an account ID.`,
@@ -501,7 +501,7 @@ export class OAuthManager {
         };
       } catch (error) {
         if (error instanceof IdTokenError) {
-          throw new OAuthError(
+          throw new OAuthException(
             "provider_unreachable",
             provider.name,
             `${provider.displayName} isn't available. Try again later.`,
@@ -526,7 +526,7 @@ export class OAuthManager {
   ): Promise<Record<string, unknown>> {
     const oidc = provider.oidc!;
     const refuse = (detail: string) =>
-      new OAuthError(
+      new OAuthException(
         "id_token_invalid",
         provider.name,
         `${provider.displayName}'s sign-in couldn't be verified. Please try again.`,
@@ -560,7 +560,7 @@ export class OAuthManager {
     }
     const reason = oidc.checkClaims?.(claims);
     if (typeof reason === "string") {
-      throw new OAuthError("denied", provider.name, reason);
+      throw new OAuthException("denied", provider.name, reason);
     }
     return claims;
   }
@@ -608,7 +608,7 @@ export class OAuthManager {
       accessToken === "" ||
       tokenType.toLowerCase() !== "bearer"
     ) {
-      throw new OAuthError(
+      throw new OAuthException(
         "token_exchange_failed",
         provider.name,
         `${provider.displayName} didn't accept the sign-in. Please try again.`,
@@ -641,7 +641,7 @@ export class OAuthManager {
         // OIDC Core §5.3.2: userinfo must be about the ID token's subject.
         const sub = tokens.idTokenClaims?.sub;
         if (sub !== undefined && info.sub !== sub) {
-          throw new OAuthError(
+          throw new OAuthException(
             "profile_failed",
             provider.name,
             `${provider.displayName} returned someone else's profile.`,
@@ -667,7 +667,7 @@ export class OAuthManager {
           "profile_failed",
         );
         if (status < 200 || status > 299) {
-          throw new OAuthError(
+          throw new OAuthException(
             "profile_failed",
             provider.name,
             `${provider.displayName} didn't return your profile (HTTP ${status}).`,
