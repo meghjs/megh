@@ -52,6 +52,7 @@ import {
   type GlobalMiddlewareOptions,
   type UseAuthorizationOptions,
 } from "../http/middleware";
+import type { InterceptorLike } from "../http/interceptor";
 import {
   addFormParserLast,
   installMethodOverride,
@@ -672,6 +673,17 @@ export class MeghApplication implements IMeghApplication {
         await cls.invoke(req as any, res as IResponse);
       });
     });
+    return this;
+  }
+
+  /**
+   * Run interceptors around every controller and inline route, outermost
+   * first. They run after validation, around the feature's, the controller's
+   * and the route's own.
+   */
+  useInterceptors(interceptors: InterceptorLike[]) {
+    this.assertRoutesNotBuilt("useInterceptors");
+    this.router.addGlobalInterceptors(interceptors);
     return this;
   }
 
@@ -1344,6 +1356,7 @@ export class MeghApplication implements IMeghApplication {
     if (options.openApi) this.useOpenApi(options.openApi);
     if (options.controllers) this.useControllers(options.controllers);
     if (options.middlewares) this.useMiddlewares(options.middlewares);
+    if (options.interceptors) this.useInterceptors(options.interceptors);
     if (options.authorization) this.useAuthorization(options.authorization);
     if (options.multipart) this.useMultipart(options.multipart);
     if (options.staticFiles) this.useStaticFiles(options.staticFiles);

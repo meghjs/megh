@@ -16,6 +16,12 @@ export {
 } from "./route-methods";
 export type { RouteMethods, RouteMethodOptions } from "./route-methods";
 export * from "./middleware";
+export {
+  AppInterceptor,
+  MeghInterceptor,
+  UseInterceptors,
+} from "./interceptor";
+export type { InterceptorLike } from "./interceptor";
 export * from "./multipart";
 export * from "./response";
 export * from "./results";

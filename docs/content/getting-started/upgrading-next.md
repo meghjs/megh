@@ -1,6 +1,6 @@
 ---
 title: Upcoming changes
-description: "Changes since 0.10.3 that will ship in 0.11.0: redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, @Returns() to send only the fields of a DTO, sameSitePath() for redirect targets from the request, @url() for links in views."
+description: "Changes since 0.10.3 that will ship in 0.11.0: redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, @Returns() to send only the fields of a DTO, interceptors that run around a route handler, sameSitePath() for redirect targets from the request, @url() for links in views."
 ---
 
 # Upcoming changes
@@ -100,6 +100,10 @@ A directive you registered as `url` still replaces the built-in one.
   nested objects, arrays and pages, and documents it in OpenAPI.
   `@ApiResponse` still only documents. See
   [Filtering responses](/core-concept/validation#returns).
+- **Interceptors** run around a route handler, to time it, change its result,
+  catch its errors or wrap it in a transaction. Apply them to the app, a
+  feature, a controller or a route. See
+  [Interceptors](/core-concept/interceptors).
 - **`make:resource`** and `make:controller --model` write a response DTO
   (`UserDto`) and use `@Returns` with it. Existing controllers don't change. If
   you generate a controller for a DTO file from an older version, add `UserDto`

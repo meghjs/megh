@@ -1,6 +1,7 @@
 /**
  * Router metadata shapes. Internal: not exported from the package.
  */
+import type { InterceptorLike } from "../http/interceptor";
 import type { RouteRateLimitOptions } from "../security/rate-limit";
 import type { MultipartFile } from "../http/multipart";
 import type { OpenApiUiOptions } from "../openapi/openapi";
@@ -55,6 +56,8 @@ export type FuncRoute = {
   beforeAuthMiddlewares?: any[];
   /** Middleware classes or instances running after authentication. */
   middlewares: any[];
+  /** Interceptor classes or instances, outermost first. */
+  interceptors?: InterceptorLike[];
   schema: any;
   /** Set by `.authenticate()`: named authentication scheme(s) to try. */
   authenticate?: string[];

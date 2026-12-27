@@ -167,7 +167,9 @@ Each request flows through these stages in a fixed order:
 4. Post-auth middleware           global { afterAuth: true } → feature → class → route
 5. Authorization                  feature → class → method @Authorized()
 6. Validation                     @Param / @Query / @Header / @Body DTOs & schemas
-7. Route handler                  controller method or inline callback
+7. Interceptors                   app → feature → class → route, around the handler
+8. Route handler                  controller method or inline callback
+9. Response filtering             @Returns(Dto), after the interceptors
 ```
 
 - **Need to reject before hitting sessions or the database?** Use default
@@ -176,6 +178,8 @@ Each request flows through these stages in a fixed order:
 - **Need `request.user` or `requestContext.user`?** Feature, controller, and
   route middleware run after authentication automatically; for global
   middleware, pass `{ afterAuth: true }`.
+- **Need to run code after the handler, or change its result?** Use an
+  [interceptor](/core-concept/interceptors#interceptor-or-middleware).
 - **Deciding access control?** Prefer an [authorization handler](/core-concept/authorization)
   (`@CanAuthorize` + `@Authorized`) or [Gates](/core-concept/gates) over
   ad-hoc middleware so OpenAPI, `megh route:list`, and deny-by-default rules

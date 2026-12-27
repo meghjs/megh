@@ -9,7 +9,7 @@
  *   2. map every argument, as `_mapArgs` does
  *   3. required param checks, query checks and validators, body validators
  *      (synchronous until a validator returns a promise)
- *   4. call the controller method and send the result
+ *   4. call the controller method, inside its interceptors, and send the result
  *
  * A route with no step 1 and no asynchronous validator gets a synchronous
  * handler: no promise is created for the request, and a plain object result
@@ -38,6 +38,7 @@ import { setRequestUser } from "../observability/request-context";
 import { sessionOf } from "../http/session";
 import { HttpResult, redirectTarget } from "../http/results";
 import { fastPath } from "../common/utils/fast-path";
+import type { InterceptorChain } from "../http/interceptor";
 import type { MethodParamMeta } from "./route-types";
 
 type Validator = ((value: unknown) => any) | undefined;
@@ -61,6 +62,8 @@ export type FastHandlerInput = {
   featureAuth?: { inst: Authorizer; options: any } | null;
   classAuth: { inst: Authorizer; options: any } | null;
   methodAuth: { inst: Authorizer; options: any } | null;
+  /** Runs the handler inside the route's interceptors, when it has any. */
+  interceptors?: InterceptorChain;
   httpCode?: number;
   redirect?: { url: string; statusCode: number };
   responseHeaders?: Record<string, string>;
@@ -366,8 +369,18 @@ export function buildFastHandler(
   }
   const code =
     input.httpCode !== undefined ? `res.code(${Number(input.httpCode)});` : "";
+  const own = args.map((_, i) => `p${i}`);
+  // Interceptors get the request, which travels as one more argument.
+  if (input.interceptors) {
+    env.intercept = input.interceptors;
+    args.push("request");
+  }
   const params = args.map((_, i) => `p${i}`);
   const list = (xs: string[]) => xs.map((x) => ", " + x).join("");
+  const direct = `env.fn.call(env.ctrl${list(own)})`;
+  const call = input.interceptors
+    ? `env.intercept(p${own.length}, () => ${direct})`
+    : direct;
   const send = env.post
     ? "return env.post(res, r);"
     : `if (plain(r) && !res.sent) { ${code} res.send(r); return; }
@@ -386,7 +399,7 @@ async function finish(res, pending) {
   return env.sendResult(res, r, env.httpCode);
 }
 function tail(res${list(params)}) {
-  const r = env.fn.call(env.ctrl${list(params)});
+  const r = ${call};
   ${send}
 }
 function isThenable(r) {
