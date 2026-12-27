@@ -1,0 +1,324 @@
+{
+  "Megh controller": {
+    "prefix": "megh-controller",
+    "body": [
+      "import { Controller, Get } from '@meghjs/core';",
+      "",
+      "@Controller('/${1:todos}')",
+      "export class ${2:Todo}Controller {",
+      "\t@Get()",
+      "\tindex() {",
+      "\t\t$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Controller with one route"
+  },
+  "Megh resource controller": {
+    "prefix": "megh-resource",
+    "body": [
+      "import { Body, Controller, Delete, Get, Param, Post, Put } from '@meghjs/core';",
+      "",
+      "@Controller('/${1:todos}')",
+      "export class ${2:Todo}Controller {",
+      "\tconstructor(private readonly ${3:todos}: ${2}Service) {}",
+      "",
+      "\t@Get()",
+      "\tindex() {",
+      "\t\treturn this.${3}.findAll();",
+      "\t}",
+      "",
+      "\t@Get('/:id')",
+      "\tshow(@Param('id') id: string) {",
+      "\t\treturn this.${3}.findOrFail(Number(id));",
+      "\t}",
+      "",
+      "\t@Post()",
+      "\tcreate(@Body() body: Create${2}Dto) {",
+      "\t\treturn this.${3}.create(body);",
+      "\t}",
+      "",
+      "\t@Put('/:id')",
+      "\tupdate(@Param('id') id: string, @Body() body: Update${2}Dto) {",
+      "\t\treturn this.${3}.update(Number(id), body);",
+      "\t}",
+      "",
+      "\t@Delete('/:id')",
+      "\tdelete(@Param('id') id: string) {",
+      "\t\treturn this.${3}.delete(Number(id));",
+      "\t}",
+      "}",
+      "$0"
+    ],
+    "description": "REST controller that calls a service; import the service and DTOs"
+  },
+  "Megh service": {
+    "prefix": "megh-service",
+    "body": ["import { AppService } from '@meghjs/core';", "", "@AppService", "export class ${1:Todo}Service {", "\t$0", "}"],
+    "description": "Injectable service"
+  },
+  "Megh DTO": {
+    "prefix": "megh-dto",
+    "body": [
+      "import { IsNotEmpty, IsString } from '@meghjs/core';",
+      "",
+      "export class ${1:CreateTodo}Dto {",
+      "\t@IsString()",
+      "\t@IsNotEmpty()",
+      "\t${2:title}!: string;",
+      "\t$0",
+      "}"
+    ],
+    "description": "Validated request body"
+  },
+  "Megh middleware": {
+    "prefix": "megh-middleware",
+    "body": [
+      "import { AppMiddleware, HttpReply, HttpRequest, MeghMiddleware } from '@meghjs/core';",
+      "",
+      "@AppMiddleware",
+      "export class ${1:Audit}Middleware extends MeghMiddleware {",
+      "\tasync invoke(req: HttpRequest, res?: HttpReply) {",
+      "\t\t$0",
+      "\t\treturn req;",
+      "\t}",
+      "}"
+    ],
+    "description": "Middleware class"
+  },
+  "Megh interceptor": {
+    "prefix": "megh-interceptor",
+    "body": [
+      "import { AppInterceptor, HttpRequest, MeghInterceptor } from '@meghjs/core';",
+      "",
+      "@AppInterceptor",
+      "export class ${1:Timing}Interceptor extends MeghInterceptor {",
+      "\tasync intercept(req: HttpRequest, next: () => Promise<unknown>) {",
+      "\t\tconst result = await next();",
+      "\t\t$0",
+      "\t\treturn result;",
+      "\t}",
+      "}"
+    ],
+    "description": "Runs code around a route handler"
+  },
+  "Megh exception filter": {
+    "prefix": "megh-filter",
+    "body": [
+      "import { Catch, ConflictException, ExceptionFilter } from '@meghjs/core';",
+      "",
+      "@Catch(${1:OutOfStock}Error)",
+      "export class ${1}Filter implements ExceptionFilter<${1}Error> {",
+      "\tcatch(error: ${1}Error) {",
+      "\t\treturn new ${2:ConflictException}(error.message);$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Turns an error class into a response"
+  },
+  "Megh config": {
+    "prefix": "megh-config",
+    "body": [
+      "import { AppConfig, Environment, MeghConfig } from '@meghjs/core';",
+      "",
+      "@AppConfig",
+      "export class ${1:Payment}Config extends MeghConfig {",
+      "\tconfig(env: Environment) {",
+      "\t\treturn { ${2:apiKey}: env.getOrThrow('${3:PAYMENT_API_KEY}') };$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Typed settings from the environment"
+  },
+  "Megh event": {
+    "prefix": "megh-event",
+    "body": ["import { MeghEvent } from '@meghjs/core';", "", "export class ${1:TodoCreated}Event extends MeghEvent<{ ${2:id: number} }> {}", "$0"],
+    "description": "Event class with its payload"
+  },
+  "Megh listener": {
+    "prefix": "megh-listener",
+    "body": [
+      "import { Listener, MeghEventListener } from '@meghjs/core';",
+      "",
+      "@Listener(${1:TodoCreated}Event)",
+      "export class ${2:SendTodoEmail}Listener extends MeghEventListener<${1}Event> {",
+      "\tasync handle(event: ${1}Event): Promise<void> {",
+      "\t\t$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Runs when an event is dispatched"
+  },
+  "Megh queue": {
+    "prefix": "megh-queue",
+    "body": [
+      "import { AppQueue, Job, JobHandler, MeghQueue } from '@meghjs/core';",
+      "",
+      "export type ${1:Email}Payload = { ${2:id: number} };",
+      "",
+      "@AppQueue({ name: '${3:emails}' })",
+      "export class ${1}Queue extends MeghQueue<${1}Payload> {",
+      "\tconstructor() {",
+      "\t\tsuper();",
+      "\t}",
+      "",
+      "\t@JobHandler('${4:send}')",
+      "\tasync ${4}(job: Job<${1}Payload>) {",
+      "\t\t$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Queue and its job handler; register it with app.useWorkers()"
+  },
+  "Megh scheduled task": {
+    "prefix": "megh-task",
+    "body": [
+      "import { Cron, ScheduledTask } from '@meghjs/core';",
+      "",
+      "@ScheduledTask()",
+      "export class ${1:Cleanup}Task {",
+      "\t@Cron('${2:0 3 * * *}')",
+      "\tasync run() {",
+      "\t\t$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Cron job; register it with app.useScheduler()"
+  },
+  "Megh mailable": {
+    "prefix": "megh-mail",
+    "body": [
+      "import { Mailable } from '@meghjs/core';",
+      "",
+      "export class ${1:Welcome}Mail extends Mailable {",
+      "\tenvelope() {",
+      "\t\treturn { subject: '${2:Welcome}' };",
+      "\t}",
+      "",
+      "\tcontent() {",
+      "\t\treturn { html: '<p>${2}</p>', text: '${2}' };$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Email; send it with Mailer"
+  },
+  "Megh notification": {
+    "prefix": "megh-notification",
+    "body": [
+      "import { Notification } from '@meghjs/core';",
+      "",
+      "export class ${1:OrderShipped}Notification extends Notification {",
+      "\tvia() {",
+      "\t\treturn ['mail'] as const;",
+      "\t}",
+      "",
+      "\ttoMail() {",
+      "\t\treturn new ${1}Mail();$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Notification sent by mail; import the mailable"
+  },
+  "Megh feature": {
+    "prefix": "megh-feature",
+    "body": [
+      "import { Megh } from '@meghjs/core';",
+      "",
+      "const ${1:todos} = Megh.createFeature('${1}');",
+      "",
+      "${1}.usePrefix('/${1}').useControllers([${2:Todo}Controller]);",
+      "",
+      "export default ${1};",
+      "$0"
+    ],
+    "description": "Feature with its own prefix and controllers"
+  },
+  "Megh ORM model": {
+    "prefix": "megh-model",
+    "body": [
+      "import { AutoIncrement, Column, Model, PrimaryKey, Table } from '@meghjs/orm';",
+      "",
+      "@Table('${1:todos}')",
+      "export class ${2:Todo} extends Model {",
+      "\t@PrimaryKey()",
+      "\t@AutoIncrement()",
+      "\tid?: number;",
+      "",
+      "\t@Column()",
+      "\t${3:title}!: string;",
+      "\t$0",
+      "}"
+    ],
+    "description": "Megh ORM model"
+  },
+  "Megh ORM create table": {
+    "prefix": "megh-migration",
+    "body": [
+      "import { defineMigration } from '@meghjs/orm';",
+      "",
+      "export default defineMigration({",
+      "\tasync up(schema) {",
+      "\t\tawait schema.create('${1:todos}', (table) => {",
+      "\t\t\ttable.id();",
+      "\t\t\ttable.string('${2:title}');$0",
+      "\t\t\ttable.timestamps();",
+      "\t\t});",
+      "\t},",
+      "",
+      "\tasync down(schema) {",
+      "\t\tawait schema.drop('${1}');",
+      "\t},",
+      "});"
+    ],
+    "description": "Migration that creates a table"
+  },
+  "Megh ORM seeder": {
+    "prefix": "megh-seeder",
+    "body": ["import { defineSeeder } from '@meghjs/orm';", "", "export default defineSeeder({", "\tasync run() {", "\t\t$0", "\t},", "});"],
+    "description": "Seeder"
+  },
+  "Megh controller test": {
+    "prefix": "megh-test",
+    "body": [
+      "import { afterAll, describe, expect, it } from 'vitest';",
+      "import { MeghTest } from '@meghjs/core';",
+      "",
+      "describe('${1:Todo}Controller', () => {",
+      "\tconst http = MeghTest.createTestApplication({ controllers: [${1}Controller] });",
+      "",
+      "\tafterAll(() => http.close());",
+      "",
+      "\tit('GET /${2:todos} answers', async () => {",
+      "\t\tconst res = await http.get('/${2}');",
+      "\t\texpect(res.statusCode).toBe(200);$0",
+      "\t});",
+      "});"
+    ],
+    "description": "HTTP test of a controller; import the controller"
+  },
+  "Megh GET route": {
+    "prefix": "megh-get",
+    "body": ["@Get('/${1::id}')", "${2:show}(@Param('${3:id}') ${3}: string) {", "\t$0", "}"],
+    "description": "GET route in a controller"
+  },
+  "Megh POST route": {
+    "prefix": "megh-post",
+    "body": ["@Post('/$1')", "${2:create}(@Body() body: ${3:CreateTodoDto}) {", "\t$0", "}"],
+    "description": "POST route in a controller"
+  },
+  "Megh PUT route": {
+    "prefix": "megh-put",
+    "body": ["@Put('/${1::id}')", "${2:update}(@Param('${3:id}') ${3}: string, @Body() body: ${4:UpdateTodoDto}) {", "\t$0", "}"],
+    "description": "PUT route in a controller"
+  },
+  "Megh DELETE route": {
+    "prefix": "megh-delete",
+    "body": ["@Delete('/${1::id}')", "${2:delete}(@Param('${3:id}') ${3}: string) {", "\t$0", "}"],
+    "description": "DELETE route in a controller"
+  },
+  "Megh constructor injection": {
+    "prefix": "megh-inject",
+    "body": ["constructor(private readonly ${1:todos}: ${2:TodoService}) {}", "$0"],
+    "description": "Constructor that injects a service"
+  }
+}

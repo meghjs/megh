@@ -7,6 +7,8 @@ local defaults = {
   cmd = nil,
   -- Insert `</tag>` after typing `>` (and complete `</` after typing `/`).
   auto_close_tags = true,
+  -- Offer the megh-* snippets in TypeScript files of projects that use Megh.
+  snippets = true,
   -- Sent to the server as `megh.*`, the same names as the VS Code settings.
   settings = {
     validate = { enable = true, html = true },
@@ -58,6 +60,7 @@ function M.start(bufnr)
     name = 'megh',
     cmd = cmd,
     root_dir = root,
+    on_attach = require('megh.snippets').expand_on_accept,
     init_options = { megh = M.config.settings },
     settings = { megh = M.config.settings },
   }, { bufnr = bufnr })
@@ -154,6 +157,14 @@ function M.setup(opts)
     end,
   })
 
+  if M.config.snippets then
+    vim.api.nvim_create_autocmd('FileType', {
+      group = group,
+      pattern = 'typescript',
+      callback = function(args) require('megh.snippets').start(args.buf) end,
+    })
+  end
+
   -- View data comes from app code (`view('name', { ... })`), so re-read the
   -- project when it is saved. Clients with file watching do this already;
   -- telling the server twice is harmless.
@@ -175,6 +186,8 @@ function M.setup(opts)
     if vim.api.nvim_buf_is_loaded(bufnr) and vim.bo[bufnr].filetype == 'megh' then
       M.start(bufnr)
       attach_auto_close(bufnr)
+    elseif M.config.snippets and vim.api.nvim_buf_is_loaded(bufnr) and vim.bo[bufnr].filetype == 'typescript' then
+      require('megh.snippets').start(bufnr)
     end
   end
 end

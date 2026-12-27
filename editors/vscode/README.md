@@ -56,6 +56,18 @@ unclosed construct or unbalanced blocks, formatting does nothing.
 folding for block directives, and snippets (`@ifelse`, `@extends` page,
 `@react` island, `form:method`, `form:upload`, ...).
 
+**TypeScript snippets.** Type `megh-` at the start of a line in a `.ts` file.
+They use the names in Megh 0.11.
+
+| Snippets | Insert |
+| --- | --- |
+| `megh-controller`, `megh-resource`, `megh-service`, `megh-dto` | A controller, a REST controller, a service, a request body |
+| `megh-get`, `megh-post`, `megh-put`, `megh-delete`, `megh-inject` | A route, or a constructor that injects a service |
+| `megh-middleware`, `megh-interceptor`, `megh-filter`, `megh-config`, `megh-feature` | The class or file of that name |
+| `megh-event`, `megh-listener`, `megh-queue`, `megh-task`, `megh-mail`, `megh-notification` | Events, background work and messages |
+| `megh-model`, `megh-migration`, `megh-seeder` | Megh ORM files |
+| `megh-test` | An HTTP test of a controller |
+
 ## Settings
 
 | Setting | Default | |
@@ -88,8 +100,9 @@ npm run build       # bundles src/ into dist/extension.js, and the server
 - `src/server.ts` serves the same features over LSP (stdio) for other
   editors. `npm run build:server` bundles it into
   `../neovim/server/megh-language-server.js`, which is committed so the
-  mirrored Neovim plugin works without a build step. Rebuild it after
-  changing anything in `src/`.
+  mirrored Neovim plugin works without a build step. The same command copies
+  the TypeScript snippets to `../neovim/data/`. Rebuild after changing anything
+  in `src/` or `snippets/`.
 
 - `src/mask.ts` finds Megh syntax and blanks it out, so
   `vscode-html-languageservice` sees plain HTML at the same offsets.

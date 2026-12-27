@@ -23,6 +23,10 @@ feature does.
   their closer), HTML tags and attributes, `<x-...>` components and their
   props, view variables inside `{{ }}` and directive arguments, `todo.`
   members, view, component and section names.
+- **Snippets**, as completion items: `@ifelse`, `form:method` and more in
+  templates, and `megh-controller`, `megh-service`, `megh-queue` and more in
+  TypeScript files of projects that use Megh. See
+  [the list](https://github.com/meghjs/megh/tree/main/editors/vscode#features).
 - **Hover** (`K`): directive docs, where a variable comes from, HTML docs.
 - **Formatting**: `:lua vim.lsp.buf.format()`.
 - **Diagnostics**: unclosed `{{`, unbalanced `@if` / `@endif`, HTML problems.
@@ -60,6 +64,8 @@ require('megh').setup({
   cmd = { 'node', '/path/to/megh-language-server.js', '--stdio' },
   -- Insert </tag> after typing > or </.
   auto_close_tags = true,
+  -- Offer the megh-* snippets in TypeScript files.
+  snippets = true,
   settings = {
     validate = {
       enable = true, -- report Megh structure problems
@@ -71,7 +77,8 @@ require('megh').setup({
 })
 ```
 
-Completion uses Neovim's LSP client: `<C-x><C-o>` works out of the box, and
+Completion uses Neovim's LSP client: `<C-x><C-o>` works out of the box (it
+expands snippets on Neovim 0.11 or later), and
 completion plugins (nvim-cmp, blink.cmp) pick it up as an LSP source.
 
 ## Try it
@@ -95,14 +102,15 @@ template, or with `:MeghRestart`.
 ## Develop
 
 In the [monorepo](https://github.com/meghjs/megh): the plugin is `editors/neovim`, the server is
-`editors/vscode/src/server.ts`. After changing the server, rebuild the bundle
-and commit it:
+`editors/vscode/src/server.ts`. The TypeScript snippets are
+`editors/vscode/snippets/megh-typescript.code-snippets`. After changing the server
+or the snippets, rebuild and commit the result:
 
 ```sh
 cd editors/vscode
-npm run build:server   # writes ../neovim/server/megh-language-server.js
+npm run build:server   # writes ../neovim/server/ and ../neovim/data/
 ```
 
 To try local changes with lazy.nvim, use `dir = '/path/to/meghjs/editors/neovim'`
 instead of `'meghjs/megh.nvim'`. `scripts/mirror.sh neovim` pushes this folder
-to `meghjs/megh.nvim`; it refuses if the bundle is out of date.
+to `meghjs/megh.nvim`; it refuses if the bundle or the snippets are out of date.

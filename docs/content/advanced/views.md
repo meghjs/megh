@@ -1001,6 +1001,7 @@ The extension also adds:
 - folding for block directives
 - snippets: `@ifelse`, an `@extends` page, an `@react` island, and `form:megh`,
   `form:method` and `form:upload` forms
+- [TypeScript snippets](#typescript-snippets)
 
 ::: tip Emmet
 Emmet is off in templates, because it would also suggest abbreviations inside
@@ -1041,6 +1042,8 @@ works out of the box, and nvim-cmp and blink.cmp pick it up as an LSP source.
 require('megh').setup({
   -- Insert </tag> after typing > or </.
   auto_close_tags = true,
+  -- Offer the megh-* snippets in TypeScript files.
+  snippets = true,
   settings = {
     validate = {
       enable = true, -- report template structure problems
@@ -1052,8 +1055,32 @@ require('megh').setup({
 })
 ```
 
+The template snippets listed for VS Code come through completion too, and so do
+the [TypeScript snippets](#typescript-snippets). No snippet plugin is needed.
+With plain `<C-x><C-o>`, snippets expand on Neovim 0.11 or later.
+
 Run `:checkhealth vim.lsp` to see that the `megh` client is attached.
 `:MeghRestart` restarts the server.
+
+### TypeScript snippets
+
+In `.ts` files, type `megh-` at the start of a line and pick one from the
+completion list. `Tab` moves to the next name to fill in.
+
+| Snippets | Insert |
+| --- | --- |
+| `megh-controller`, `megh-resource`, `megh-service`, `megh-dto` | A controller, a REST controller, a service, a request body |
+| `megh-get`, `megh-post`, `megh-put`, `megh-delete`, `megh-inject` | A route, or a constructor that injects a service |
+| `megh-middleware`, `megh-interceptor`, `megh-filter`, `megh-config`, `megh-feature` | The class or file of that name |
+| `megh-event`, `megh-listener`, `megh-queue`, `megh-task`, `megh-mail`, `megh-notification` | Events, background work and messages |
+| `megh-model`, `megh-migration`, `megh-seeder` | Megh ORM files |
+| `megh-test` | An HTTP test of a controller |
+
+The snippets use the names in Megh 0.11. On an older version,
+`megh-middleware`, `megh-interceptor`, `megh-listener` and `megh-queue` don't
+compile. Neovim offers them only in projects with a `@meghjs/` package in
+`package.json`. To create files with their tests, use the
+[generators](/cli/generators).
 
 ### Other editors
 

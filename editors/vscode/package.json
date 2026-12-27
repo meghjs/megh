@@ -80,6 +80,10 @@
       {
         "language": "megh",
         "path": "./snippets/megh.code-snippets"
+      },
+      {
+        "language": "typescript",
+        "path": "./snippets/megh-typescript.code-snippets"
       }
     ],
     "configuration": {
@@ -105,10 +109,10 @@
   },
   "scripts": {
     "build": "npm run build:grammar && esbuild src/extension.ts --bundle --platform=node --main-fields=module,main --format=cjs --external:vscode --outfile=dist/extension.js --minify --sourcemap && npm run build:server",
-    "build:server": "esbuild src/server.ts --bundle --platform=node --main-fields=module,main --format=cjs --outfile=../neovim/server/megh-language-server.js --minify --legal-comments=eof",
+    "build:server": "esbuild src/server.ts --bundle --platform=node --main-fields=module,main --format=cjs --outfile=../neovim/server/megh-language-server.js --minify --legal-comments=eof --loader:.code-snippets=json && node scripts/copy-snippets.mjs",
     "build:grammar": "node scripts/build-grammar.mjs",
     "typecheck": "tsc --noEmit -p .",
-    "test": "esbuild test/*.test.ts --bundle --platform=node --main-fields=module,main --format=cjs --outdir=out --log-level=warning && node --test \"out/*.test.js\"",
+    "test": "esbuild test/*.test.ts --bundle --platform=node --main-fields=module,main --format=cjs --outdir=out --log-level=warning --loader:.code-snippets=json && node --test \"out/*.test.js\"",
     "package": "npm run build && npx @vscode/vsce@3 package --no-dependencies"
   },
   "devDependencies": {
