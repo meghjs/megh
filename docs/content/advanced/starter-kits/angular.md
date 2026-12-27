@@ -57,6 +57,7 @@ export default defineConfig({
 
 ### Entry point & lazy page resolution
 
+<!-- no-check: frontend types -->
 ```ts [frontend/main.ts]
 import type { Type } from '@angular/core';
 import { createInertiaApp } from './inertia';

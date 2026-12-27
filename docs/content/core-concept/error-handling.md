@@ -10,12 +10,13 @@ or an authorizer) and Megh turns it into a JSON response.
 
 ```ts
 import { Controller, Get, Param, NotFoundException } from '@meghjs/core';
+import { User } from '../models/user.model';
 
 @Controller('/users')
 export class UsersController {
   @Get('/:id')
   async findOne(@Param('id') id: number) {
-    const user = await this.users.findByPk(id);
+    const user = await User.find(id);
     if (!user) throw new NotFoundException('User not found');
     return user;
   }

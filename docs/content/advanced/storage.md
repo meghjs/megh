@@ -163,6 +163,8 @@ local: {
 }
 ```
 
+- To build a disk yourself, outside `useStorage()`, the name comes first:
+  `new LocalDisk('reports', { root: 'storage/reports' })`.
 - `url()` needs `url`. Serve the folder yourself, for example with
   `app.useStaticFiles({ root: path.join(process.cwd(), 'storage'), prefix: '/storage/' })`.
 - `temporaryUrl()` throws unless you give a `signer`: a function that returns

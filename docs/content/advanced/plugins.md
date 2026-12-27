@@ -469,6 +469,8 @@ import { Audited } from '@acme/megh-audit';
 
 @Controller('/orders')
 export class OrdersController {
+  constructor(private readonly orders: OrderService) {}
+
   @Post('/:id/refund')
   @Authorized()
   @Audited('order.refund')
@@ -544,6 +546,7 @@ at runtime. Pass plugins directly in that case, for in-app plugins, and in
 tests:
 
 ```ts
+import { Megh } from '@meghjs/core';
 import redis from '@acme/megh-redis/plugin';
 import { maintenancePlugin } from './plugins/maintenance.plugin';
 

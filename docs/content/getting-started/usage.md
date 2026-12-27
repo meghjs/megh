@@ -90,7 +90,7 @@ Returning an object or array sends JSON; returning a string sends it as-is.
 Set the status code with `@HttpCode`, or return a result that carries one:
 
 ```ts
-import { Post, Get, HttpCode, Results, HttpResponse } from '@meghjs/core';
+import { Body, Get, HttpCode, Param, Post, Results } from '@meghjs/core';
 
 @Post('/')
 @HttpCode(201)
@@ -199,7 +199,7 @@ return Results.Ok(report)
 handler can pick another target by returning `{ url, statusCode }`:
 
 ```ts
-import { Get, Redirect, ResponseHeader, Results } from '@meghjs/core';
+import { AuthUser, Get, Redirect, Results } from '@meghjs/core';
 
 @Get('/docs')
 @Redirect('https://docs.example.com', 301)

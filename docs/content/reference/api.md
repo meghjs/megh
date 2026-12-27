@@ -31,6 +31,7 @@ Guides: [Usage](/getting-started/usage), [Application](/getting-started/applicat
 | `Megh` | class | Entry point. `Megh.createApplication(options?)` returns the application; `Megh.createTestApplication(options)` returns a test client. |
 | `MeghApplication` | class | The application object returned by `Megh.createApplication()`. Its methods are listed below. |
 
+<!-- no-check: signatures -->
 ```ts
 Megh.createApplication(options?: MeghApplicationOptions): MeghApplication
 Megh.createTestApplication(options: TestAppOptions): TestApplication
@@ -235,6 +236,7 @@ Guide: [Controllers](/core-concept/controller).
 | `OkStreamOptions` | type | `{ contentType?: string; filename?: string }`. With `filename`, the stream is sent as an attachment. |
 | `RouteResult` | type | `typeof Results.Ok<T>`. |
 
+<!-- no-check: signatures -->
 ```ts
 Results.Ok<T>(data: T): Ok<T>
 Results.Created<T>(data: T, location?: string): Created<T>
@@ -269,6 +271,7 @@ Results.Inertia(component: string, props?: InertiaProps): InertiaResult
 | `withStatus` | function | `withStatus(body, statusCode)`. Attach a status code to a plain object without changing its JSON. |
 | `HTTP_STATUS_KEY` | const | Symbol `withStatus` uses to store the status. |
 
+<!-- no-check: signatures -->
 ```ts
 HttpResponse.Ok<T>(obj: any, dto?: ClassConstructor<T>): IHttpResponse<T>       // 200
 HttpResponse.Created<T>(obj: any, dto?: ClassConstructor<T>): IHttpResponse<T>  // 201
@@ -893,6 +896,7 @@ Guide: [Caching](/advanced/caching).
 | `CacheManager` | class | Key/value cache with tag invalidation, backed by memory or Redis. TTLs are in seconds. |
 | `CacheManagerOptions` | type | `CacheOptions` fields (`provider?`, `redis?: RedisConnectionOptions`) plus `sweepIntervalMs?`. |
 
+<!-- no-check: signatures -->
 ```ts
 CacheManager.configure(options?: CacheManagerOptions): void   // defaults for new instances
 CacheManager.close(): Promise<void>                           // static: close every instance
@@ -1034,6 +1038,7 @@ Guide: [Logging](/advanced/logging).
 | `DEFAULT_REQUEST_ID_HEADER` | const | `"x-request-id"`. |
 | `RequestIdOptions` | type | `false \| { header?, generate? }`, for the `requestId` application option. |
 
+<!-- no-check: signatures -->
 ```ts
 LoggerService.getPino(): pino.Logger                       // the shared instance
 LoggerService.configure(config?: LoggerConfig): pino.Logger // replace it
@@ -1082,6 +1087,7 @@ Guide: [Testing](/advanced/testing).
 `Messaging.fake()` and `MessagingFake`, for asserting on events, messages and
 jobs, are under [Messaging](#messaging).
 
+<!-- no-check: signatures -->
 ```ts
 MeghTest.createTestApplication(options: TestAppOptions): TestApplication
 MeghTest.from(app: MeghApplication, options?: TestStartOptions): TestApplication
