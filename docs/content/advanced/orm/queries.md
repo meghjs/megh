@@ -203,6 +203,7 @@ A scope is a reusable piece of a query, typed for its model:
 
 ```ts
 import { type Scope } from '@meghjs/orm';
+import { Post } from '../models/post.model';
 
 const published: Scope<Post> = (q) => q.whereNotNull('published_on');
 const byAuthor: Scope<Post, [number]> = (q, userId) => q.where('user_id', userId);
@@ -225,7 +226,10 @@ class Post extends Model {
     published: (q: ModelQuery<Post>) => q.whereNotNull('published_on'),
     tenant: (q: ModelQuery<Post>) => q.where('tenant_id', currentTenant()),
   };
-  // …
+
+  id: number;
+  tenant_id: number;
+  published_on: Date | null;
 }
 
 await Post.count();                                  // published, this tenant

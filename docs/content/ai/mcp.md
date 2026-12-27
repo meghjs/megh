@@ -14,7 +14,11 @@ instead of guessing.
 ::: tip Serving your own app to AI assistants?
 This page is about a server for *building* Megh apps. To let assistants use
 *your app's* API, with your users' permissions, see
-[LLM Tools: Serve the tools over MCP](/ai/tools#serve-the-tools-over-mcp).
+[LLM Tools: Serve the tools over MCP](/ai/tools#serve-the-tools-over-mcp):
+
+```ts
+app.useMcp({ tools: { tags: ['public'] }, authorize: true });
+```
 :::
 
 It gives an assistant:

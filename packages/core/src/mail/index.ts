@@ -24,7 +24,7 @@ export {
   type QueuedMailPayload,
 } from "./queue";
 export { Mailable } from "./mailable";
-export { Mailer, PendingMail, MailFake, SentMail } from "./mailer";
+export { Mailer, mailer, PendingMail, MailFake, SentMail } from "./mailer";
 export {
   SmtpTransport,
   LogTransport,

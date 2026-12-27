@@ -1074,6 +1074,23 @@ export class ModelQuery<
     return row;
   }
 
+  /**
+   * The row with this primary key, within the query's other conditions:
+   * `Post.withTrashed().find(id)`, `Post.with("author").find(id)`.
+   */
+  async find(
+    id: string | number | bigint,
+  ): Promise<(Row<M, P, S, E> & X) | undefined> {
+    return this.clone().guard(this.model.primaryKey, id).first();
+  }
+
+  /** Like {@link find}, but throws a 404 `NotFoundException` when there is none. */
+  async findOrFail(
+    id: string | number | bigint,
+  ): Promise<Row<M, P, S, E> & X> {
+    return this.clone().guard(this.model.primaryKey, id).firstOrFail();
+  }
+
   async count(): Promise<number> {
     const db = getConnection();
     const ctx = this.context();

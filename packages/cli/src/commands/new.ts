@@ -613,7 +613,7 @@ export async function createApplication(name: string, opts: NewOptions = {}): Pr
   if (skipInstall) {
     log.section("Skipping dependency install");
   } else {
-    log.section(`Installing dependencies (${pm})`);
+    log.section(`Installing dependencies (${pm}). This can take a minute.`);
     try {
       await runInstall(pm, root);
       log.success("Dependencies installed");

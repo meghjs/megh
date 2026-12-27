@@ -30,6 +30,7 @@ import {
   MultipartOptions,
   SocketIoOptions,
   AuthorizationHandlers,
+  InlineHandler,
   RouteHandler,
   InlineRoute,
 } from "./interfaces";
@@ -1671,19 +1672,29 @@ export class MeghApplication implements IMeghApplication {
 
   // ── Functional routing proxies ───────────────────────────────────────────
 
-  mapGet<T extends RouteHandler>(path: string = "", fn: T): InlineRoute {
+  mapGet(path: string, fn: InlineHandler): InlineRoute;
+  mapGet<T extends RouteHandler>(path: string, fn: T): InlineRoute;
+  mapGet(path: string = "", fn: RouteHandler): InlineRoute {
     return this.router.mapGet(path, fn);
   }
-  mapPost<T extends RouteHandler>(path: string = "", fn: T): InlineRoute {
+  mapPost(path: string, fn: InlineHandler): InlineRoute;
+  mapPost<T extends RouteHandler>(path: string, fn: T): InlineRoute;
+  mapPost(path: string = "", fn: RouteHandler): InlineRoute {
     return this.router.mapPost(path, fn);
   }
-  mapPut<T extends RouteHandler>(path: string = "", fn: T): InlineRoute {
+  mapPut(path: string, fn: InlineHandler): InlineRoute;
+  mapPut<T extends RouteHandler>(path: string, fn: T): InlineRoute;
+  mapPut(path: string = "", fn: RouteHandler): InlineRoute {
     return this.router.mapPut(path, fn);
   }
-  mapPatch<T extends RouteHandler>(path: string = "", fn: T): InlineRoute {
+  mapPatch(path: string, fn: InlineHandler): InlineRoute;
+  mapPatch<T extends RouteHandler>(path: string, fn: T): InlineRoute;
+  mapPatch(path: string = "", fn: RouteHandler): InlineRoute {
     return this.router.mapPatch(path, fn);
   }
-  mapDelete<T extends RouteHandler>(path: string = "", fn: T): InlineRoute {
+  mapDelete(path: string, fn: InlineHandler): InlineRoute;
+  mapDelete<T extends RouteHandler>(path: string, fn: T): InlineRoute;
+  mapDelete(path: string = "", fn: RouteHandler): InlineRoute {
     return this.router.mapDelete(path, fn);
   }
 

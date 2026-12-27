@@ -89,6 +89,7 @@ export default nextConfig;
 In Next.js Server Components and Server Actions, forward the visitor's incoming
 cookies (or `Authorization` token stored in an `HttpOnly` cookie) to Megh:
 
+<!-- no-check: frontend types -->
 ```ts [web/src/lib/api.server.ts]
 import { cookies } from 'next/headers';
 

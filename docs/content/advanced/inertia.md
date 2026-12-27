@@ -102,7 +102,7 @@ receives the page object as `page`, and `session` when sessions are on.
 ## Returning a page
 
 ```ts
-import { Results, inertia } from "@meghjs/core";
+import { Get, Param, Results, inertia } from "@meghjs/core";
 
 @Get("/users/:id")
 show(@Param("id") id: number) {

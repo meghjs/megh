@@ -14,7 +14,7 @@ export abstract class MeghMiddleware {
   abstract invoke(
     req: IRequest,
     res?: IResponse,
-  ): Promise<IRequest | HttpException>;
+  ): IRequest | HttpException | Promise<IRequest | HttpException>;
 }
 
 /**

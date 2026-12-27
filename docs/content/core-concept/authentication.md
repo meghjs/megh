@@ -24,6 +24,9 @@ models, sign-up/sign-in endpoints, authentication and authorization handlers.
 See [Scaffold: Auth](/cli/scaffold/auth).
 :::
 
+The examples below use [MeghORM](/advanced/orm) models (`User`, `ApiKey`) from
+your app. Any other way to load the user works too.
+
 ## Writing an authentication handler
 
 Extend `MeghAuthentication<TUser>`, decorate with `@AppService` (or
@@ -39,24 +42,19 @@ Whatever `authenticate()` returns becomes `request.user` and
 ::: code-group
 ```ts [JWT (Bearer token)]
 import { AppService, IRequest, MeghAuthentication } from '@meghjs/core';
-import { TokenService } from '../services/token.service';
-import { UserRepository } from '../repositories/user.repository';
+import jwt from 'jsonwebtoken'; // npm i jsonwebtoken @types/jsonwebtoken
+import { User } from '../models/user.model';
 
 @AppService
 export class JwtAuthentication extends MeghAuthentication<User> {
-  constructor(
-    private readonly tokens: TokenService,
-    private readonly users: UserRepository,
-  ) {
-    super();
-  }
-
   async authenticate(request: IRequest) {
     const header = request.headers.authorization;
     if (!header?.startsWith('Bearer ')) return null;
     try {
-      const payload = await this.tokens.verify(header.slice(7));
-      return this.users.find(payload.sub);
+      const payload = jwt.verify(header.slice(7), process.env.JWT_SECRET!, {
+        algorithms: ['HS256'],
+      });
+      return await User.find(Number(payload.sub));
     } catch {
       return null; // invalid or expired token → anonymous; authorization returns 401
     }
@@ -66,40 +64,32 @@ export class JwtAuthentication extends MeghAuthentication<User> {
 
 ```ts [Cookie Session]
 import { AppService, IRequest, MeghAuthentication, currentSession } from '@meghjs/core';
-import { UserRepository } from '../repositories/user.repository';
+import { User } from '../models/user.model';
 
 @AppService
 export class SessionAuthentication extends MeghAuthentication<User> {
-  constructor(private readonly users: UserRepository) {
-    super();
-  }
-
   async authenticate(_request: IRequest) {
     const userId = currentSession()?.get<number>('userId');
-    return userId ? this.users.find(userId) : null;
+    return userId ? User.find(userId) : null;
   }
 }
 ```
 
 ```ts [API Key]
-import { AppService, Hash, IRequest, MeghAuthentication } from '@meghjs/core';
-import { ApiKeyRepository } from '../repositories/api-key.repository';
+import { createHash } from 'node:crypto';
+import { AppService, IRequest, MeghAuthentication } from '@meghjs/core';
+import { ApiKey } from '../models/api-key.model';
 
 @AppService
 export class ApiKeyAuthentication extends MeghAuthentication<ApiClient> {
-  constructor(private readonly apiKeys: ApiKeyRepository) {
-    super();
-  }
-
   async authenticate(request: IRequest) {
     const raw = request.headers['x-api-key'];
     if (typeof raw !== 'string' || !raw) return null;
 
-    // Look up by non-secret prefix, then verify the hash in constant time
-    const [prefix] = raw.split('_');
-    const record = await this.apiKeys.findByPrefix(prefix);
-    if (!record || !(await Hash.verify(record.keyHash, raw))) return null;
-    return record.client;
+    // Keys are long and random, so a plain SHA-256 is enough to store them
+    const hash = createHash('sha256').update(raw).digest('hex');
+    const record = await ApiKey.with('client').where('key_hash', hash).first();
+    return record?.client ?? null;
   }
 }
 ```

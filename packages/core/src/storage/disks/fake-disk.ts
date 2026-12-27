@@ -33,7 +33,16 @@ export class FakeDisk implements Disk {
   /** Every file on the disk, by path. */
   readonly files = new Map<string, FakeFile>();
 
-  constructor(readonly name = "fake") {}
+  /** @param undo - What `restore()` does; set by `Storage.fake()`. */
+  constructor(
+    readonly name = "fake",
+    private readonly undo?: () => void,
+  ) {}
+
+  /** Stop faking this disk; same as `Storage.restore(name)`. */
+  restore(): void {
+    this.undo?.();
+  }
 
   async put(
     path: string,

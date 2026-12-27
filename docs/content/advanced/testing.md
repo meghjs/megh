@@ -117,11 +117,6 @@ token, such as a database client an `onInit` hook registered, is removed as
 well, so use it between tests that build their own app. See
 [Testing in Dependency Injection](/core-concept/dependency-injection#testing).
 
-::: info Before 0.6.5
-Stand-ins were registered in the shared container, and a class that was
-already built was returned as-is, ignoring them.
-:::
-
 ## Route tests
 
 `MeghTest.from(app)` wraps an app so you can send requests to it. Requests go
@@ -136,7 +131,8 @@ describe('Users API', () => {
   let http: TestApplication;
 
   beforeAll(async () => {
-    http = MeghTest.from(app);
+    // errorDetails: false answers errors the way production does
+    http = MeghTest.from(app, { errorDetails: false });
   });
 
   afterAll(() => http.close());
@@ -169,6 +165,12 @@ and `json()`.
 await http.get('/me', { headers: { authorization: `Bearer ${token}` } });
 await http.get('/users', { query: { page: '2' } });
 ```
+
+::: warning The body goes in `payload`
+The second argument is options, not the body. `http.post('/users', { name: 'Ann' })`
+sends no body; write `http.post('/users', { payload: { name: 'Ann' } })`.
+`MeghTest` warns about option names it doesn't know.
+:::
 
 It also has:
 
@@ -259,14 +261,6 @@ const http = MeghTest.createTestApplication({
 });
 ```
 
-::: info 0.8.0 and earlier
-`from()` mapped only the controllers listed in `useControllers([...])`: inline
-routes answered 404, and `onInit`/`onReady` hooks, auto-discovered
-controllers, OpenAPI and Socket.IO were skipped. Calling `from()` twice
-failed, `createTestApplication` gave no way to `close()` the app, and 5xx
-details were hidden.
-:::
-
 ## Teardown
 
 Call `http.close()` (or `app.close()`) after the tests. It closes the Fastify
@@ -277,6 +271,95 @@ exit:
 ```ts
 afterAll(() => http.close());
 ```
+
+## Database in tests
+
+Give tests their own database, so they never touch development data. Set its
+URL in `vitest.e2e.config.mts`; it wins over the one in `.env`:
+
+```ts [vitest.e2e.config.mts]
+import swc from 'unplugin-swc';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  plugins: [swc.vite()],
+  test: {
+    include: ['test/**/*.e2e-spec.ts'],
+    env: { DATABASE_URL: 'sqlite:./test.sqlite' },
+    globalSetup: './test/migrate.ts',
+    fileParallelism: false, // the test files share one database
+  },
+});
+```
+
+Migrate it once, before the tests. `megh migrate` runs only the migrations that
+are missing:
+
+```ts [test/migrate.ts]
+import { execSync } from 'node:child_process';
+
+export default function setup() {
+  execSync('npx megh migrate', {
+    stdio: 'inherit',
+    env: { ...process.env, DATABASE_URL: 'sqlite:./test.sqlite' },
+  });
+}
+```
+
+Then empty the tables before each test, children before parents, so no test
+depends on the rows of another:
+
+```ts [test/users.e2e-spec.ts]
+import { afterAll, beforeEach, expect, it } from 'vitest';
+import { MeghTest } from '@meghjs/core';
+import app from '../src/app';
+import { User } from '../src/models/user.model';
+
+const http = MeghTest.from(app);
+
+beforeEach(async () => {
+  await http.ready(); // connected to the database
+  await User.query().delete();
+});
+afterAll(() => http.close());
+
+it('lists users', async () => {
+  await User.create({ name: 'Ann', email: 'ann@example.com' });
+
+  const res = await http.get('/users');
+
+  expect(res.json().data).toHaveLength(1);
+});
+```
+
+Add `test.sqlite` to `.gitignore`. Use the database you run in production when
+your queries depend on it: SQLite is quick to set up, but its SQL differs from
+PostgreSQL's and MySQL's. [Factories](/advanced/orm/seeding#factories) fill
+tables with fake rows.
+
+## Fakes
+
+A fake records what your code would have sent or stored, and has assertions
+for it. They all work the same way: `X.fake()` returns the fake, its `assert*`
+methods check it, and `X.restore()` stops faking.
+
+| Fake | Replaces | Example |
+| --- | --- | --- |
+| `Mailer.fake()` | [Mail](/advanced/mail#testing) | `mail.assertSent(WelcomeMail)` |
+| `Notifier.fake()` | [Notifications](/advanced/notifications#testing) | `notifications.assertSentTo(user, InvoicePaid)` |
+| `Storage.fake('s3')` | A [storage](/advanced/storage#testing) disk | `disk.assertExists('avatars/42.png')` |
+| `Messaging.fake()` | [Events, messages and jobs](#events-messages-and-jobs) | `messaging.assertDispatched(OrderPlaced)` |
+
+Restore them after each test, so a failed one doesn't leave a fake behind:
+
+```ts
+afterEach(() => {
+  Mailer.restore();
+  Messaging.restore();
+});
+```
+
+`restore()` on the fake itself (`mail.restore()`) does the same.
 
 ## Events, messages and jobs
 
@@ -294,21 +377,23 @@ it('places an order', async () => {
 
   await orders.place(cart);
 
-  messaging.expectDispatched(OrderPlaced, (e) => e.payload.total === 42);
-  messaging.expectQueued(EmailQueue, 'receipt');
-  messaging.expectNotDispatched(OrderCancelled);
+  messaging.assertDispatched(OrderPlaced, (e) => e.payload.total === 42);
+  messaging.assertQueued(EmailQueue, 'receipt');
+  messaging.assertNotDispatched(OrderCancelled);
 });
 ```
 
 | Assertion | Passes when |
 | --- | --- |
-| `expectDispatched(Event, check?)` | An `Event` was dispatched (and passed `check`) |
-| `expectDispatched(Event, n)` | An `Event` was dispatched exactly `n` times |
-| `expectNotDispatched(Event, check?)` | No `Event` (passing `check`) was dispatched |
-| `expectNothingDispatched()` | No event was dispatched |
-| `expectPublished(type, check?)` | A message of `type` was sent with `Messaging.publish()` |
-| `expectQueued(Queue, jobName?, check?)` | A job was added to `Queue` (a class or a queue name) |
-| `expectNothingQueued()` | No job was added to any queue |
+| `assertDispatched(Event, check?)` | An `Event` was dispatched (and passed `check`) |
+| `assertDispatched(Event, n)` | An `Event` was dispatched exactly `n` times |
+| `assertNotDispatched(Event, check?)` | No `Event` (passing `check`) was dispatched |
+| `assertNothingDispatched()` | No event was dispatched |
+| `assertPublished(type, check?)` | A message of `type` was sent with `Messaging.publish()` |
+| `assertQueued(Queue, jobName?, check?)` | A job was added to `Queue` (a class or a queue name) |
+| `assertNothingQueued()` | No job was added to any queue |
+
+The same methods named `expect*` (`expectDispatched`, ...) still work.
 
 `Event` is the event class, or the wire type of a distributed event. A failed
 assertion throws a `MessagingAssertionError` that lists what was recorded, so
@@ -358,15 +443,20 @@ export default defineConfig({
 Without `sync`, wait for jobs to finish and reset between tests:
 
 ```ts
-import { resetMemoryQueues, waitForMemoryQueues } from '@meghjs/core';
+import { Mailer, resetMemoryQueues, waitForMemoryQueues } from '@meghjs/core';
 
-afterEach(() => resetMemoryQueues());
+afterEach(() => {
+  Mailer.restore();
+  resetMemoryQueues();
+});
 
 it('sends a welcome mail on signup', async () => {
+  const mail = Mailer.fake();
+
   await http.post('/signup', { payload: { email: 'a@example.com' } });
   await waitForMemoryQueues();
 
-  expect(mailer.sent).toHaveLength(1);
+  mail.assertSent(WelcomeMail);
 });
 ```
 

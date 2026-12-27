@@ -15,6 +15,45 @@ import {
 } from "./interfaces";
 import { InjectOptions } from "fastify";
 
+const INJECT_OPTIONS = new Set([
+  "url",
+  "path",
+  "method",
+  "authority",
+  "headers",
+  "query",
+  "remoteAddress",
+  "cookies",
+  "signal",
+  "payload",
+  "body",
+  "simulate",
+  "validate",
+  "server",
+  "autoStart",
+  "payloadAsStream",
+  "Request",
+]);
+
+/**
+ * `http.post("/users", { name: "Ann" })` sends no body: the second argument
+ * is inject options. Fastify ignores keys it doesn't know, so say so.
+ */
+function warnAboutUnknownOptions(
+  method: string,
+  url: string,
+  options: InjectOptions | undefined,
+): void {
+  const unknown = Object.keys(options ?? {}).filter(
+    (key) => !INJECT_OPTIONS.has(key),
+  );
+  if (unknown.length === 0) return;
+  console.warn(
+    `[MeghTest] ${method} ${url}: unknown option(s) ${unknown.join(", ")} were ignored. ` +
+      "Send a body with { payload: { ... } }.",
+  );
+}
+
 export class MeghTest {
   /**
    * A new controller instance. `deps[i]` replaces constructor parameter `i`;
@@ -72,8 +111,9 @@ export class MeghTest {
     started.catch(() => {}); // reported through the requests, not as unhandled
 
     const request =
-      (method: InjectOptions["method"]) =>
+      (method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS") =>
       async (url: string, options?: InjectOptions) => {
+        warnAboutUnknownOptions(method, url, options);
         await started;
         return app.inject({ method, url, ...options });
       };
