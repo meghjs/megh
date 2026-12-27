@@ -93,7 +93,7 @@ confirmation. Generators that write tests also accept `--notest` (aliases:
 ## Version and info
 
 ```sh
-npx megh -v       # CLI version, e.g. 0.10.3 (also --version)
+npx megh -v       # CLI version, e.g. 0.10.5 (also --version)
 npx megh --info   # logo, CLI, Node.js and OS versions, and the project's Megh packages (also -i)
 ```
 
