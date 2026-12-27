@@ -10,7 +10,7 @@ import path from "path";
 import fs, { existsSync } from "fs";
 import { Injectable } from "../di";
 import { internalLogger } from "../observability/internal-logger";
-import { EnvironmentVariableNotFound } from "../common/exceptions/system-exception";
+import { EnvironmentVariableError } from "../common/exceptions/system-exception";
 import { bumpEnvGeneration } from "./env-generation";
 
 // Load `.env` into process.env on import, so module-level code can read it.
@@ -92,13 +92,13 @@ export class Environment {
    *
    * @template T
    * @param key - The name of the environment variable.
-   * @throws {EnvironmentVariableNotFound} If the variable does not exist.
+   * @throws {EnvironmentVariableError} If the variable does not exist.
    * @returns The value of the variable.
    */
   getOrThrow<T = any>(key: string): T {
     const parsedEnv = this.parseEnvFile(path.join(process.cwd(), ".env"));
     if (!Object(parsedEnv).hasOwnProperty(key)) {
-      throw new EnvironmentVariableNotFound(key);
+      throw new EnvironmentVariableError(key);
     }
     return parsedEnv[key] as T;
   }

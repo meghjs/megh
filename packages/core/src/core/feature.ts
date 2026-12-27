@@ -18,6 +18,7 @@
  * to its own controllers. The DI container stays shared: a feature groups
  * registrations, it doesn't hide its services from other features.
  */
+import { warnDeprecated } from "../common/deprecated";
 import { Constructor } from "../common/helpers";
 import { SystemUseError } from "../common/exceptions/system-exception";
 import type {
@@ -94,7 +95,7 @@ export class MeghFeature {
 
   /**
    * Middleware for the feature's routes only. Runs after authentication (so
-   * `request.user` is populated) and before `@UseMiddleware` on the controller
+   * `request.user` is populated) and before `@UseMiddlewares` on the controller
    * and route. Pass `{ beforeAuth: true }` to run before authentication.
    */
   useMiddlewares(
@@ -189,10 +190,16 @@ export class MeghFeature {
   }
 
   /** Queue workers, started when the feature is installed. */
-  useWorker(workers: Constructor<object>[]) {
-    this.assertNotInstalled("useWorker");
+  useWorkers(workers: Constructor<object>[]) {
+    this.assertNotInstalled("useWorkers");
     this.workers.push(...workers);
     return this;
+  }
+
+  /** @deprecated Use {@link MeghFeature.useWorkers}. Removed in 1.0. */
+  useWorker(workers: Constructor<object>[]) {
+    warnDeprecated("feature.useWorker()", "feature.useWorkers()");
+    return this.useWorkers(workers);
   }
 
   /** A readiness check reported by `GET /ready`, named `<feature>.<name>`. */

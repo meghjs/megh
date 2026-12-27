@@ -122,7 +122,7 @@ LLM provider for agents (`anthropic`, `openai`, or `none`).
 | --- | --- |
 | `openapi` | OpenAPI spec and Swagger UI at `/docs` in development (on by default) |
 | `cors` | `app.useCors()` |
-| `orm` | MeghORM: `app.useMeghORM()`, the database driver, `DATABASE_URL` in `.env`, migrations and seeders folders |
+| `orm` | MeghORM: `app.useOrm()`, the database driver, `DATABASE_URL` in `.env`, migrations and seeders folders |
 | `ai` | [`@meghjs/ai`](/ai/tools): the API home route becomes an example `@Tool()`, plus the provider's SDK and its API key line in `.env` |
 | `mcp` | `app.useMcp()`: an [MCP server](/ai/tools#serve-the-tools-over-mcp) at `/mcp` serving `@Tool({ tags: ['public'] })` routes, and `@modelcontextprotocol/sdk`. Turns on `ai` |
 | `assistant` | The [Megh MCP server](/ai/mcp) for coding assistants: `@meghjs/mcp` as a dev dependency, `.mcp.json` (Claude Code, Cursor) and `.vscode/mcp.json` |
@@ -259,7 +259,7 @@ Run queue workers in a dedicated process without starting the HTTP server,
 scheduled tasks, or `@Listener` classes:
 
 ```sh
-npx megh worker:run                       # all workers registered via app.useWorker([...])
+npx megh worker:run                       # all workers registered via app.useWorkers([...])
 npx megh worker:run EmailWorker           # filter by worker class name
 npx megh worker:run email reports         # filter by queue name
 npx megh build && npx megh worker:run --build

@@ -140,7 +140,7 @@ export class ChargeCustomer extends MeghEventListener<OrderPlaced> {
     super();
   }
 
-  async handler(event: OrderPlaced) {
+  async handle(event: OrderPlaced) {
     await this.payments.charge(event.payload.orderId, event.payload.total);
   }
 }
@@ -190,7 +190,7 @@ export class ClearLocalCache extends MeghEventListener<ProductUpdated> {
     super();
   }
 
-  async handler(event: ProductUpdated) {
+  async handle(event: ProductUpdated) {
     this.cache.delete(`product:${event.payload.id}`);
   }
 }
@@ -376,7 +376,7 @@ It needs [Megh ORM](/advanced/orm) and the messaging tables. Turn it on:
 
 ```ts [src/app.ts]
 app
-  .useMeghORM()
+  .useOrm()
   .useMessaging({ transport: 'redis', url: process.env.REDIS_URL, outbox: true });
 ```
 

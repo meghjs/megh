@@ -26,15 +26,35 @@ export {
 export { Mailable } from "./mailable";
 export { Mailer, PendingMail, MailFake, SentMail } from "./mailer";
 export {
-  SmtpTransport,
-  LogTransport,
-  ArrayTransport,
-  FailoverTransport,
+  SmtpMailTransport,
+  LogMailTransport,
+  ArrayMailTransport,
+  FailoverMailTransport,
 } from "./transports";
 export {
-  SendGridTransport,
-  MailgunTransport,
-  PostmarkTransport,
-  ResendTransport,
+  SendGridMailTransport,
+  MailgunMailTransport,
+  PostmarkMailTransport,
+  ResendMailTransport,
   MailTransportError,
+} from "./http-transports";
+export {
+  /** @deprecated Use {@link SmtpMailTransport}, the same class. Removed in 1.0. */
+  SmtpMailTransport as SmtpTransport,
+  /** @deprecated Use {@link LogMailTransport}, the same class. Removed in 1.0. */
+  LogMailTransport as LogTransport,
+  /** @deprecated Use {@link ArrayMailTransport}, the same class. Removed in 1.0. */
+  ArrayMailTransport as ArrayTransport,
+  /** @deprecated Use {@link FailoverMailTransport}, the same class. Removed in 1.0. */
+  FailoverMailTransport as FailoverTransport,
+} from "./transports";
+export {
+  /** @deprecated Use {@link SendGridMailTransport}, the same class. Removed in 1.0. */
+  SendGridMailTransport as SendGridTransport,
+  /** @deprecated Use {@link MailgunMailTransport}, the same class. Removed in 1.0. */
+  MailgunMailTransport as MailgunTransport,
+  /** @deprecated Use {@link PostmarkMailTransport}, the same class. Removed in 1.0. */
+  PostmarkMailTransport as PostmarkTransport,
+  /** @deprecated Use {@link ResendMailTransport}, the same class. Removed in 1.0. */
+  ResendMailTransport as ResendTransport,
 } from "./http-transports";

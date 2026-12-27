@@ -4,17 +4,18 @@
  * @email xtrinsic96@gmail.com
  * @url https://github.com/xtareq
  */
+import { warnDeprecated } from "../common/deprecated";
 import { Injectable } from "../di";
-import { IRequest, IResponse } from "../core/types";
+import { HttpRequest, HttpReply } from "../core/types";
 import { HttpExceptionTypes as HttpException } from "../common/exceptions";
 import { AUTHORIZATION_META_KEY, PUBLIC_META_KEY } from "../common/container";
 import { Constructor } from "../common/helpers";
 
 export abstract class MeghMiddleware {
   abstract invoke(
-    req: IRequest,
-    res?: IResponse,
-  ): Promise<IRequest | HttpException>;
+    req: HttpRequest,
+    res?: HttpReply,
+  ): Promise<HttpRequest | HttpException>;
 }
 
 /**
@@ -24,7 +25,7 @@ export abstract class MeghMiddleware {
  * `HttpExceptions` error (such as 401 Unauthorized).
  */
 export interface AuthorizeClass {
-  authorize(req: IRequest, options?: any): boolean | Promise<boolean>;
+  authorize(req: HttpRequest, options?: any): boolean | Promise<boolean>;
 }
 
 /**
@@ -32,7 +33,7 @@ export interface AuthorizeClass {
  *
  *   @CanAuthorize
  *   class JwtAuthorization {
- *     authorize(req: IRequest, options?: { roles?: string[] }) {
+ *     authorize(req: HttpRequest, options?: { roles?: string[] }) {
  *       if (!req.user) throw HttpExceptions.unauthorized();
  *       return !options?.roles || options.roles.includes(req.user.role);
  *     }
@@ -231,7 +232,7 @@ export function AppMiddleware(target: Constructor<MeghMiddleware>) {
   Injectable()(target);
 }
 
-/** Options for `@UseMiddleware()` and inline `.useMiddleware()`. */
+/** Options for `@UseMiddlewares()` and inline `.useMiddlewares()`. */
 export interface UseMiddlewareOptions {
   /**
    * Run this middleware *before* `useAuthentication()`. By default, feature,
@@ -266,7 +267,7 @@ export interface GlobalMiddlewareOptions {
  * @param config - Optional placement configuration (`{ beforeAuth: true }`).
  * @returns A decorator that registers the middleware metadata.
  */
-export function UseMiddleware<
+export function UseMiddlewares<
   T extends MeghMiddleware | (new (...args: any[]) => MeghMiddleware),
 >(
   options: T | T[],
@@ -304,4 +305,12 @@ export function UseMiddleware<
       );
     }
   };
+}
+
+/** @deprecated Use {@link UseMiddlewares}. Removed in 1.0. */
+export function UseMiddleware(
+  ...args: Parameters<typeof UseMiddlewares>
+): MethodDecorator & ClassDecorator {
+  warnDeprecated("@UseMiddleware", "@UseMiddlewares");
+  return UseMiddlewares(...args);
 }

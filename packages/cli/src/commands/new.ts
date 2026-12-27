@@ -472,7 +472,7 @@ function appSource(features: Feature[]) {
   if (features.includes("cors")) setup.push(`app.useCors({ origin: '*' });`);
   if (features.includes("openapi")) setup.push(`if (app.isDevelopment()) {\n  app.useOpenApi(OpenApiConfig);\n}`);
   if (features.includes("orm")) {
-    setup.push(`// Connects from DATABASE_URL in .env; megh migrate uses the same setting.\napp.useMeghORM();`);
+    setup.push(`// Connects from DATABASE_URL in .env; megh migrate uses the same setting.\napp.useOrm();`);
   }
   if (features.includes("mcp")) {
     // @meghjs/ai loads itself as a plugin; the import gives app.useMcp() its types.
@@ -709,7 +709,7 @@ function planFiles(appName: string, kind: ProjectKind, answers: Answers): Array<
   let env = renderStub("project/env.stub");
   if (orm) {
     const url = orm.url.replace("{name}", kebabCase(appName).replace(/-/g, "_") || "app");
-    env = env.replace(/\n*$/, "\n") + `\n# MeghORM: app.useMeghORM() and megh migrate connect with this.\nDATABASE_URL=${url}\n`;
+    env = env.replace(/\n*$/, "\n") + `\n# MeghORM: app.useOrm() and megh migrate connect with this.\nDATABASE_URL=${url}\n`;
     if (database === "sqlite") gitignore = gitignore.replace(/\n*$/, "\n") + "database.sqlite\n";
     add("src/database/migrations/.gitkeep", "");
     add("src/database/seeders/database.seeder.ts", renderEntrySeeder([]));

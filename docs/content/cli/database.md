@@ -24,7 +24,7 @@ These commands create and run migrations, seeders and factories.
 
 ## Configuration in `package.json`
 
-Database commands read connection settings the same way `app.useMeghORM()` does
+Database commands read connection settings the same way `app.useOrm()` does
 (`DATABASE_URL` or `DB_DIALECT`, `DB_HOST`, `DB_NAME`, … in the environment or
 `.env`). Override folders or connection defaults in `package.json`:
 
@@ -55,7 +55,7 @@ A `create_<table>_table` name gives a create-table migration, and
 
 The timestamp is in UTC, and always later than the newest migration's.
 
-The `migrate` commands connect the way `app.useMeghORM()` does, from
+The `migrate` commands connect the way `app.useOrm()` does, from
 `DATABASE_URL` (or the `DB_*` variables) in the environment or `.env`. Set
 `megh.migrations` in `package.json` to use another folder. See
 [MeghORM: Migrations](/advanced/orm/migrations).

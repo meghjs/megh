@@ -398,10 +398,10 @@ app.mapGet('/', () => 'Welcome to Megh.').useOpenApi({
 export default app;
 ```
 
-The same object also exposes `useMiddleware`:
+The same object also exposes `useMiddlewares`:
 
 ```ts
 app.mapGet('/secret', handler)
-  .useMiddleware([ApiKeyMiddleware])
+  .useMiddlewares([ApiKeyMiddleware])
   .useOpenApi({ tags: ['internal'] });
 ```

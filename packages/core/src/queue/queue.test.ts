@@ -88,7 +88,7 @@ vi.mock("../common/utils/optional-peer", async (importActual) => {
   };
 });
 
-import { MeghQueue, JobHandler, Queue } from "./queue";
+import { MeghQueue, JobHandler, AppQueue } from "./queue";
 import { setQueueTransport } from "./backends";
 
 beforeEach(() => {
@@ -370,9 +370,9 @@ describe("MeghQueue", () => {
     });
   });
 
-  describe("@Queue", () => {
+  describe("@AppQueue", () => {
     it("configures the queue and starts its worker", () => {
-      @Queue({ name: "decorated" })
+      @AppQueue({ name: "decorated" })
       class DecoratedQueue extends MeghQueue<any> {
         @JobHandler("go")
         async go() {}
@@ -385,7 +385,7 @@ describe("MeghQueue", () => {
     });
 
     it("keeps the original class name", () => {
-      @Queue({ name: "named" })
+      @AppQueue({ name: "named" })
       class MyQueue extends MeghQueue<any> {}
 
       expect(MyQueue.name).toBe("MyQueue");
@@ -394,7 +394,7 @@ describe("MeghQueue", () => {
     it("uses the decorator's handler when the class defines none", async () => {
       const handler = vi.fn().mockResolvedValue("from-config");
 
-      @Queue({ name: "cfg", handler })
+      @AppQueue({ name: "cfg", handler })
       class ConfigQueue extends MeghQueue<any> {}
 
       new ConfigQueue();

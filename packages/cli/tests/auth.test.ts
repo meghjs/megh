@@ -20,7 +20,7 @@ import { HomeController } from './controllers/home.controller';
 
 const app = Megh.createApplication();
 
-app.useMeghORM();
+app.useOrm();
 
 app.useControllers([HomeController]);
 
@@ -338,7 +338,7 @@ export default defineMigration({
   });
 
   it("puts the callback under the app's global prefix", async () => {
-    write("src/app.ts", APP.replace("app.useMeghORM();", "app.useMeghORM();\napp.setGlobalPrefix('/api/');"));
+    write("src/app.ts", APP.replace("app.useOrm();", "app.useOrm();\napp.setGlobalPrefix('/api/');"));
     expect(await run("scaffold:auth", "--strategy", "jwt", "--social", "github", "-y")).toBe(0);
     const config = read("src/auth/social.ts");
     expect(config).toContain('callbackPath: "/api/auth/:provider/callback",');

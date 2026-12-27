@@ -157,7 +157,7 @@ imports, and you get a clear install hint the moment a feature needs one:
 | OpenAPI with Swagger UI | `@fastify/swagger`, `@fastify/swagger-ui` |
 | OpenAPI with Scalar | `@fastify/swagger`, `@scalar/fastify-api-reference` |
 | `@IsUUID`, `@IsUrl`, `@IsEmail(options)` | `validator` |
-| Models and migrations (`useMeghORM`) | `@meghjs/orm` + a driver: `pg`, `mysql2`, `better-sqlite3`, or `tedious` + `tarn` |
+| Models and migrations (`useOrm`) | `@meghjs/orm` + a driver: `pg`, `mysql2`, `better-sqlite3`, or `tedious` + `tarn` |
 | TypeORM (alternative to MeghORM) | `@meghjs/data`, `typeorm` + a driver (`pg`, `mysql2`, `sqlite3`, `better-sqlite3`, `mssql`) |
 | Knex (alternative to MeghORM) | `@meghjs/data`, `knex` + a driver |
 | Websockets | `socket.io`, `fastify-socket.io` |

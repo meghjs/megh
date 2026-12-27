@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   MeghMiddleware,
   AppMiddleware,
-  UseMiddleware,
+  UseMiddlewares,
   CanAuthorize,
 } from "./middleware";
 
@@ -26,7 +26,7 @@ describe("MeghMiddleware", () => {
   });
 });
 
-describe("UseMiddleware", () => {
+describe("UseMiddlewares", () => {
   class MW1 extends MeghMiddleware {
     async invoke(req: any) {
       return req;
@@ -39,7 +39,7 @@ describe("UseMiddleware", () => {
   }
 
   it("should attach middleware to class", () => {
-    @UseMiddleware([MW1, MW2])
+    @UseMiddlewares([MW1, MW2])
     class TestController {}
 
     const middlewares = Reflect.getMetadata(
@@ -53,7 +53,7 @@ describe("UseMiddleware", () => {
 
   it("should attach middleware to method", () => {
     class TestController {
-      @UseMiddleware(MW1)
+      @UseMiddlewares(MW1)
       testMethod() {}
     }
     const middlewares = Reflect.getMetadata(

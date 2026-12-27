@@ -130,7 +130,7 @@ function trimSlash(url: string) {
 // ─── SendGrid ────────────────────────────────────────────────────────────────
 
 /** Twilio SendGrid's v3 Mail Send API. */
-export class SendGridTransport implements MailTransport {
+export class SendGridMailTransport implements MailTransport {
   constructor(private readonly config: SendGridMailerConfig) {}
 
   async send(message: MailMessage): Promise<MailTransportResult> {
@@ -208,7 +208,7 @@ export class SendGridTransport implements MailTransport {
 // ─── Mailgun ─────────────────────────────────────────────────────────────────
 
 /** Mailgun's Messages API. EU domains use `endpoint: "https://api.eu.mailgun.net"`. */
-export class MailgunTransport implements MailTransport {
+export class MailgunMailTransport implements MailTransport {
   constructor(private readonly config: MailgunMailerConfig) {}
 
   async send(message: MailMessage): Promise<MailTransportResult> {
@@ -263,7 +263,7 @@ export class MailgunTransport implements MailTransport {
 // ─── Postmark ────────────────────────────────────────────────────────────────
 
 /** Postmark's Email API. */
-export class PostmarkTransport implements MailTransport {
+export class PostmarkMailTransport implements MailTransport {
   constructor(private readonly config: PostmarkMailerConfig) {}
 
   async send(message: MailMessage): Promise<MailTransportResult> {
@@ -335,7 +335,7 @@ export class PostmarkTransport implements MailTransport {
 // ─── Resend ──────────────────────────────────────────────────────────────────
 
 /** Resend's Send Email API. */
-export class ResendTransport implements MailTransport {
+export class ResendMailTransport implements MailTransport {
   constructor(private readonly config: ResendMailerConfig) {}
 
   async send(message: MailMessage): Promise<MailTransportResult> {

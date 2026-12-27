@@ -87,7 +87,7 @@ export class BadRequestException extends defineStatus("BadRequest", 400) {}
  * Pass the individual issues as `errors` to have them sent in the response's
  * `errors` field.
  */
-export class ValidationErrorException extends BadRequestException {
+export class ValidationException extends BadRequestException {
   name: string = "ValidationError";
   errors?: unknown[];
 
@@ -137,7 +137,7 @@ export class TooManyRequestsException extends defineStatus(
 
 // ─── 5xx ─────────────────────────────────────────────────────────────────────
 
-export class InternalErrorException extends defineStatus(
+export class InternalServerErrorException extends defineStatus(
   "InternalError",
   500,
   "Something going wrong",
@@ -160,7 +160,7 @@ export type HttpExceptionTypes =
   | NotFoundException
   | BadRequestException
   | UnauthorizedException
-  | InternalErrorException
+  | InternalServerErrorException
   | ForbiddenException;
 
 /** Factory shortcuts: `throw HttpExceptions.notFound("User not found")`. */
@@ -168,7 +168,7 @@ export const HttpExceptions = {
   badRequest: (message: any = "", options?: HttpExceptionOptions) =>
     new BadRequestException(message, options),
   validationError: (message: any = "", errors?: unknown[]) =>
-    new ValidationErrorException(message, errors),
+    new ValidationException(message, errors),
   unauthorized: (message: any = "", options?: HttpExceptionOptions) =>
     new UnauthorizedException(message, options),
   forbidden: (message: any = "", options?: HttpExceptionOptions) =>
@@ -194,7 +194,7 @@ export const HttpExceptions = {
   tooManyRequests: (message: any = "", options?: HttpExceptionOptions) =>
     new TooManyRequestsException(message, options),
   internalError: (message: any = "", options?: HttpExceptionOptions) =>
-    new InternalErrorException(message, options),
+    new InternalServerErrorException(message, options),
   notImplemented: (message: any = "", options?: HttpExceptionOptions) =>
     new NotImplementedException(message, options),
   badGateway: (message: any = "", options?: HttpExceptionOptions) =>

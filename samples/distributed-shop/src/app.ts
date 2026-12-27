@@ -12,7 +12,7 @@ import "./listeners/clear-catalog-cache.listener";
 const app = Megh.createApplication();
 
 // SQLite locally, Postgres in docker-compose.yml (DATABASE_URL).
-app.useMeghORM();
+app.useOrm();
 
 // Carries @DistributedEvent events between processes: memory by default,
 // Redis in docker-compose.yml (MEGH_MESSAGING_TRANSPORT, MEGH_MESSAGING_URL).
@@ -40,7 +40,7 @@ app.useMonitor();
 // the web replicas set RUN_WORKERS=false and the worker service runs them
 // with `megh worker:run`, which boots this same app without HTTP.
 if (process.env.RUN_WORKERS !== "false") {
-  app.useWorker([EmailWorker, ReportQueue]);
+  app.useWorkers([EmailWorker, ReportQueue]);
 }
 
 export default app;

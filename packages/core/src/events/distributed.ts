@@ -8,7 +8,7 @@
  * @Listener(OrderPlaced, { group: "billing" })
  * class ChargeCustomer extends MeghEventListener<OrderPlaced> {
  *   constructor(private readonly payments: Payments) { super(); }
- *   async handler(event: OrderPlaced) { ... }
+ *   async handle(event: OrderPlaced) { ... }
  * }
  * ```
  *
@@ -23,6 +23,7 @@ import type {
   RetryPolicy,
   Subscription,
 } from "../messaging/types";
+import { listenerMethod } from "./listener-method";
 import { internalLogger } from "../observability/internal-logger";
 import {
   EventRegistry,
@@ -170,9 +171,10 @@ export async function startListeners(): Promise<void> {
       const instance = Container.get(
         record.listener as any,
       ) as MeghEventListenerInterface;
-      if (typeof instance?.handler !== "function") {
+      const handle = listenerMethod(instance);
+      if (!handle) {
         throw new Error(
-          `[Megh Events] ${record.listener.name} is a @Listener but has no handler(event) method.`,
+          `[Megh Events] ${record.listener.name} is a @Listener but has no handle(event) method.`,
         );
       }
       const type = distributedEventType(record.event);
@@ -201,7 +203,7 @@ export async function startListeners(): Promise<void> {
       };
       const subscription = await Messaging.listen(
         type,
-        (data) => instance.handler(rebuildEvent(record.event, data)),
+        (data) => handle(rebuildEvent(record.event, data)),
         options,
       );
       state.subscriptions.push(subscription);

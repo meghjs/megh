@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { SystemUseError } from "../common/exceptions/system-exception";
-import { ValidationErrorException } from "../errors/http-exceptions";
+import { ValidationException } from "../errors/http-exceptions";
 import type { ErrorContext } from "../errors/exception-filter";
 import { sessionOf, type MeghSession } from "../http/session";
 import { viewDefaults } from "../view/defaults";
@@ -317,7 +317,7 @@ function absoluteUrl(request: FastifyRequest) {
 }
 
 /** Turn a validation failure into `{ field: message }`. */
-function errorBag(error: ValidationErrorException): Record<string, string> {
+function errorBag(error: ValidationException): Record<string, string> {
   const bag: Record<string, string> = {};
   for (const issue of error.errors ?? []) {
     if (!issue || typeof issue !== "object") continue;
@@ -365,7 +365,7 @@ function backUrl(request: FastifyRequest): string {
  */
 export function inertiaValidationFilter(error: unknown, ctx: ErrorContext) {
   const { request, reply } = ctx;
-  if (!(error instanceof ValidationErrorException)) return undefined;
+  if (!(error instanceof ValidationException)) return undefined;
   if (!isInertiaRequest(request)) return undefined;
   const session = sessionOf(request);
   if (!session) return undefined;

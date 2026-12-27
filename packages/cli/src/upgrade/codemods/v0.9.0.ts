@@ -1,7 +1,5 @@
 import { Node, SyntaxKind } from "ts-morph";
-import type { SourceFile } from "ts-morph";
-import { coreImports, renameCoreImport } from "../ast";
-import type { CoreImports } from "../ast";
+import { coreImports, nameTaken, renameCoreImport } from "../ast";
 import type { Codemod } from "../codemod";
 
 /**
@@ -10,31 +8,6 @@ import type { Codemod } from "../codemod";
  */
 
 export const GUIDE_090 = "https://meghjs.github.io/getting-started/upgrading-0.9";
-
-/** True when `name` in this file means something other than Megh's `name`. */
-function nameTaken(sf: SourceFile, imports: CoreImports, name: string): boolean {
-  if (imports.named.has(name)) return imports.named.get(name) !== name;
-  const imported = sf
-    .getImportDeclarations()
-    .some(
-      (d) =>
-        d.getDefaultImport()?.getText() === name ||
-        d.getNamespaceImport()?.getText() === name ||
-        d.getNamedImports().some((s) => (s.getAliasNode() ?? s.getNameNode()).getText() === name),
-    );
-  if (imported) return true;
-  const declared = [
-    SyntaxKind.ClassDeclaration,
-    SyntaxKind.FunctionDeclaration,
-    SyntaxKind.InterfaceDeclaration,
-    SyntaxKind.TypeAliasDeclaration,
-    SyntaxKind.EnumDeclaration,
-  ] as const;
-  if (declared.some((kind) => sf.getDescendantsOfKind(kind).some((d) => d.getName() === name))) return true;
-  return sf
-    .getDescendantsOfKind(SyntaxKind.VariableDeclaration)
-    .some((v) => Node.isIdentifier(v.getNameNode()) && v.getName() === name);
-}
 
 /** A codemod that renames one `@meghjs/core` export and its uses. */
 function rename(id: string, from: string, to: string, anchor: string): Codemod {

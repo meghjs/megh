@@ -1,11 +1,11 @@
-import { Job, MeghWorker, MeghWorkerBase } from "@meghjs/core";
+import { AppWorker, Job, MeghWorker } from "@meghjs/core";
 import { Order } from "../models/order.model";
 import { ActivityService } from "../services/activity.service";
 import type { EmailPayload } from "../queues/email.queue";
 
 /** Takes the "email" queue's jobs: confirms the order and "sends" the email. */
-@MeghWorker({ queue: "email", concurrency: 2 })
-export class EmailWorker extends MeghWorkerBase<EmailPayload> {
+@AppWorker({ queue: "email", concurrency: 2 })
+export class EmailWorker extends MeghWorker<EmailPayload> {
   constructor(private readonly activity: ActivityService) {
     super();
   }

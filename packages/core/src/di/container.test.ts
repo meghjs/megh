@@ -101,7 +101,7 @@ describe("Container errors", () => {
 
     expect(() => Container.get(Unregistered)).toThrow(ContainerError);
     expect(() => Container.get(Unregistered)).toThrow(
-      "Unregistered is not registered. Mark it with @Injectable() (or @AppService), or register an instance with MeghContainer.set(Unregistered, value).",
+      "Unregistered is not registered. Mark it with @AppService, or register an instance with MeghContainer.set(Unregistered, value).",
     );
   });
 

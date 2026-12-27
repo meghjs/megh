@@ -6,13 +6,13 @@
  */
 
 import { MultipartFile as FsM, SavedMultipartFile } from "@fastify/multipart";
-import { IRequest } from "../core/types";
+import { HttpRequest } from "../core/types";
 import fs from "fs";
 import path from "path";
 import { pipeline } from "stream/promises";
 import {
   BadRequestException,
-  InternalErrorException,
+  InternalServerErrorException,
 } from "../common/exceptions";
 import {
   DEFAULT_ALLOWED_UPLOAD_EXTENSIONS,
@@ -99,7 +99,7 @@ type Foptions = {
 };
 
 export type MultipartFile = FsM | SavedMultipartFile;
-export function UploadFileFromRequest(req: IRequest, options?: Foptions) {
+export function UploadFileFromRequest(req: HttpRequest, options?: Foptions) {
   return Promise.resolve(
     (req as any).file().then(async (f: any) => {
       if (f && f.file) {
@@ -138,7 +138,7 @@ export function UploadFileFromRequest(req: IRequest, options?: Foptions) {
 
         if (fs.existsSync(fname)) {
           f.file.resume?.();
-          throw new InternalErrorException("File already exists.");
+          throw new InternalServerErrorException("File already exists.");
         }
 
         await fs.promises.mkdir(dir, { recursive: true });

@@ -1,6 +1,6 @@
 ---
 title: Upcoming changes
-description: "Changes since 0.10.3 that will ship in 0.11.0: redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, @Returns() to send only the fields of a DTO, interceptors that run around a route handler, sameSitePath() for redirect targets from the request, @url() for links in views."
+description: "Changes since 0.10.3 that will ship in 0.11.0: @MeghWorker is now @AppWorker, consistent names with the old ones kept until 1.0, redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, @Returns() to send only the fields of a DTO, interceptors that run around a route handler, sameSitePath() for redirect targets from the request, @url() for links in views."
 ---
 
 # Upcoming changes
@@ -9,7 +9,31 @@ These changes will ship in 0.11.0.
 
 Upgrading from 0.9? See [Upgrading to 0.10](/getting-started/upgrading-0.10).
 
+Run `npx @meghjs/cli@next upgrade --tag next` to try them. It makes the renames
+below for you, and leaves a `TODO(megh-upgrade)` comment where you have to
+decide.
+
 ## Breaking
+
+### `MeghWorker` is the base class {#meghworker-is-the-base-class}
+
+A decorator is now always `AppX` and its base class `MeghX`, as in
+`@AppMiddleware` and `MeghMiddleware`. For workers, `MeghWorker` was the
+decorator:
+
+```ts
+import { MeghWorker, MeghWorkerBase } from '@meghjs/core'; // [!code --]
+import { AppWorker, MeghWorker } from '@meghjs/core'; // [!code ++]
+
+@MeghWorker({ queue: 'email' }) // [!code --]
+export class EmailWorker extends MeghWorkerBase<EmailPayload> { // [!code --]
+@AppWorker({ queue: 'email' }) // [!code ++]
+export class EmailWorker extends MeghWorker<EmailPayload> { // [!code ++]
+```
+
+**Affects you if** you use `@MeghWorker`. The name changed meaning, so the old
+code can't keep working: it fails to compile, or with "Class constructor
+MeghWorker cannot be invoked without 'new'". `megh upgrade` rewrites both names.
 
 ### Redirects to other sites need `allowExternal`
 
@@ -93,6 +117,68 @@ See [Check the content](/advanced/file-uploads#check-the-content).
 
 **Affects you if** a template has the text `@url`: write `@@url` to print it.
 A directive you registered as `url` still replaces the built-in one.
+
+## Deprecated
+
+The old names below still work, and are removed in 1.0. `megh upgrade` changes
+them.
+
+### Renamed exports {#renamed-exports}
+
+| Old | New |
+| --- | --- |
+| `app.useWorker()`, `feature.useWorker()` | `useWorkers()` |
+| `app.useMeghORM()` | `app.useOrm()` |
+| `@UseMiddleware` | `@UseMiddlewares` |
+| `mapGet(…).useMiddleware()` | `mapGet(…).useMiddlewares()` |
+| `@Injectable()` | `@AppService` |
+| `@Queue` | `@AppQueue` |
+| `Megh.createTestApplication()` | `MeghTest.createTestApplication()` |
+| `IRequest`, `IResponse` | `HttpRequest`, `HttpReply` |
+| `ValidationErrorException` | `ValidationException` |
+| `InternalErrorException` | `InternalServerErrorException` |
+| `EnvironmentVariableNotFound` | `EnvironmentVariableError` |
+| `OAuthError` (`@meghjs/oauth`) | `OAuthException` |
+| `SmtpTransport`, `LogTransport` and the other mail transports | `SmtpMailTransport`, `LogMailTransport`, … |
+
+Methods and decorators log a warning the first time an old name is used. A
+renamed class is the same class under both names, so `instanceof` and `@Catch`
+work with either. It can't warn at runtime; your editor strikes the old name
+through.
+
+If you compare `error.name`, two values changed: `"EnvironmentVariableNotFound"`
+is `"EnvironmentVariableError"`, and `"OAuthError"` is `"OAuthException"`. The
+others are the same as before.
+
+### Listeners use `handle()` {#listeners-use-handle}
+
+```ts
+export class WelcomeListener extends MeghEventListener<UserCreated> {
+  async handler(event: UserCreated) {} // [!code --]
+  async handle(event: UserCreated) {} // [!code ++]
+}
+```
+
+`handler()` still works until 1.0. TypeScript accepts either name, so it no
+longer reports a listener that has neither. The app does, at startup, with the
+class name.
+
+### `HttpResponse` is deprecated {#httpresponse-is-deprecated}
+
+Use `Results`, with [`@Returns(Dto)`](/core-concept/validation#returns) to
+choose the fields:
+
+```ts
+@Returns(PostDto) // [!code ++]
+@Get('/:id')
+async show(@Param('id') id: number) {
+  return HttpResponse.Ok(await this.posts.find(id), PostDto); // [!code --]
+  return Results.Ok(await this.posts.find(id)); // [!code ++]
+}
+```
+
+**The body changes** from `{ message, data }` to `{ data }`, so check that no
+client reads `message`. That's why `megh upgrade` only marks each use.
 
 ## New
 

@@ -6,7 +6,7 @@
  *
  * The ORM's Kysely connection, and the transaction the current async call
  * chain runs in. Kysely is the engine under the ORM: apps configure the
- * connection with `app.useMeghORM()` and never create it themselves.
+ * connection with `app.useOrm()` and never create it themselves.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 
@@ -33,7 +33,7 @@ export function setConnection(db: Kysely<any>) {
 function rootConnection(): Kysely<any> {
   if (!Container.has(ORM_CONNECTION)) {
     throw new Error(
-      "[Megh ORM] No database connection. Call app.useMeghORM() " +
+      "[Megh ORM] No database connection. Call app.useOrm() " +
         "(or Model.useConnection(db) outside an app) first.",
     );
   }

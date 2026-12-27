@@ -1,4 +1,4 @@
-import { OAuthError } from "../errors";
+import { OAuthException } from "../errors";
 import type { OAuthProvider } from "../types";
 import { oauth2, str, type ProviderOptions } from "./oauth2";
 
@@ -38,7 +38,7 @@ export function discord(options: ProviderOptions = {}): OAuthProvider {
     async profile(_tokens, http) {
       const user = await http.getJson("https://discord.com/api/users/@me");
       if (typeof user.id !== "string" || user.id === "") {
-        throw new OAuthError(
+        throw new OAuthException(
           "profile_failed",
           "discord",
           "Discord didn't return the account.",

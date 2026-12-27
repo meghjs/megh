@@ -5,6 +5,7 @@
  * @url https://github.com/xtareq
  */
 import { Injectable } from "../di";
+import { warnDeprecated } from "../common/deprecated";
 import { internalLogger } from "../observability/internal-logger";
 import { createQueueBackend } from "./backends";
 import { Messaging } from "../messaging/bus";
@@ -40,7 +41,7 @@ type JobMeta = {
  * Mark a method as the processor for a named job.
  *
  * ```ts
- * @Queue({ name: "email" })
+ * @AppQueue({ name: "email" })
  * class EmailQueue extends MeghQueue<EmailPayload> {
  *   @JobHandler("welcome")
  *   async sendWelcome(job: Job<EmailPayload>) { ... }
@@ -87,7 +88,7 @@ export interface QueueConfig extends QueueTransportOptions {
   /**
    * Options for the worker that processes this queue, or `false` for a
    * producer-only queue that never starts a worker (the jobs are consumed
-   * elsewhere, e.g. by an `@MeghWorker` in another process).
+   * elsewhere, e.g. by an `@AppWorker` in another process).
    */
   worker?: false | { concurrency?: number };
   /** Fallback processor used when the class defines no `handler`/`@JobHandler`. */
@@ -103,7 +104,7 @@ export interface QueueConfig extends QueueTransportOptions {
  *
  * A subclass both *produces* jobs (`add`, `dispatch`) and *consumes* them, via
  * either a single `handler` method or several `@JobHandler("name")` methods.
- * The worker starts lazily on `startWorker()`, which `@Queue` calls for you.
+ * The worker starts lazily on `startWorker()`, which `@AppQueue` calls for you.
  *
  * The transport decides where jobs live: `memory` (in-process), `redis`
  * (BullMQ on node-redis) or `rabbitmq` (the messaging bus). Handlers are the
@@ -117,7 +118,7 @@ export abstract class MeghQueue<T = any> {
   private _fallbackHandler?: (job: Job<T>) => Promise<any>;
 
   /**
-   * Every argument is optional for a `@Queue`-decorated class: missing values
+   * Every argument is optional for an `@AppQueue`-decorated class: missing values
    * come from the decorator config, so a subclass constructor can take its own
    * injected dependencies and call `super()` with no arguments.
    */
@@ -128,7 +129,7 @@ export abstract class MeghQueue<T = any> {
     const resolvedName = name ?? config?.name;
     if (!resolvedName) {
       throw new Error(
-        "[MeghQueue] A queue name is required. Pass one to super(), or decorate the class with @Queue({ name }).",
+        "[MeghQueue] A queue name is required. Pass one to super(), or decorate the class with @AppQueue({ name }).",
       );
     }
     const merged: Omit<QueueConfig, "name"> = { ...config, ...options };
@@ -156,7 +157,7 @@ export abstract class MeghQueue<T = any> {
   /** Subclasses may override this to process every job on the queue. */
   handler?(job: Job<T>): Promise<any>;
 
-  /** @internal Used by `@Queue` to supply a processor from the decorator config. */
+  /** @internal Used by `@AppQueue` to supply a processor from the decorator config. */
   protected _setFallbackHandler(fn: (job: Job<T>) => Promise<any>) {
     this._fallbackHandler = fn;
   }
@@ -401,7 +402,7 @@ export function attachWorkerLogging(
  * `super()` with no arguments.
  *
  * ```ts
- * @Queue({ name: "email", transport: "redis", redis: { url: process.env.REDIS_URL } })
+ * @AppQueue({ name: "email", transport: "redis", redis: { url: process.env.REDIS_URL } })
  * class EmailQueue extends MeghQueue<EmailPayload> {
  *   constructor(private readonly mailer: Mailer) { super(); }
  *
@@ -410,11 +411,11 @@ export function attachWorkerLogging(
  * }
  *
  * // Producer only: adds jobs, never consumes them.
- * @Queue({ name: "email", worker: false })
+ * @AppQueue({ name: "email", worker: false })
  * class EmailProducer extends MeghQueue<EmailPayload> {}
  * ```
  */
-export function Queue(config: QueueConfig) {
+export function AppQueue(config: QueueConfig) {
   return function <T extends new (...args: any[]) => MeghQueue>(Base: T): T {
     Object.defineProperty(Base, QUEUE_CONFIG, {
       value: config,
@@ -453,4 +454,10 @@ export function Queue(config: QueueConfig) {
 
     return QueueClass as unknown as T;
   };
+}
+
+/** @deprecated Use {@link AppQueue}. Removed in 1.0. */
+export function Queue(config: QueueConfig) {
+  warnDeprecated("@Queue", "@AppQueue");
+  return AppQueue(config);
 }

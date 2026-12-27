@@ -17,13 +17,13 @@ Extend `MeghInterceptor`, mark the class `@AppInterceptor`, and implement
 What `intercept` returns is sent:
 
 ```ts [src/interceptors/timing.interceptor.ts]
-import { AppInterceptor, inject, IRequest, LoggerService, MeghInterceptor } from '@meghjs/core';
+import { AppInterceptor, inject, HttpRequest, LoggerService, MeghInterceptor } from '@meghjs/core';
 
 @AppInterceptor
 export class TimingInterceptor extends MeghInterceptor {
   private readonly logger = inject(LoggerService);
 
-  async intercept(req: IRequest, next: () => Promise<unknown>) {
+  async intercept(req: HttpRequest, next: () => Promise<unknown>) {
     const start = performance.now();
     const result = await next();
     this.logger.info('handled', { url: req.url, ms: performance.now() - start });
@@ -72,7 +72,7 @@ app ← feature ← controller ← route ←
 ```
 
 In one `@UseInterceptors(A, B)`, `A` is outside `B`. If you stack the
-decorator, the lowest one is the outermost, as with `@UseMiddleware`.
+decorator, the lowest one is the outermost, as with `@UseMiddlewares`.
 
 [`@Returns`](/core-concept/validation#returns) filters the response after every
 interceptor, so an interceptor can't send a field the DTO doesn't declare.
@@ -85,12 +85,12 @@ An error from the handler passes through `next()`, so the transaction rolls
 back:
 
 ```ts
-import { AppInterceptor, IRequest, MeghInterceptor } from '@meghjs/core';
+import { AppInterceptor, HttpRequest, MeghInterceptor } from '@meghjs/core';
 import { Model } from '@meghjs/orm';
 
 @AppInterceptor
 export class TransactionInterceptor extends MeghInterceptor {
-  async intercept(_req: IRequest, next: () => Promise<unknown>) {
+  async intercept(_req: HttpRequest, next: () => Promise<unknown>) {
     return Model.transaction(() => next());
   }
 }
@@ -101,7 +101,7 @@ Only a thrown error rolls back. A returned `Results.Error()` commits.
 ### Change the result
 
 ```ts
-async intercept(_req: IRequest, next: () => Promise<unknown>) {
+async intercept(_req: HttpRequest, next: () => Promise<unknown>) {
   const data = await next();
   return { data, servedAt: new Date() };
 }
@@ -115,7 +115,7 @@ The result is what the handler returned, before it becomes JSON: a model, a
 Return without calling `next()`:
 
 ```ts
-async intercept(_req: IRequest, next: () => Promise<unknown>) {
+async intercept(_req: HttpRequest, next: () => Promise<unknown>) {
   if (this.maintenance.isOn()) {
     return Results.Error(503, 'Down for maintenance');
   }
@@ -131,7 +131,7 @@ asks. With only the URL as the key, one user gets another user's data.
 ### Catch an error
 
 ```ts
-async intercept(_req: IRequest, next: () => Promise<unknown>) {
+async intercept(_req: HttpRequest, next: () => Promise<unknown>) {
   try {
     return await next();
   } catch (error) {

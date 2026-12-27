@@ -10,7 +10,7 @@ import {
   SkipCsrf,
   csrfToken,
   inject,
-  type IRequest,
+  type HttpRequest,
   type MeghSession,
 } from "@meghjs/core";
 import { Tool, ToolSet, aiPlugin } from "../src";
@@ -32,13 +32,13 @@ class ToolController {
   }
 
   @Post("/chat")
-  chat(@MeghRequest() request: IRequest) {
+  chat(@MeghRequest() request: HttpRequest) {
     return this.tools.call("order", {}, { request: request as any });
   }
 
   @Post("/open-chat")
   @SkipCsrf()
-  openChat(@MeghRequest() request: IRequest) {
+  openChat(@MeghRequest() request: HttpRequest) {
     return this.tools.call("order", {}, { request: request as any });
   }
 }

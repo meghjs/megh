@@ -142,7 +142,7 @@ npx megh make:task NightlyReport --cron "0 3 * * *"
 ```
 
 Each one prints how to register the class in `src/app.ts`
-(`EventRegistry.getInstance().register(...)`, `app.useWorker([...])` or
+(`EventRegistry.getInstance().register(...)`, `app.useWorkers([...])` or
 `app.useScheduler([...])`) when it isn't registered yet.
 
 ### Config

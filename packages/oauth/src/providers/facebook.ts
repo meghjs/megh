@@ -1,5 +1,5 @@
 import { createHmac } from "crypto";
-import { OAuthError } from "../errors";
+import { OAuthException } from "../errors";
 import type { OAuthProvider } from "../types";
 import { oauth2, str, type ProviderOptions } from "./oauth2";
 
@@ -60,7 +60,7 @@ export function facebook(options: FacebookOptions = {}): OAuthProvider {
       }
       const user = await http.getJson(url.toString());
       if (typeof user.id !== "string" || user.id === "") {
-        throw new OAuthError(
+        throw new OAuthException(
           "profile_failed",
           "facebook",
           "Facebook didn't return the account.",

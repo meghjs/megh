@@ -10,7 +10,7 @@ import { getRequestId } from "./request-context";
 import { HealthRegistry } from "./health";
 import { AppMiddleware, MeghMiddleware } from "../http/middleware";
 import { UnauthorizedException } from "../errors/http-exceptions";
-import { IRequest } from "../core/types";
+import { HttpRequest } from "../core/types";
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -41,7 +41,7 @@ class RequestIdController {
 
 @AppMiddleware
 class RequireApiKey extends MeghMiddleware {
-  async invoke(req: IRequest): Promise<IRequest> {
+  async invoke(req: HttpRequest): Promise<HttpRequest> {
     if (req.headers["x-api-key"] !== "k")
       throw new UnauthorizedException("key");
     return req;

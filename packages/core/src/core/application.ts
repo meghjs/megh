@@ -40,6 +40,7 @@ import {
   ErrorHandlerFunction,
 } from "../errors";
 import { SystemUseError } from "../common/exceptions/system-exception";
+import { warnDeprecated } from "../common/deprecated";
 import { Constructor } from "../common/helpers";
 import { generateSwaggerSchema } from "../openapi/swagger-schema";
 import { applyResponseExtensions } from "../openapi/responses";
@@ -75,7 +76,7 @@ import {
 import { MeghScheduler } from "../scheduler";
 import { isScheduledTask } from "../scheduler/schedule-registry";
 import { isController } from "../common/container";
-import { AutoControllerOptions, IResponse, StaticFileOptions } from "./types";
+import { AutoControllerOptions, HttpReply, StaticFileOptions } from "./types";
 
 import { CacheManager } from "../observability/cache";
 import { Mailer } from "../mail/mailer";
@@ -210,7 +211,7 @@ export class MeghApplication implements IMeghApplication {
   private registerSchedulerAuto = false;
   private registerSchedulerPath = "src/tasks";
   private _workers: any[] = [];
-  /** Classes passed to useWorker() (and by features), started at startup. */
+  /** Classes passed to useWorkers() (and by features), started at startup. */
   private workerClasses: Constructor<object>[] = [];
   private workersStarted = false;
   private lifecycleHooks: Record<"init" | "ready" | "close", LifecycleHook[]> =
@@ -670,7 +671,7 @@ export class MeghApplication implements IMeghApplication {
         // Health probes must answer even when global middleware would reject
         // the request (an API key check, an IP allowlist).
         if ((req.routeOptions?.config as any)?.[SKIP_GLOBAL_MIDDLEWARE]) return;
-        await cls.invoke(req as any, res as IResponse);
+        await cls.invoke(req as any, res as HttpReply);
       });
     });
     return this;
@@ -924,7 +925,7 @@ export class MeghApplication implements IMeghApplication {
       this.health.add(name, check);
     }
     if (feature.tasks.length) this.useScheduler(feature.tasks);
-    if (feature.workers.length) this.useWorker(feature.workers);
+    if (feature.workers.length) this.useWorkers(feature.workers);
   }
 
   private async autoFeatures() {
@@ -1402,9 +1403,9 @@ export class MeghApplication implements IMeghApplication {
   }
 
   /**
-   * Register queue workers: `@MeghWorker` classes and `@Queue` classes.
+   * Register queue workers: `@AppWorker` classes and `@AppQueue` classes.
    *
-   *   app.useWorker([EmailQueue, ReportWorker])
+   *   app.useWorkers([EmailQueue, ReportWorker])
    *
    * They start when the app starts (`run()`, `runWorkers()` or `MeghTest`),
    * after the `onInit` hooks, so the database and config are ready when the
@@ -1414,17 +1415,17 @@ export class MeghApplication implements IMeghApplication {
    * `megh worker:run` (or `app.runWorkers()`) runs them in a process of
    * their own, without the HTTP server.
    */
-  useWorker(workers: Constructor<object>[]) {
+  useWorkers(workers: Constructor<object>[]) {
     if (!Array.isArray(workers)) {
       throw new SystemUseError(
-        "[Megh] useWorker expects an array of queue or worker classes, e.g. app.useWorker([EmailQueue]).",
+        "[Megh] useWorkers expects an array of queue or worker classes, e.g. app.useWorkers([EmailQueue]).",
       );
     }
 
     for (const worker of workers) {
       if (typeof worker !== "function") {
         throw new SystemUseError(
-          "[Megh] useWorker expects queue or worker classes, e.g. app.useWorker([EmailQueue]).",
+          "[Megh] useWorkers expects queue or worker classes, e.g. app.useWorkers([EmailQueue]).",
         );
       }
       if (this.workerClasses.includes(worker)) continue;
@@ -1435,9 +1436,15 @@ export class MeghApplication implements IMeghApplication {
     return this;
   }
 
+  /** @deprecated Use {@link MeghApplication.useWorkers}. Removed in 1.0. */
+  useWorker(workers: Constructor<object>[]) {
+    warnDeprecated("app.useWorker()", "app.useWorkers()");
+    return this.useWorkers(workers);
+  }
+
   /**
-   * Resolve a worker through the container, which starts it: `@Queue` boots
-   * its worker in the constructor; `@MeghWorker` starts here.
+   * Resolve a worker through the container, which starts it: `@AppQueue` boots
+   * its worker in the constructor; `@AppWorker` starts here.
    */
   private startWorker(worker: Constructor<object>) {
     const instance = Container.get(worker) as {
@@ -1462,12 +1469,12 @@ export class MeghApplication implements IMeghApplication {
    * workers, and closes them on SIGTERM or SIGINT. Controllers, scheduled
    * tasks, `@Listener` classes and the `onReady` hooks don't run.
    *
-   *   await app.runWorkers();                 // every useWorker([...]) class
+   *   await app.runWorkers();                 // every useWorkers([...]) class
    *   await app.runWorkers([EmailWorker]);    // just these
    *   await app.runWorkers(["email"]);        // by class name or queue name
    *
-   * A name is looked up among the classes passed to `useWorker()` and every
-   * loaded `@MeghWorker` class. Resolves to the class names started.
+   * A name is looked up among the classes passed to `useWorkers()` and every
+   * loaded `@AppWorker` class. Resolves to the class names started.
    */
   async runWorkers(
     workers?: (Constructor<object> | string)[],
@@ -1506,7 +1513,7 @@ export class MeghApplication implements IMeghApplication {
     for (const w of selected) {
       const queue = workerTarget(w)?.queue;
       const instance = Container.get(w) as any;
-      // A MeghQueue knows its transport; a MeghWorkerBase's backend does.
+      // A MeghQueue knows its transport; a MeghWorker's backend does.
       const transport = instance?.transport ?? instance?.backend?.transport;
       log.info(
         { worker: w.name, queue, transport },
@@ -1530,7 +1537,7 @@ export class MeghApplication implements IMeghApplication {
     if (!workers?.length) {
       if (!this.workerClasses.length) {
         throw new SystemUseError(
-          "[Megh] No workers to run: register them with app.useWorker([...]) or name them, e.g. megh worker:run EmailWorker.",
+          "[Megh] No workers to run: register them with app.useWorkers([...]) or name them, e.g. megh worker:run EmailWorker.",
         );
       }
       return [...this.workerClasses];
@@ -1559,7 +1566,7 @@ export class MeghApplication implements IMeghApplication {
         const target = workerTarget(worker);
         if (!target) {
           throw new SystemUseError(
-            `[Megh] ${worker.name} is not a worker: decorate it with @MeghWorker({ queue }) or @Queue({ name }).`,
+            `[Megh] ${worker.name} is not a worker: decorate it with @AppWorker({ queue }) or @AppQueue({ name }).`,
           );
         }
         if (!target.consumes) {

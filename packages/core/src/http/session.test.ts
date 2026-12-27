@@ -12,7 +12,7 @@ import {
   vi,
 } from "vitest";
 import { MeghApplication } from "../core/application";
-import { IRequest } from "../core/types";
+import { HttpRequest } from "../core/types";
 import { AppService } from "../common/decorators";
 import { MeghAuthentication } from "../security/authentication";
 import { ViewEngine, setViewEngine } from "../view";
@@ -33,7 +33,7 @@ const SECRET = "a".repeat(32);
 
 @AppService
 class SessionAuth extends MeghAuthentication {
-  authenticate(request: IRequest) {
+  authenticate(request: HttpRequest) {
     void request;
     const id = currentSession()?.get<number>("userId");
     return id ? { id, name: "Ana" } : null;

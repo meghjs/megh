@@ -1042,9 +1042,9 @@ function queueNameOf(given: string | undefined, n: ResolvedName): string {
 
 function queueHints(projectRoot: string, className: string, file: string, feature?: string) {
   if (feature) {
-    registerInFeature(projectRoot, requireFeature(projectRoot, feature), "useWorker", className, file);
+    registerInFeature(projectRoot, requireFeature(projectRoot, feature), "useWorkers", className, file);
   } else if (!appMentions(projectRoot, className)) {
-    log.info(`  Register it in src/app.ts so it starts: app.useWorker([${className}]).`);
+    log.info(`  Register it in src/app.ts so it starts: app.useWorkers([${className}]).`);
   }
   if (!envSetsQueueTransport(projectRoot)) {
     log.info(

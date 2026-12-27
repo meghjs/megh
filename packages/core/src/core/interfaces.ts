@@ -137,7 +137,7 @@ export type RouteHandler = (...args: never[]) => unknown;
 
 /**
  * What `app.mapGet()` and the other inline-route methods return: chain
- * `.useMiddleware()`, `.authorized()`, `.public()`, `.rateLimit()` and
+ * `.useMiddlewares()`, `.authorized()`, `.public()`, `.rateLimit()` and
  * `.useOpenApi()` on it.
  */
 export type InlineRoute = ReturnType<MeghRouter["mapGet"]>;

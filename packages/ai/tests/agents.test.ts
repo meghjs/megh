@@ -16,7 +16,7 @@ import {
   resetMemoryQueues,
   setQueueTransport,
   waitForMemoryQueues,
-  type IRequest,
+  type HttpRequest,
 } from "@meghjs/core";
 import {
   Agent,
@@ -32,7 +32,7 @@ import {
 
 @AppService
 class HeaderAuthentication extends MeghAuthentication {
-  async authenticate(req: IRequest) {
+  async authenticate(req: HttpRequest) {
     const name = req.headers["x-user"];
     return name ? { name, role: req.headers["x-role"] ?? "user" } : null;
   }
@@ -40,7 +40,7 @@ class HeaderAuthentication extends MeghAuthentication {
 
 @AppService
 class RoleAuthorizer {
-  authorize(req: IRequest, options: { role?: string } = {}) {
+  authorize(req: HttpRequest, options: { role?: string } = {}) {
     const user = (req as any).user;
     if (!user) return false;
     return options.role ? user.role === options.role : true;

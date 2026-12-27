@@ -19,7 +19,7 @@ export interface WorkerConfig extends QueueTransportOptions {
   /**
    * Whether `startRegisteredWorkers()` (called by the application at boot)
    * starts this worker. Defaults to `true`. Set `false` to start it only
-   * through `app.useWorker([...])` or an explicit `start()`.
+   * through `app.useWorkers([...])` or an explicit `start()`.
    *
    * The worker never starts on import.
    */
@@ -38,15 +38,15 @@ const workerRegistry = new Set<Function>();
  * `MeghQueue` with `@JobHandler`.
  *
  * ```ts
- * @MeghWorker({ queue: "email", concurrency: 5 })
- * class EmailWorker extends MeghWorkerBase<EmailPayload> {
+ * @AppWorker({ queue: "email", concurrency: 5 })
+ * class EmailWorker extends MeghWorker<EmailPayload> {
  *   async process(job: Job<EmailPayload>) {
  *     await sendMail(job.data);
  *   }
  * }
  * ```
  */
-export abstract class MeghWorkerBase<T = any> {
+export abstract class MeghWorker<T = any> {
   protected backend?: QueueBackend<T>;
 
   /** Process a single job. */
@@ -62,7 +62,7 @@ export abstract class MeghWorkerBase<T = any> {
   onError?(error: Error): void | Promise<void>;
 
   /**
-   * Start consuming. Reads the config supplied by `@MeghWorker`; calling this
+   * Start consuming. Reads the config supplied by `@AppWorker`; calling this
    * twice is a no-op.
    */
   start(): this {
@@ -73,7 +73,7 @@ export abstract class MeghWorkerBase<T = any> {
     ];
     if (!config) {
       throw new Error(
-        `[MeghWorker] ${this.constructor.name} is missing its @MeghWorker({ queue }) decorator.`,
+        `[MeghWorker] ${this.constructor.name} is missing its @AppWorker({ queue }) decorator.`,
       );
     }
 
@@ -159,17 +159,17 @@ export abstract class MeghWorkerBase<T = any> {
  * Register a worker class with the DI container and bind it to a queue.
  *
  * Decorating does not start the worker. It starts when the application boots
- * (`startRegisteredWorkers()`), when passed to `app.useWorker([...])`, or on an
+ * (`startRegisteredWorkers()`), when passed to `app.useWorkers([...])`, or on an
  * explicit `start()`, so configuration and DI are ready first.
  *
  * The transport comes from the config, then `setQueueTransport()`, then the
  * environment, as for `MeghQueue`.
  */
-export function MeghWorker(config: WorkerConfig): ClassDecorator {
+export function AppWorker(config: WorkerConfig): ClassDecorator {
   return function (target: any) {
     if (!config?.queue) {
       throw new Error(
-        "[MeghWorker] A queue name is required, e.g. @MeghWorker({ queue: \"email\" }).",
+        "[MeghWorker] A queue name is required, e.g. @AppWorker({ queue: \"email\" }).",
       );
     }
 
@@ -187,8 +187,8 @@ export function MeghWorker(config: WorkerConfig): ClassDecorator {
 }
 
 /**
- * The queue a `@MeghWorker` or `@Queue` class works on, and whether it
- * consumes jobs (`false` for a `@Queue({ worker: false })` producer).
+ * The queue an `@AppWorker` or `@AppQueue` class works on, and whether it
+ * consumes jobs (`false` for an `@AppQueue({ worker: false })` producer).
  * Undefined for any other class. @internal
  */
 export function workerTarget(
@@ -201,22 +201,22 @@ export function workerTarget(
   return undefined;
 }
 
-/** Every class decorated with `@MeghWorker`, in declaration order. */
+/** Every class decorated with `@AppWorker`, in declaration order. */
 export function getRegisteredWorkers(): Function[] {
   return [...workerRegistry];
 }
 
 /**
- * Resolve and start every `@MeghWorker` class whose `autoStart` is not
+ * Resolve and start every `@AppWorker` class whose `autoStart` is not
  * `false`. Workers already started are returned as they are. The application
  * calls this once at boot and closes the returned workers on shutdown.
  */
-export function startRegisteredWorkers(): MeghWorkerBase[] {
-  const started: MeghWorkerBase[] = [];
+export function startRegisteredWorkers(): MeghWorker[] {
+  const started: MeghWorker[] = [];
   for (const target of workerRegistry) {
     const config: WorkerConfig = (target as any)[WORKER_CONFIG];
     if (config?.autoStart === false) continue;
-    const instance = Container.get(target as any) as MeghWorkerBase;
+    const instance = Container.get(target as any) as MeghWorker;
     if (!instance.isRunning()) instance.start();
     started.push(instance);
   }

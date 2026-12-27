@@ -51,7 +51,7 @@ describe("Environment", () => {
     expect(env.get("MISSING_KEY")).toBeUndefined();
   });
 
-  it("should throw EnvironmentVariableNotFound for getOrThrow if missing", () => {
+  it("should throw EnvironmentVariableError for getOrThrow if missing", () => {
     mockedFs.existsSync.mockReturnValue(true);
     mockedFs.readFileSync.mockReturnValue(envContent);
     const env = new Environment();

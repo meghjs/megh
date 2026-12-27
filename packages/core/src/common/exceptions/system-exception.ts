@@ -10,13 +10,13 @@ export class SystemUseError extends Error {
   }
 }
 /** Thrown by `Environment.getOrThrow()` when the variable is not set. */
-export class EnvironmentVariableNotFound extends Error {
+export class EnvironmentVariableError extends Error {
   /** The variable that was not found. */
   readonly key: string;
 
   constructor(key: string) {
     super(`${key} not found in environment variables.`);
-    this.name = "EnvironmentVariableNotFound";
+    this.name = "EnvironmentVariableError";
     this.key = key;
   }
 }

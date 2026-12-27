@@ -10,7 +10,7 @@ import {
   formatValidationMessage,
   type RequestValidationIssue,
 } from "../common/utils/validation-utils";
-import { ValidationErrorException } from "../errors/http-exceptions";
+import { ValidationException } from "../errors/http-exceptions";
 
 type BaseRule = {
   /** Defaults to `true`. `required: false` behaves like `optional: true`. */
@@ -176,7 +176,7 @@ const parseBoolean = (val: any): boolean => {
  */
 export function ruleValidationError(
   issues: ValidatorIssue[],
-): ValidationErrorException {
+): ValidationException {
   const errors: RequestValidationIssue[] = issues.map(
     ({ path, location, constraints }) => ({
       path,
@@ -186,7 +186,7 @@ export function ruleValidationError(
       ),
     }),
   );
-  return new ValidationErrorException(formatValidationMessage(errors), errors);
+  return new ValidationException(formatValidationMessage(errors), errors);
 }
 
 export function validateOrThrow<T extends {}>(

@@ -12,7 +12,7 @@ import { sendInertia } from "../inertia/protocol";
 import {
   BaseHttpException,
   NotFoundException,
-  ValidationErrorException,
+  ValidationException,
 } from "./http-exceptions";
 import {
   CATCH_META_KEY,
@@ -75,7 +75,7 @@ export function defaultErrorResponse(
       status: "Error",
       message: expose ? error.message : GENERIC_5XX,
     };
-    if (error instanceof ValidationErrorException && error.errors) {
+    if (error instanceof ValidationException && error.errors) {
       body.errors = error.errors;
     } else if (expose && hasDetails(error)) {
       body.data = error.payload;

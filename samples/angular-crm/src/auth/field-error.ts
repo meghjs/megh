@@ -1,4 +1,4 @@
-import { ValidationErrorException } from '@meghjs/core';
+import { ValidationException } from '@meghjs/core';
 
 /**
  * A validation error on one field, for checks a DTO can't make (wrong
@@ -6,5 +6,5 @@ import { ValidationErrorException } from '@meghjs/core';
  * user back, so the form shows it under the field like any other error.
  */
 export function fieldError(field: string, message: string): never {
-  throw new ValidationErrorException(message, [{ path: field, message }]);
+  throw new ValidationException(message, [{ path: field, message }]);
 }

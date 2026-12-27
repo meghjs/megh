@@ -261,7 +261,7 @@ describe("discovery", () => {
     fake.discoveryIssuer = "https://evil.example";
     const app = await idp();
     const res = await app.inject({ method: "GET", url: "/auth/idp" });
-    // The redirect route lets OAuthError through to core's error handler.
+    // The redirect route lets OAuthException through to core's error handler.
     expect(res.statusCode).toBe(401);
     expect(JSON.stringify(res.json())).toMatch(/Test IdP isn't available/);
 

@@ -6,7 +6,7 @@
  */
 import type { Constructor } from "../common/helpers";
 import { SystemUseError } from "../common/exceptions/system-exception";
-import type { IRequest } from "../core/types";
+import type { HttpRequest } from "../core/types";
 import { Container, Injectable } from "../di";
 
 /**
@@ -19,7 +19,7 @@ import { Container, Injectable } from "../di";
  * export class TimingInterceptor extends MeghInterceptor {
  *   private readonly logger = inject(LoggerService);
  *
- *   async intercept(req: IRequest, next: () => Promise<unknown>) {
+ *   async intercept(req: HttpRequest, next: () => Promise<unknown>) {
  *     const start = performance.now();
  *     const result = await next();
  *     this.logger.info('handled', { ms: performance.now() - start });
@@ -38,7 +38,7 @@ export abstract class MeghInterceptor {
    * `next()`, the handler doesn't run. Calling it twice is an error.
    */
   abstract intercept(
-    req: IRequest,
+    req: HttpRequest,
     next: () => Promise<unknown>,
   ): Promise<unknown>;
 }
@@ -111,7 +111,7 @@ export function declaredInterceptors(
 
 /** Runs `handler` inside a route's interceptors. */
 export type InterceptorChain = (
-  req: IRequest,
+  req: HttpRequest,
   handler: () => unknown,
 ) => Promise<unknown>;
 
@@ -138,7 +138,7 @@ export function buildInterceptorChain(
 
   const run = async (
     index: number,
-    req: IRequest,
+    req: HttpRequest,
     handler: () => unknown,
   ): Promise<unknown> => {
     if (index === chain.length) return handler();

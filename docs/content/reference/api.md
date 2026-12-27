@@ -28,12 +28,12 @@ Guides: [Usage](/getting-started/usage), [Application](/getting-started/applicat
 
 | Export | Kind | Description |
 | --- | --- | --- |
-| `Megh` | class | Entry point. `Megh.createApplication(options?)` returns the application; `Megh.createTestApplication(options)` returns a test client. |
+| `Megh` | class | Entry point. `Megh.createApplication(options?)` returns the application, `Megh.createFeature(name)` a feature. For tests, see [`MeghTest`](#testing). |
 | `MeghApplication` | class | The application object returned by `Megh.createApplication()`. Its methods are listed below. |
 
 ```ts
 Megh.createApplication(options?: MeghApplicationOptions): MeghApplication
-Megh.createTestApplication(options: TestAppOptions): TestApplication
+MeghTest.createTestApplication(options: TestAppOptions): TestApplication
 ```
 
 `Megh.createApplication()` returns a new application on every call, so one
@@ -83,13 +83,13 @@ calls chain.
 | `addHealthCheck(name: string, check: HealthCheck)` | Add a readiness check reported by `GET /ready`. |
 | `useCache(options?: CacheOptions)` | Configure `CacheManager` and register it in the container. |
 | `useScheduler(tasks: Constructor[] \| { path: string })` | Register `@ScheduledTask` classes, or scan a directory for them. |
-| `useWorker(workers: Constructor<object>[])` | Register `@Queue` and `@MeghWorker` classes. They start when the app starts, after the `onInit` hooks, and close on shutdown. |
+| `useWorkers(workers: Constructor<object>[])` | Register `@AppQueue` and `@AppWorker` classes. They start when the app starts, after the `onInit` hooks, and close on shutdown. |
 | `useMessaging(config?: MessagingConfig)` | Configure the messaging transport over `MEGH_MESSAGING_TRANSPORT` / `MEGH_MESSAGING_URL`, add a `messaging` readiness check, start the outbox relay when `outbox` is set, and close the transport on shutdown. See [Messaging](/advanced/messaging). |
 | `useMail(options?: MailConfig \| Constructor<MeghConfig<MailConfig>>)` | Configure `Mailer` over `MEGH_MAIL_*`, and start the mail queue's worker when `queue` is set. Throws when the default mailer is misconfigured. See [Mail](/advanced/mail). |
 | `useSocketIo(options?: SocketIoOptions)` | Enable Socket.IO through `fastify-socket.io`. |
 | `useGlobal(options: GlobalOptions)` | Call several `use*` methods from one object (`cors`, `openApi`, `controllers`, `middlewares`, `interceptors`, `authorization`, `multipart`, `staticFiles`, `securityHeaders`, `rateLimit`). |
-| `useMeghORM(options?: DatabaseOptions \| MeghConfigClass<DatabaseOptions>)` | Connect Megh ORM. Added by the built-in ORM plugin. See [ORM](/advanced/orm). |
-| `useDatabase(db: Kysely<any>)` | Deprecated. Use an existing Kysely instance as the ORM connection. Use `useMeghORM()` instead. |
+| `useOrm(options?: DatabaseOptions \| MeghConfigClass<DatabaseOptions>)` | Connect Megh ORM. Added by the built-in ORM plugin. See [ORM](/advanced/orm). |
+| `useDatabase(db: Kysely<any>)` | Deprecated. Use an existing Kysely instance as the ORM connection. Use `useOrm()` instead. |
 
 #### Functional routes
 
@@ -102,7 +102,7 @@ calls chain.
 | `mapDelete(path: string, fn)` | Register a `DELETE` route handled by a function. |
 
 Each `map*` method returns a route builder with chainable methods, among them
-`useMiddleware(middleware | middleware[])`, `useInterceptors(interceptor | interceptor[])`, `authorized(options?: string | { name?: string })`
+`useMiddlewares(middleware | middleware[])`, `useInterceptors(interceptor | interceptor[])`, `authorized(options?: string | { name?: string })`
 and `useOpenApi(options: OpenApiOptions)`.
 
 #### Lifecycle
@@ -148,7 +148,7 @@ and `useOpenApi(options: OpenApiOptions)`.
 | `GlobalOptions` | type | Options for `useGlobal()`. |
 | `MultipartOptions`, `StaticFileOptions`, `SocketIoOptions` | types | Options for `useMultipart()`, `useStaticFiles()` and `useSocketIo()`, passed to the Fastify plugin. The common fields are typed; others pass through. |
 | `AuthorizationHandlers` | type | `Constructor<AuthorizeClass> \| Record<string, Constructor<AuthorizeClass>>`, for `useAuthorization()`. |
-| `InlineRoute`, `RouteHandler` | types | What `mapGet()` and friends return (chain `.useMiddleware()`, `.authorized()`, `.public()`, `.rateLimit()`, `.useOpenApi()`), and the handler they take. |
+| `InlineRoute`, `RouteHandler` | types | What `mapGet()` and friends return (chain `.useMiddlewares()`, `.authorized()`, `.public()`, `.rateLimit()`, `.useOpenApi()`), and the handler they take. |
 | `AutoControllerOptions` | type | `{ auto: true; path?: string }` for `useControllers()`. |
 | `CacheOptions` | type | `{ provider: "memory" \| "redis"; redis?: RedisConnectionOptions }` for `useCache()`. Megh opens and closes the connection. |
 
@@ -268,7 +268,7 @@ Results.Inertia(component: string, props?: InertiaProps): InertiaResult
 
 | Export | Kind | Description |
 | --- | --- | --- |
-| `HttpResponse` | class | Static factories that return `{ message, data }` bodies. |
+| `HttpResponse` | class | Deprecated: use [`Results`](#results) with [`@Returns`](/core-concept/validation#returns). Static factories that return `{ message, data }` bodies. |
 | `IHttpResponse` | interface | `{ message: string; data: T \| null }`. |
 | `withStatus` | function | `withStatus(body, statusCode)`. Attach a status code to a plain object without changing its JSON. |
 | `HTTP_STATUS_KEY` | const | Symbol `withStatus` uses to store the status. |
@@ -321,7 +321,7 @@ string message is sent as `message`; an object is sent as `data`.
 | `BaseHttpException` | abstract class | Base class. `code`, `statusCode`, `payload`, `headers`. |
 | `HttpException` | class | Any status: `new HttpException(status: number, message?, options?)`. |
 | `BadRequestException` | class | 400 |
-| `ValidationErrorException` | class | 400. `new ValidationErrorException(message?, errors?: unknown[], options?)`; `errors` is sent in the response. |
+| `ValidationException` | class | 400. `new ValidationException(message?, errors?: unknown[], options?)`; `errors` is sent in the response. |
 | `UnauthorizedException` | class | 401 |
 | `ForbiddenException` | class | 403 |
 | `NotFoundException` | class | 404 |
@@ -334,7 +334,7 @@ string message is sent as `message`; an object is sent as `data`.
 | `UnsupportedMediaTypeException` | class | 415 |
 | `UnprocessableEntityException` | class | 422 |
 | `TooManyRequestsException` | class | 429 |
-| `InternalErrorException` | class | 500 |
+| `InternalServerErrorException` | class | 500 |
 | `NotImplementedException` | class | 501 |
 | `BadGatewayException` | class | 502 |
 | `ServiceUnavailableException` | class | 503 |
@@ -486,8 +486,7 @@ Guide: [Dependency injection](/core-concept/dependency-injection).
 
 | Export | Kind | Signature / description |
 | --- | --- | --- |
-| `Injectable` | decorator | `@Injectable()`. Make a class resolvable by the container. Constructor parameters are injected from their types. |
-| `AppService` | decorator | `@AppService` or `@AppService()`. Same as `@Injectable()`, for service classes. |
+| `AppService` | decorator | `@AppService` or `@AppService()`. Make a class resolvable by the container. Constructor parameters are injected from their types. |
 | `inject` | function | `inject<T>(id: ServiceIdentifier<T>, options?: InjectOptions): T`. Resolve a dependency, usually in a field initializer. With `{ optional: true }` it returns `undefined` when nothing is registered. |
 | `Inject` | decorator | `@Inject(id, options?: InjectOptions)`. Inject a token, string or class into a constructor parameter or property, for interface, union and primitive types. |
 | `Optional` | decorator | `@Optional()`. Inject `undefined` into a constructor parameter that can't be resolved, instead of failing. |
@@ -506,9 +505,9 @@ Guide: [Middleware](/core-concept/middleware).
 
 | Export | Kind | Signature / description |
 | --- | --- | --- |
-| `MeghMiddleware` | abstract class | `invoke(req: IRequest, res?: IResponse): Promise<IRequest \| HttpException>`. |
+| `MeghMiddleware` | abstract class | `invoke(req: HttpRequest, res?: HttpReply): Promise<HttpRequest \| HttpException>`. |
 | `AppMiddleware` | decorator | `@AppMiddleware`. Register a middleware class for DI. Throws if it has no `invoke` method. |
-| `UseMiddleware` | decorator | `@UseMiddleware(middleware \| middleware[])`. Apply middleware classes or instances to a controller or route. |
+| `UseMiddlewares` | decorator | `@UseMiddlewares(middleware \| middleware[])`. Apply middleware classes or instances to a controller or route. |
 
 Global middleware is registered with `app.useMiddlewares([...])`.
 
@@ -518,7 +517,7 @@ Guide: [Interceptors](/core-concept/interceptors).
 
 | Export | Kind | Signature / description |
 | --- | --- | --- |
-| `MeghInterceptor` | abstract class | `intercept(req: IRequest, next: () => Promise<unknown>): Promise<unknown>`. Runs around a route handler. |
+| `MeghInterceptor` | abstract class | `intercept(req: HttpRequest, next: () => Promise<unknown>): Promise<unknown>`. Runs around a route handler. |
 | `AppInterceptor` | decorator | `@AppInterceptor`. Register an interceptor class for DI. Throws if it has no `intercept` method. |
 | `UseInterceptors` | decorator | `@UseInterceptors(...interceptors: InterceptorLike[])`. Apply interceptors to a controller or route, outermost first. |
 | `InterceptorLike` | type | An interceptor class or instance. |
@@ -529,7 +528,7 @@ Guides: [Authentication](/core-concept/authentication) · [Authorization](/core-
 
 | Export | Kind | Signature / description |
 | --- | --- | --- |
-| `MeghAuthentication` | abstract class | `authenticate(request: IRequest): TUser \| null \| undefined \| Promise<...>`. The return value becomes `request.user`. Register with `app.useAuthentication()`. |
+| `MeghAuthentication` | abstract class | `authenticate(request: HttpRequest): TUser \| null \| undefined \| Promise<...>`. The return value becomes `request.user`. Register with `app.useAuthentication()`. |
 | `AuthenticationHandlers` | type | `Constructor<MeghAuthentication> \| Constructor<MeghAuthentication>[] \| Record<string, Constructor<MeghAuthentication>>`. |
 | `Authenticate` | decorator | `@Authenticate(schemes: string \| string[])`. Select named authentication handler(s) for a controller or route. |
 | `CanAuthorize` | decorator | `@CanAuthorize`. Mark a class with an `authorize(req, options?)` method as an authorization handler and register it for DI. |
@@ -538,7 +537,7 @@ Guides: [Authentication](/core-concept/authentication) · [Authorization](/core-
 | `Authorized` | decorator | `@Authorized()`, `@Authorized(name: string)` or `@Authorized({ name?, ...options })`. Require authorization on a controller or route. Extra options are passed to `authorize()`. |
 | `createAuthorizedDecorator` | function | `createAuthorizedDecorator<TOptions>(name?)`. Create a strongly-typed `@Authorized` decorator, optionally bound to a named strategy. |
 | `MeghAuthorizationOptions` | interface | Empty module-augmentation interface to type `@Authorized({...})` options globally. |
-| `AuthorizeClass` | interface | `{ authorize(req: IRequest, options?: any): boolean \| Promise<boolean> }`. Fail-closed: return `true` to allow, or throw / return anything else to deny with 403. |
+| `AuthorizeClass` | interface | `{ authorize(req: HttpRequest, options?: any): boolean \| Promise<boolean> }`. Fail-closed: return `true` to allow, or throw / return anything else to deny with 403. |
 | `AuthorizedOptions` | type | `string \| AuthorizedObjectOptions`. |
 | `Gate`, `gate` | class / const | App-scoped permission checker: `allows()`, `denies()`, `authorize()`, `allowsAsync()`, `deniesAsync()`, `authorizeAsync()`, `forUser()`, `has()`. |
 | `GateCheck` | type | `(user: TUser, ...args: TArgs) => boolean \| Promise<boolean>`. |
@@ -583,7 +582,7 @@ Guide: [Configuration](/core-concept/configuration).
 | `GetConfig` | function | `GetConfig(ConfigClass)` returns the class's `config()` result; `GetConfig(token: string \| symbol)` returns the value registered for the token. |
 | `MeghConfigClass` | type | A `MeghConfig` subclass. |
 | `Environment` | class | Reads `.env` merged with `process.env` (which wins): `get(key)`, `getOrThrow(key)`, `getAll()`, and static `reload()` to re-read `.env`. |
-| `EnvironmentVariableNotFound` | class | Error thrown by `getOrThrow()` for a missing variable; the name is in `key`. |
+| `EnvironmentVariableError` | class | Error thrown by `getOrThrow()` for a missing variable; the name is in `key`. |
 
 ## ORM
 
@@ -592,7 +591,7 @@ Guides: [ORM](/advanced/orm), [Models](/advanced/orm/models), [Queries](/advance
 [Seeding](/advanced/orm/seeding), [Query builder](/advanced/orm/query-builder).
 
 The ORM ships inside `@meghjs/core` as a built-in plugin. Connect it with
-`app.useMeghORM()`.
+`app.useOrm()`.
 
 ### Models
 
@@ -655,7 +654,7 @@ For models that declare relations as fields instead of decorators.
 | `ormPlugin` | const | The ORM as a Megh plugin. Registered automatically. |
 | `setNamingStrategy` | function | `setNamingStrategy("preserve" \| "snake_case")`. |
 | `getNamingStrategy` | function | The current naming strategy. |
-| `DatabaseOptions` | interface | Settings for `useMeghORM()`. |
+| `DatabaseOptions` | interface | Settings for `useOrm()`. |
 | `ResolvedDatabaseOptions` | interface | Settings after the environment and URL are applied. |
 | `Dialect` | type | `"postgres" \| "mysql" \| "sqlite" \| "mssql"`. |
 | `PoolOptions` | interface | Connection pool settings. |
@@ -767,7 +766,7 @@ Guide: [Events](/advanced/events).
 | Export | Kind | Signature / description |
 | --- | --- | --- |
 | `MeghEvent` | abstract class | `new MyEvent(payload)`. Base class for events; sets `name` and `timestamp`. |
-| `MeghEventListener` | abstract class | `handler(event: TEvent): void \| Promise<void>`. Base class for listeners. |
+| `MeghEventListener` | abstract class | `handle(event: TEvent): void \| Promise<void>`. Base class for listeners. |
 | `EventDispatcher` | class | `dispatch(event: MeghEvent, option?: EventDispatchOptions): Promise<void>`. |
 | `EventRegistry` | class | `EventRegistry.getInstance()`, then `register(EventClass, listener)`, `once`, `unregister`, `getListeners`, `clear`. |
 | `EventQueue` | class | The in-memory queue for `queue: true` dispatches. `EventQueue.getInstance()`, `getFailedJobs()`, `clearFailed()`, `whenIdle()`. |
@@ -781,7 +780,7 @@ Guide: [Events](/advanced/events).
 | `BroadcastOption` | type | `SocketBroadcastOption \| false`. |
 | `SocketBroadcastOption` | type | `{ type: "socket"; channel: string; room?: string }`. |
 | `MeghEventInterface` | interface | `{ name: string; timestamp: number }`. |
-| `MeghEventListenerInterface` | interface | `{ handler(event): void \| Promise<void> }`. |
+| `MeghEventListenerInterface` | interface | `{ handle(event): void \| Promise<void> }`. |
 | `FailedEventJob` | interface | A listener that kept failing after its retries. |
 | `Broadcast` | interface | `{ to: string; private?: boolean; payload: any }`. |
 | `parseDelay` | function | `parseDelay(input: string \| number): number`. Parse a delay into milliseconds. |
@@ -792,11 +791,11 @@ Guide: [Queue](/advanced/queue).
 
 | Export | Kind | Signature / description |
 | --- | --- | --- |
-| `Queue` | decorator | `@Queue(config: QueueConfig)`. Register a `MeghQueue` subclass for DI and start its worker unless `worker: false`. |
+| `AppQueue` | decorator | `@AppQueue(config: QueueConfig)`. Register a `MeghQueue` subclass for DI and start its worker unless `worker: false`. |
 | `JobHandler` | decorator | `@JobHandler(name: string)`. Mark a method as the processor for a named job. |
 | `MeghQueue` | abstract class | Produces and consumes jobs: `add`, `delay`, `dispatch`, `getJob`, `getJobs`, `clean`, `pause`, `resume`, `close`, `raw`, `hasWorker`, `on`, `startWorker`, and the `name` and `transport` getters. `getJob`, `getJobs`, `clean`, `pause` and `resume` throw on `rabbitmq`. |
-| `MeghWorker` | decorator | `@MeghWorker(config: WorkerConfig)`. Register a standalone worker class. Doesn't start it. |
-| `MeghWorkerBase` | abstract class | `process(job: Job<T>): Promise<any>`. Base class for standalone workers; `start()`, `close()`, `isRunning()`. |
+| `AppWorker` | decorator | `@AppWorker(config: WorkerConfig)`. Register a standalone worker class. Doesn't start it. |
+| `MeghWorker` | abstract class | `process(job: Job<T>): Promise<any>`. Base class for standalone workers; `start()`, `close()`, `isRunning()`. |
 | `QueueConfig` | interface | `{ name, transport?, sync?, redis?, worker?, handler?, defaultJobOptions? }`. |
 | `WorkerConfig` | interface | `{ queue, transport?, sync?, redis?, concurrency?, autoStart? }`. |
 | `QueueTransportName` | type | `"memory" \| "redis" \| "rabbitmq"`. |
@@ -810,8 +809,8 @@ Guide: [Queue](/advanced/queue).
 | `resetMemoryQueues` | function | Clear every in-memory queue. For tests. |
 | `MemoryJob` | class | A job in the in-memory queue. |
 | `MemoryJobState` | type | `"waiting" \| "delayed" \| "active" \| "completed" \| "failed"`. |
-| `getRegisteredWorkers` | function | Every `@MeghWorker` class, in declaration order. |
-| `startRegisteredWorkers` | function | Resolve and start every `@MeghWorker` whose `autoStart` isn't `false`. The application calls it at boot. |
+| `getRegisteredWorkers` | function | Every `@AppWorker` class, in declaration order. |
+| `startRegisteredWorkers` | function | Resolve and start every `@AppWorker` whose `autoStart` isn't `false`. The application calls it at boot. |
 | `attachWorkerLogging` | function | `attachWorkerLogging(worker, queue)`. Log failed jobs and worker errors. |
 
 ```ts
@@ -880,7 +879,7 @@ Guide: [Mail](/advanced/mail).
 | `MailMessage` | interface | A built message: `from`, `to`, `cc`, `bcc`, `replyTo`, `subject`, `html?`, `text?`, `attachments`, `headers`. |
 | `MailEnvelope`, `MailContent`, `MailAttachment`, `MailAddress`, `MailAddressLike` | types | What a `Mailable` returns, and address forms. |
 | `SentMessage`, `QueuedMessage` | types | What `send()` and `queue()`/`later()` resolve to. |
-| `SmtpTransport`, `SendGridTransport`, `MailgunTransport`, `PostmarkTransport`, `ResendTransport`, `FailoverTransport`, `LogTransport`, `ArrayTransport` | classes | The built-in transports. |
+| `SmtpMailTransport`, `SendGridMailTransport`, `MailgunMailTransport`, `PostmarkMailTransport`, `ResendMailTransport`, `FailoverMailTransport`, `LogMailTransport`, `ArrayMailTransport` | classes | The built-in transports. |
 | `MailQueue` | class | The `MeghQueue` behind `queue()` and `later()`. |
 | `MailError` | class | A misconfiguration, or a mailable that cannot be built. |
 | `MailTransportError` | class | A provider refused the message: `provider`, `status`, `body`. |
@@ -929,7 +928,7 @@ Guide: [File uploads](/advanced/file-uploads).
 | Export | Kind | Description |
 | --- | --- | --- |
 | `FileStorage` | class | Saves uploaded files under a root directory (`<cwd>/storage/uploads` by default) with an upload policy. Injectable. |
-| `UploadFileFromRequest` | function | `UploadFileFromRequest(req: IRequest, options?)`. Save the request's file. Options: `saveAs?`, `dest?`, `preserveFilename?`, `allowedExtensions?`. `dest` defaults to `<cwd>/storage/uploads`. |
+| `UploadFileFromRequest` | function | `UploadFileFromRequest(req: HttpRequest, options?)`. Save the request's file. Options: `saveAs?`, `dest?`, `preserveFilename?`, `allowedExtensions?`. `dest` defaults to `<cwd>/storage/uploads`. |
 | `MultipartFile` | type | An uploaded file from `@fastify/multipart`. |
 | `UploadRejectedError` | class | Thrown by `save` / `saveAll` for a file the client has to change. `statusCode` is 415, 413 or 400. |
 | `FileStorageInterface` | interface | `transform`, `save`, `saveAll`, `remove`. |
@@ -1110,15 +1109,14 @@ MeghTest.clean(options?: ContainerResetOptions): void   // reset the container
 the same app shares that startup.
 
 `getController` and `getProvider` register `deps` in place of the class's
-constructor dependencies, in order. `Megh.createTestApplication(options)` is the
-same as `MeghTest.createTestApplication(options)`.
+constructor dependencies, in order.
 
 ## Types
 
 | Export | Kind | Description |
 | --- | --- | --- |
-| `IRequest` | interface | The request type handlers and middleware receive: Fastify's request with Megh's additions. |
-| `IResponse` | interface | Fastify's reply. |
+| `HttpRequest` | interface | The request type handlers and middleware receive: Fastify's request with Megh's additions. |
+| `HttpReply` | interface | Fastify's reply. |
 | `Constructor` | type | `new (...args: any[]) => T`. |
 
 ## Other exports

@@ -1,4 +1,4 @@
-import { Job, JobHandler, MeghQueue, Queue } from '@meghjs/core';
+import { AppQueue, Job, JobHandler, MeghQueue } from '@meghjs/core';
 
 /** The data each job on the "{QueueName}" queue carries. */
 export type {Base}Payload = {
@@ -8,7 +8,7 @@ export type {Base}Payload = {
 /**
  * The "{QueueName}" queue. It adds jobs and handles them.
  *
- * Register it in src/app.ts so its worker starts: `app.useWorker([{ClassName}])`.
+ * Register it in src/app.ts so its worker starts: `app.useWorkers([{ClassName}])`.
  * Then inject it and add jobs:
  *
  * @example
@@ -16,7 +16,7 @@ export type {Base}Payload = {
  *
  * await this.{varName}.add('{JobName}', { id: 1 });
  */
-@Queue({
+@AppQueue({
   name: '{QueueName}',
   // Jobs stay in this process's memory by default. In production, set
   // MEGH_QUEUE_TRANSPORT=redis (or rabbitmq) in .env, or choose it here:

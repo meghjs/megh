@@ -83,7 +83,7 @@ import { UserController } from './controllers/user.controller';
 
 const app = Megh.createApplication();
 
-app.useMeghORM();
+app.useOrm();
 app.useOpenApi({ info: { title: 'My API', version: '1.0.0' }, provider: 'scalar' });
 app.useMonitor();
 app.useControllers([UserController]);
@@ -169,10 +169,10 @@ export class UsersPageController {
 ```
 
 ```ts [Queues]
-import { Queue, MeghQueue, JobHandler, Job, Mailer } from '@meghjs/core';
+import { AppQueue, MeghQueue, JobHandler, Job, Mailer } from '@meghjs/core';
 import { WelcomeMail } from '../mail/welcome.mail';
 
-@Queue({ name: 'email' }) // memory in dev, Redis or RabbitMQ in production
+@AppQueue({ name: 'email' }) // memory in dev, Redis or RabbitMQ in production
 export class EmailQueue extends MeghQueue<{ email: string }> {
   constructor(private readonly mailer: Mailer) {
     super();

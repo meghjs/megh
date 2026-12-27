@@ -122,8 +122,8 @@ src/
   listeners/reserve-stock.listener.ts @Listener(OrderPlacedEvent, { group: 'inventory' })
   listeners/clear-catalog-cache.listener.ts   @Listener(StockChangedEvent, { broadcast: true })
   queues/email.queue.ts               producer only (worker: false)
-  queues/report.queue.ts              @Queue with @JobHandler('inventory'), @JobHandler('sales')
-  workers/email.worker.ts             @MeghWorker({ queue: 'email' })
+  queues/report.queue.ts              @AppQueue with @JobHandler('inventory'), @JobHandler('sales')
+  workers/email.worker.ts             @AppWorker({ queue: 'email' })
   tasks/stock-snapshot.task.ts        @Interval(30_000): once per tick across replicas
   services/catalog.service.ts         the per-process product cache
   services/activity.service.ts        the feed

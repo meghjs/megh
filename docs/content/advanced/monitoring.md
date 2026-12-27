@@ -96,7 +96,7 @@ runs the function.
 ### Kysely without the ORM
 
 The ORM times its queries on its own. If the app uses Kysely directly,
-without `app.useMeghORM()` or `app.useDatabase()`, call `instrumentKysely()`
+without `app.useOrm()` or `app.useDatabase()`, call `instrumentKysely()`
 once on the instance:
 
 ```ts

@@ -13,7 +13,7 @@ import { MeghTest } from "./testing";
 import { isFeature } from "./feature";
 import { Controller } from "../http/controller";
 import { Get } from "../http/route-methods";
-import { MeghMiddleware, UseMiddleware } from "../http/middleware";
+import { MeghMiddleware, UseMiddlewares } from "../http/middleware";
 import { Version } from "../http/versioning";
 import { ForbiddenException } from "../errors/http-exceptions";
 import { Injectable } from "../di";
@@ -52,7 +52,7 @@ class DenyAll extends MeghMiddleware {
 }
 
 @Controller("/invoices")
-@UseMiddleware(ControllerMw)
+@UseMiddlewares(ControllerMw)
 class InvoicesController {
   @Get("/")
   list() {

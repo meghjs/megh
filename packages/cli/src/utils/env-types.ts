@@ -29,7 +29,7 @@ export function pluginPackages(pkg: Dependencies, root?: string): string[] {
 
 /**
  * Contents of `megh-env.d.ts`. Each Megh plugin adds its app methods (such as
- * `app.useMeghORM()` from `@meghjs/orm`) through declaration merging, which
+ * `app.useOrm()` from `@meghjs/orm`) through declaration merging, which
  * TypeScript only sees once the plugin's types are part of the project.
  */
 export function envTypesFile(plugins: string[]): string {

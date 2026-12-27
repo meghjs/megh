@@ -32,16 +32,17 @@ import {
   REQUEST_BODY_FILE_KEY,
   REQUEST_BODY_FILES_KEY,
 } from "../common/container";
+import { warnDeprecated } from "../common/deprecated";
 import { SystemUseError } from "../common/exceptions/system-exception";
 import { sessionOf } from "../http/session";
-import { IRequest } from "./types";
+import { HttpRequest } from "./types";
 import type { MethodParamMeta, FuncRoute } from "./route-types";
 import {
   BadRequestException,
   ForbiddenException,
   NotFoundException,
   UnauthorizedException,
-  ValidationErrorException,
+  ValidationException,
 } from "../errors/http-exceptions";
 import type {
   AuthorizationDefault,
@@ -244,7 +245,7 @@ function validationError(
   value: unknown,
 ) {
   const issues = collapseMissing(errors, value);
-  return new ValidationErrorException(formatValidationMessage(issues), issues);
+  return new ValidationException(formatValidationMessage(issues), issues);
 }
 
 /**
@@ -1110,7 +1111,7 @@ export class MeghRouter {
         : this._resolveAuthenticators(authSchemes).map(
             (cls) => Container.get(cls) as any,
           );
-      // @UseMiddleware accepts classes (resolved through DI) or instances.
+      // @UseMiddlewares accepts classes (resolved through DI) or instances.
       const _resolvedBeforeMw: MeghMiddleware[] = beforeAuthMiddlewares.map(
         (m: any) =>
           typeof m === "function" ? Container.get<MeghMiddleware>(m) : m,
@@ -1238,7 +1239,7 @@ export class MeghRouter {
           handler:
             _fastHandler ??
             (async (req, res) => {
-              let reqClone = req as unknown as IRequest;
+              let reqClone = req as unknown as HttpRequest;
 
               // Order: global pre-auth middleware (preHandler hook) →
               // beforeAuth middleware → authentication → post-auth middleware
@@ -1247,7 +1248,7 @@ export class MeghRouter {
               if (_resolvedBeforeMw.length > 0) {
                 for (const mInst of _resolvedBeforeMw) {
                   reqClone = ((await mInst.invoke(reqClone, res)) ??
-                    reqClone) as IRequest;
+                    reqClone) as HttpRequest;
                   if (res.sent) return;
                 }
               }
@@ -1267,7 +1268,7 @@ export class MeghRouter {
               if (_resolvedMw.length > 0) {
                 for (const mInst of _resolvedMw) {
                   reqClone = ((await mInst.invoke(reqClone, res)) ??
-                    reqClone) as IRequest;
+                    reqClone) as HttpRequest;
                   if (res.sent) return;
                 }
               }
@@ -1421,7 +1422,7 @@ export class MeghRouter {
   }
 
   private _mapArgs(
-    req: IRequest,
+    req: HttpRequest,
     meta: MethodParamMeta,
   ): any[] | Promise<any[]> {
     // _argCount pre-computed at boot in _processMeta; no allocations here.
@@ -1489,7 +1490,7 @@ export class MeghRouter {
 
   /** Save the uploaded files and fill the `@UploadFile(s)` arguments. */
   private async _mapFiles(
-    req: IRequest,
+    req: HttpRequest,
     meta: MethodParamMeta,
     args: any[],
   ): Promise<any[]> {
@@ -1579,21 +1580,32 @@ export class MeghRouter {
     });
     const entry = () => this.rMap.get(routeKey)!;
 
+    const addMiddlewares = (
+      middlewares:
+        | MeghMiddleware
+        | Constructor<MeghMiddleware>
+        | (MeghMiddleware | Constructor<MeghMiddleware>)[],
+      options?: UseMiddlewareOptions,
+    ) => {
+      const list = Array.isArray(middlewares) ? middlewares : [middlewares];
+      if (options?.beforeAuth) {
+        (entry().beforeAuthMiddlewares ??= []).push(...list);
+      } else {
+        entry().middlewares.push(...list);
+      }
+    };
+
     const route = {
       /** Run middleware (classes or instances) before the handler (after auth by default). */
-      useMiddleware: (
-        middlewares:
-          | MeghMiddleware
-          | Constructor<MeghMiddleware>
-          | (MeghMiddleware | Constructor<MeghMiddleware>)[],
-        options?: UseMiddlewareOptions,
-      ) => {
-        const list = Array.isArray(middlewares) ? middlewares : [middlewares];
-        if (options?.beforeAuth) {
-          (entry().beforeAuthMiddlewares ??= []).push(...list);
-        } else {
-          entry().middlewares.push(...list);
-        }
+      useMiddlewares: (...args: Parameters<typeof addMiddlewares>) => {
+        addMiddlewares(...args);
+        return route;
+      },
+
+      /** @deprecated Use `useMiddlewares()`. Removed in 1.0. */
+      useMiddleware: (...args: Parameters<typeof addMiddlewares>) => {
+        warnDeprecated("route.useMiddleware()", "route.useMiddlewares()");
+        addMiddlewares(...args);
         return route;
       },
 
@@ -1746,9 +1758,10 @@ export class MeghRouter {
         // authentication → post-auth middleware → authorization →
         // interceptors → handler.
         handler: async (req, res) => {
-          let request = req as unknown as IRequest;
+          let request = req as unknown as HttpRequest;
           for (const mw of beforeAuthMiddlewares) {
-            request = ((await mw.invoke(request, res)) ?? request) as IRequest;
+            request = ((await mw.invoke(request, res)) ??
+              request) as HttpRequest;
             if (res.sent) return;
           }
           if (authns.length > 0) {
@@ -1763,7 +1776,8 @@ export class MeghRouter {
             }
           }
           for (const mw of middlewares) {
-            request = ((await mw.invoke(request, res)) ?? request) as IRequest;
+            request = ((await mw.invoke(request, res)) ??
+              request) as HttpRequest;
             if (res.sent) return;
           }
           if (requireUser && (request as any).user == null) {

@@ -20,7 +20,7 @@ npm install @meghjs/orm pg   # or: mysql2, better-sqlite3, tedious tarn
 `@meghjs/core` is a peer dependency: the app and the ORM share one copy, so
 install matching versions of both. Once installed, the plugin registers
 itself (through the `"megh"` entry in this package's `package.json`), and
-`app.useMeghORM()` is there.
+`app.useOrm()` is there.
 
 ## Use
 
@@ -39,7 +39,7 @@ export class User extends Model {
 }
 
 // app.ts
-app.useMeghORM(); // reads DATABASE_URL, or pass { dialect, host, ... }
+app.useOrm(); // reads DATABASE_URL, or pass { dialect, host, ... }
 
 const users = await User.where("email", "like", "%@acme.io").with("posts").orderBy("name").get();
 const ids = await DB.table("users").where("active", true).pluck("id");

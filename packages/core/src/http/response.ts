@@ -4,6 +4,7 @@
  * @email xtrinsic96@gmail.com
  * @url https://github.com/xtareq
  */
+import { warnDeprecated } from "../common/deprecated";
 import { withStatus } from "./results";
 import { shapeAs } from "../validator/serialize";
 
@@ -16,13 +17,23 @@ const RESPONSE_OPTIONS = {
   excludeExtraneousValues: true,
 };
 
+const warnHttpResponse = () =>
+  warnDeprecated("HttpResponse", "Results, with @Returns(Dto)");
+
 export interface IHttpResponse<T extends any> {
   message: string;
   data: T | null;
 }
 
+/**
+ * Responses shaped `{ message, data }`.
+ *
+ * @deprecated Use {@link Results}, with `@Returns(Dto)` to choose the fields.
+ * It sends `{ data }`, without `message`. Removed in 1.0.
+ */
 export class HttpResponse {
   static Ok<T>(obj: any, s?: ClassConstructor<T>): IHttpResponse<T> {
+    warnHttpResponse();
     if (s) {
       const isPaginated = obj?.hasOwnProperty("total");
       const dataToTransform = isPaginated ? obj.data : obj;
@@ -43,6 +54,7 @@ export class HttpResponse {
   }
 
   static Created<T>(obj: any, s?: ClassConstructor<T>): IHttpResponse<T> {
+    warnHttpResponse();
     if (s) {
       const transformedData = shapeAs(s, obj, RESPONSE_OPTIONS);
 
@@ -57,6 +69,7 @@ export class HttpResponse {
 
   /** Responds with 204 and an empty body. */
   static NoContent(): IHttpResponse<null> {
+    warnHttpResponse();
     return withStatus({ message: "no content", data: null }, 204);
   }
 }

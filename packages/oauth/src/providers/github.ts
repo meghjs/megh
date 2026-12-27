@@ -1,4 +1,4 @@
-import { OAuthError } from "../errors";
+import { OAuthException } from "../errors";
 import { isLocalUrl } from "../http";
 import type { OAuthProvider } from "../types";
 import { oauth2, str, type ProviderOptions } from "./oauth2";
@@ -71,7 +71,7 @@ export function github(options: GitHubOptions = {}): OAuthProvider {
         headers: { accept: "application/vnd.github+json" },
       });
       if (user.id === undefined || user.id === null) {
-        throw new OAuthError(
+        throw new OAuthException(
           "profile_failed",
           "github",
           "GitHub didn't return the account.",
@@ -94,7 +94,7 @@ export function github(options: GitHubOptions = {}): OAuthProvider {
         }
       } catch (error) {
         // No user:email scope: fall back to the public email, unverified.
-        if (!(error instanceof OAuthError) || error.reason !== "profile_failed")
+        if (!(error instanceof OAuthException) || error.reason !== "profile_failed")
           throw error;
       }
       if (!email) email = str(user.email);

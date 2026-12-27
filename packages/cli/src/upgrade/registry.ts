@@ -2,6 +2,7 @@ import type { Codemod } from "./codemod";
 import { codemods080, dependencies080 } from "./codemods/v0.8.0";
 import { codemods090 } from "./codemods/v0.9.0";
 import { codemods0100, dependencies0100 } from "./codemods/v0.10.0";
+import { codemods0110 } from "./codemods/v0.11.0";
 import { baseVersion, compareVersions } from "../utils/semver";
 
 /**
@@ -22,7 +23,7 @@ export type DependencyChange = {
   guide: string;
 };
 
-export const CODEMODS: Codemod[] = [...codemods080, ...codemods090, ...codemods0100];
+export const CODEMODS: Codemod[] = [...codemods080, ...codemods090, ...codemods0100, ...codemods0110];
 
 export const DEPENDENCY_CHANGES: DependencyChange[] = [dependencies080, dependencies0100];
 

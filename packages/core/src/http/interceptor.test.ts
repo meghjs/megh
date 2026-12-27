@@ -4,7 +4,7 @@ import { AppService } from "../common/decorators";
 import { fastPath } from "../common/utils/fast-path";
 import { MeghApplication } from "../core/application";
 import { MeghFeature } from "../core/feature";
-import type { IRequest } from "../core/types";
+import type { HttpRequest } from "../core/types";
 import { inject } from "../di";
 import {
   type ExceptionFilter,
@@ -24,7 +24,7 @@ import {
   Authorized,
   CanAuthorize,
   MeghMiddleware,
-  UseMiddleware,
+  UseMiddlewares,
 } from "./middleware";
 import { Body, Param } from "./params";
 import { Results } from "./results";
@@ -39,7 +39,7 @@ class Trace extends MeghInterceptor {
   constructor(private readonly name: string) {
     super();
   }
-  async intercept(_req: IRequest, next: Next) {
+  async intercept(_req: HttpRequest, next: Next) {
     events.push(`${this.name} in`);
     const result = await next();
     events.push(`${this.name} out`);
@@ -55,7 +55,7 @@ class Clock {
 @AppInterceptor
 class StampInterceptor extends MeghInterceptor {
   private readonly clock = inject(Clock);
-  async intercept(req: IRequest, next: Next) {
+  async intercept(req: HttpRequest, next: Next) {
     const result = (await next()) as object;
     return { ...result, at: this.clock.now(), path: req.url };
   }
@@ -70,7 +70,7 @@ class CachedInterceptor extends MeghInterceptor {
 
 @AppInterceptor
 class CatchInterceptor extends MeghInterceptor {
-  async intercept(_req: IRequest, next: Next) {
+  async intercept(_req: HttpRequest, next: Next) {
     try {
       return await next();
     } catch (error) {
@@ -81,7 +81,7 @@ class CatchInterceptor extends MeghInterceptor {
 
 @AppInterceptor
 class TwiceInterceptor extends MeghInterceptor {
-  async intercept(_req: IRequest, next: Next) {
+  async intercept(_req: HttpRequest, next: Next) {
     await next();
     return next();
   }
@@ -89,7 +89,7 @@ class TwiceInterceptor extends MeghInterceptor {
 
 @AppInterceptor
 class LeakInterceptor extends MeghInterceptor {
-  async intercept(_req: IRequest, next: Next) {
+  async intercept(_req: HttpRequest, next: Next) {
     return { ...((await next()) as object), password_hash: "HASH" };
   }
 }
@@ -98,7 +98,7 @@ class ReplaceInterceptor extends MeghInterceptor {
   constructor(private readonly value: unknown) {
     super();
   }
-  async intercept(_req: IRequest, next: Next) {
+  async intercept(_req: HttpRequest, next: Next) {
     await next();
     return this.value;
   }
@@ -112,7 +112,7 @@ class ErrorFilter implements ExceptionFilter<Error> {
 
 @AppMiddleware
 class TraceMiddleware extends MeghMiddleware {
-  async invoke(req: IRequest) {
+  async invoke(req: HttpRequest) {
     events.push("middleware");
     (req as unknown as Record<string, unknown>).tagged = "yes";
     return req;
@@ -121,7 +121,7 @@ class TraceMiddleware extends MeghMiddleware {
 
 @AppInterceptor
 class TagInterceptor extends MeghInterceptor {
-  async intercept(req: IRequest, next: Next) {
+  async intercept(req: HttpRequest, next: Next) {
     await next();
     return { tagged: (req as unknown as Record<string, unknown>).tagged };
   }
@@ -129,7 +129,7 @@ class TagInterceptor extends MeghInterceptor {
 
 @CanAuthorize
 class HeaderAuthorization {
-  authorize(req: IRequest) {
+  authorize(req: HttpRequest) {
     events.push("authorize");
     if (!req.headers["x-user"]) throw new UnauthorizedException("Sign in");
     return true;
@@ -155,7 +155,7 @@ class RoutesController {
     events.push("handler");
     return { ok: true };
   }
-  @UseMiddleware(TraceMiddleware)
+  @UseMiddlewares(TraceMiddleware)
   @Authorized()
   @Post("/pipeline")
   pipeline(@Body() body: AgeDto) {
@@ -165,7 +165,7 @@ class RoutesController {
   @Get("/sync/:id") sync(@Param("id") id: number) {
     return { id };
   }
-  @Get("/request") request(@MeghRequest() req: IRequest) {
+  @Get("/request") request(@MeghRequest() req: HttpRequest) {
     return { url: req.url };
   }
   @UseInterceptors(StampInterceptor) @Get("/di") di() {
@@ -210,7 +210,7 @@ class RoutesController {
   @UseInterceptors(new ReplaceInterceptor({ url: "/b" }))
   @Get("/redirect")
   redirect() {}
-  @UseMiddleware(TraceMiddleware)
+  @UseMiddlewares(TraceMiddleware)
   @UseInterceptors(TagInterceptor)
   @Post("/tag")
   tag(@Body() _body: NameDto) {

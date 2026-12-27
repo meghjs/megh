@@ -88,7 +88,7 @@ billingFeature.useControllers({ auto: true, path: 'src/modules/billing' });
 | `useExceptionFilters(...)` | the feature's routes only |
 | `useControllers([...])` / `({ auto, path? })` | the feature's controllers |
 | `useScheduler([...])` | scheduled tasks, started with the app's scheduler |
-| `useWorker([...])` | queue workers |
+| `useWorkers([...])` | queue workers |
 | `addHealthCheck(name, check)` | `GET /ready`, reported as `billing.stripe` |
 | `onInit` / `onReady` / `onClose` | run with the app's hooks |
 
@@ -96,7 +96,7 @@ The order for a route in a feature:
 
 - **Path:** global prefix → version (URI versioning) → feature prefix →
   controller path → route path.
-- **Middleware:** global → feature → controller (`@UseMiddleware`) → route.
+- **Middleware:** global → feature → controller (`@UseMiddlewares`) → route.
 - **[Interceptors](/core-concept/interceptors):** global → feature → controller → route,
   and back in reverse.
 - **Exception filters:** route → controller → feature → global.

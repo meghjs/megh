@@ -10,7 +10,7 @@ one the services it needs. Every service is created once and shared.
 
 ## Registering a service
 
-Mark a class with `@AppService` (or `@Injectable()`). Controllers, middleware,
+Mark a class with `@AppService`. Controllers, middleware,
 config classes and queue workers are registered by their own decorators.
 
 ```ts [src/services/mailer.service.ts]
@@ -201,7 +201,7 @@ Errors are `ContainerError`s and name the chain of classes being built:
 
 ```
 Cannot construct UserService -> MailerService: SmtpClient is not registered.
-Mark it with @Injectable() (or @AppService), or register an instance with
+Mark it with @AppService, or register an instance with
 MeghContainer.set(SmtpClient, value).
 ```
 

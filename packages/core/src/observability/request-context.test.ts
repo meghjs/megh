@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MeghApplication } from "../core/application";
-import type { IRequest } from "../core/types";
+import type { HttpRequest } from "../core/types";
 import { AppService } from "../common/decorators";
 import { MeghAuthentication } from "../security/authentication";
 import {
@@ -29,7 +29,7 @@ class TenantService {
 
 @AppService
 class HeaderAuthentication extends MeghAuthentication {
-  authenticate(req: IRequest) {
+  authenticate(req: HttpRequest) {
     const name = req.headers["x-user"];
     return name ? { name } : null;
   }
@@ -65,7 +65,7 @@ describe("requestContext (#141)", () => {
   const tenantApp = (options = {}) =>
     boot((app) => {
       const service = new TenantService();
-      app.mapGet("/tenant", async (req: IRequest) => {
+      app.mapGet("/tenant", async (req: HttpRequest) => {
         requestContext.set(TENANT, String(req.headers["x-tenant"]));
         return service.current();
       });

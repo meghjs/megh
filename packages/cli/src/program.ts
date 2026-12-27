@@ -230,7 +230,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
         "tasks, @Listener classes and the HTTP server don't. Ctrl+C or SIGTERM closes",
         "the workers and runs the onClose hooks.",
         "",
-        "  megh worker:run                    every app.useWorker([...]) worker",
+        "  megh worker:run                    every app.useWorkers([...]) worker",
         "  megh worker:run EmailWorker        one worker, by class name",
         "  megh worker:run email reports      by queue name",
         "  megh build && megh worker:run --build",
@@ -384,7 +384,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
       .option("--compiled", "Run the built .js files from the tsconfig outDir instead of compiling src/")
       .addHelpText(
         "after",
-        "\nConnects the way app.useMeghORM() does: from DATABASE_URL (or DB_DIALECT, DB_HOST,\n" +
+        "\nConnects the way app.useOrm() does: from DATABASE_URL (or DB_DIALECT, DB_HOST,\n" +
           "DB_NAME, ...) in the environment or .env, with optional settings in megh.database in\n" +
           "package.json. Migrations live in src/database/migrations; set megh.migrations to\n" +
           "change it. Sources are compiled with SWC first; with --compiled (or when there is no\n" +

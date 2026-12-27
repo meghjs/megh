@@ -7,13 +7,13 @@ import { Controller } from "../http/controller";
 import { Get } from "../http/route-methods";
 import { AuthUser } from "../http/params";
 import { MeghAuthentication } from "./authentication";
-import { IRequest } from "../core/types";
+import { HttpRequest } from "../core/types";
 
 type User = { id: number; name: string };
 
 @Injectable()
 class HeaderAuthentication extends MeghAuthentication<User> {
-  async authenticate(request: IRequest): Promise<User | null> {
+  async authenticate(request: HttpRequest): Promise<User | null> {
     const token = request.headers["x-token"];
     return token === "valid" ? { id: 1, name: "Tareq" } : null;
   }
@@ -30,7 +30,7 @@ class MeController {
 describe("MeghAuthentication", () => {
   it("resolves the user for valid credentials", async () => {
     const handler = new HeaderAuthentication();
-    const req = { headers: { "x-token": "valid" } } as unknown as IRequest;
+    const req = { headers: { "x-token": "valid" } } as unknown as HttpRequest;
 
     await expect(handler.authenticate(req)).resolves.toEqual({
       id: 1,
@@ -42,12 +42,12 @@ describe("MeghAuthentication", () => {
     const handler = new HeaderAuthentication();
 
     await expect(
-      handler.authenticate({ headers: {} } as unknown as IRequest),
+      handler.authenticate({ headers: {} } as unknown as HttpRequest),
     ).resolves.toBeNull();
     await expect(
       handler.authenticate({
         headers: { "x-token": "nope" },
-      } as unknown as IRequest),
+      } as unknown as HttpRequest),
     ).resolves.toBeNull();
   });
 });

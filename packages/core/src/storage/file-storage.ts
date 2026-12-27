@@ -9,7 +9,7 @@ import { SystemUseError } from "../common/exceptions/system-exception";
 import { SavedMultipartFile } from "@fastify/multipart";
 import { internalLogger } from "../observability/internal-logger";
 import {
-  InternalErrorException,
+  InternalServerErrorException,
   NotFoundException,
 } from "../common/exceptions/http-exceptions";
 import {
@@ -361,7 +361,7 @@ export class FileStorage implements FileStorageInterface {
       if (err?.code !== "EEXIST") this.removeFileSync(target);
       if (
         err instanceof SystemUseError ||
-        err instanceof InternalErrorException
+        err instanceof InternalServerErrorException
       ) {
         throw err;
       }
@@ -613,7 +613,7 @@ export class FileStorage implements FileStorageInterface {
       sharp = await import("sharp");
     } catch {
       out.destroy();
-      throw new InternalErrorException(
+      throw new InternalServerErrorException(
         "sharp module not found. Please install sharp to use image transformations.",
       );
     }
@@ -650,7 +650,7 @@ export class FileStorage implements FileStorageInterface {
     } catch (error: any) {
       if (error instanceof SystemUseError) throw error;
       log.error({ err: error }, "Image processing failed");
-      throw new InternalErrorException("Image processing failed");
+      throw new InternalServerErrorException("Image processing failed");
     }
   }
 
@@ -836,5 +836,7 @@ function notAllowed(filename: string): string {
 }
 
 function isOwnError(err: unknown): boolean {
-  return err instanceof SystemUseError || err instanceof InternalErrorException;
+  return (
+    err instanceof SystemUseError || err instanceof InternalServerErrorException
+  );
 }

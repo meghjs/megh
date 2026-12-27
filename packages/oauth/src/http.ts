@@ -1,5 +1,5 @@
 import { SystemUseError } from "./core";
-import { OAuthError, type OAuthErrorReason } from "./errors";
+import { OAuthException, type OAuthErrorReason } from "./errors";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
@@ -52,7 +52,7 @@ export interface HttpSettings {
 
 /**
  * A request to a provider. Returns the parsed JSON and the status; network
- * failures, timeouts and non-JSON answers become an `OAuthError`.
+ * failures, timeouts and non-JSON answers become an `OAuthException`.
  */
 export async function requestJson(
   url: string,
@@ -74,7 +74,7 @@ export async function requestJson(
       },
     });
   } catch {
-    throw new OAuthError(
+    throw new OAuthException(
       "provider_unreachable",
       settings.provider,
       `${settings.displayName} didn't answer. Try again.`,
@@ -88,7 +88,7 @@ export async function requestJson(
     body = undefined;
   }
   if (body === null || typeof body !== "object") {
-    throw new OAuthError(
+    throw new OAuthException(
       response.ok ? "provider_unreachable" : failure,
       settings.provider,
       `${settings.displayName} sent an unexpected answer (HTTP ${response.status}).`,

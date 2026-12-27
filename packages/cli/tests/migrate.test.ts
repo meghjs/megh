@@ -104,7 +104,7 @@ describe("migrate commands", () => {
     root = fs.mkdtempSync(path.join(base, "app-"));
     fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "app" }));
     fs.mkdirSync(path.join(root, "src", "database"), { recursive: true });
-    // No connection module: the CLI connects from DATABASE_URL, like app.useMeghORM().
+    // No connection module: the CLI connects from DATABASE_URL, like app.useOrm().
     fs.writeFileSync(
       path.join(root, ".env"),
       `DATABASE_URL=sqlite:${path.join(root, "db.sqlite")}\nDB_FILE=${path.join(root, "db.sqlite")}\n`,

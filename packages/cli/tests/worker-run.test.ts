@@ -21,9 +21,9 @@ const write = (file: string, content: string) => {
 
 // Each worker records that it started, then shuts the app down so the process exits.
 const worker = (cls: string, queue: string) => `import fs from "fs";
-import { MeghWorker, MeghWorkerBase } from "@meghjs/core";
-@MeghWorker({ queue: "${queue}", transport: "memory" })
-export class ${cls} extends MeghWorkerBase {
+import { AppWorker, MeghWorker } from "@meghjs/core";
+@AppWorker({ queue: "${queue}", transport: "memory" })
+export class ${cls} extends MeghWorker {
   async process() {}
   start() {
     fs.appendFileSync(process.env.EVENTS!, "start:${cls}\\n");
@@ -51,7 +51,7 @@ const app = Megh.createApplication();
 app.onInit(() => { fs.appendFileSync(process.env.EVENTS!, "init\\n"); });
 app.onReady(() => { fs.appendFileSync(process.env.EVENTS!, "ready\\n"); });
 app.onClose(() => { fs.appendFileSync(process.env.EVENTS!, "close\\n"); });
-app.useWorker([EmailWorker]);
+app.useWorkers([EmailWorker]);
 export default app;
 `,
   );

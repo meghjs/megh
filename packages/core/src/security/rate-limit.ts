@@ -6,7 +6,7 @@
  */
 import { isIPv6 } from "node:net";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { IRequest } from "../core/types";
+import type { HttpRequest } from "../core/types";
 import { TooManyRequestsException } from "../errors/http-exceptions";
 import { SKIP_GLOBAL_MIDDLEWARE } from "../observability/health";
 import { internalLogger } from "../observability/internal-logger";
@@ -44,7 +44,7 @@ export interface RouteRateLimitOptions {
   /** Window length. Defaults to the app's window, else one minute. */
   window?: RateLimitWindow;
   /** How to tell clients apart. Defaults to the app's key, else `request.ip`. */
-  key?: (request: IRequest) => string | Promise<string>;
+  key?: (request: HttpRequest) => string | Promise<string>;
 }
 
 /** Options for `app.useRateLimit()`. */
@@ -58,7 +58,7 @@ export interface RateLimitOptions extends RouteRateLimitOptions {
    * `server.trustProxy` to a hop count or the proxy's address (not `true`)
    * so that is the client's address.
    */
-  key?: (request: IRequest) => string | Promise<string>;
+  key?: (request: HttpRequest) => string | Promise<string>;
   /**
    * With the default key, IPv6 clients are counted per network prefix of
    * this many bits, since one host usually owns a whole /64 and could rotate
@@ -67,7 +67,7 @@ export interface RateLimitOptions extends RouteRateLimitOptions {
    */
   ipv6Subnet?: number;
   /** Return `true` to let a request through uncounted, e.g. an internal IP. */
-  skip?: (request: IRequest) => boolean | Promise<boolean>;
+  skip?: (request: HttpRequest) => boolean | Promise<boolean>;
   /** Where counts live. Defaults to memory. */
   store?: RateLimitStore;
   /**
@@ -286,7 +286,7 @@ export class RedisRateLimitStore implements RateLimitStore {
   ) {
     if (connection === null || typeof connection !== "object") {
       throw new TypeError(
-        "[Megh] RedisRateLimitStore takes connection options, e.g. new RedisRateLimitStore({ url: \"redis://localhost:6379\" }).",
+        '[Megh] RedisRateLimitStore takes connection options, e.g. new RedisRateLimitStore({ url: "redis://localhost:6379" }).',
       );
     }
     this.redis = new LazyRedis(connection, (err) =>
@@ -368,7 +368,7 @@ export function getDeclaredRateLimit(
 type ResolvedLimit = {
   max: number;
   windowMs: number;
-  key: (request: IRequest) => string | Promise<string>;
+  key: (request: HttpRequest) => string | Promise<string>;
   /** Prefix that keeps a route's own counts apart from the app's. */
   scope: string;
 };
@@ -411,7 +411,7 @@ function expandIPv6(address: string): number[] {
   );
 }
 
-const ipKey = (ipv6Subnet: number) => (request: IRequest) =>
+const ipKey = (ipv6Subnet: number) => (request: HttpRequest) =>
   rateLimitIpKey((request as unknown as FastifyRequest).ip, ipv6Subnet);
 
 /**
@@ -497,7 +497,7 @@ export function installRateLimit(
     async (request: FastifyRequest, reply: FastifyReply) => {
       const limit = limitFor(request);
       if (!limit) return;
-      const req = request as unknown as IRequest;
+      const req = request as unknown as HttpRequest;
       if (options.skip && (await options.skip(req))) return;
 
       let hit: RateLimitHit;

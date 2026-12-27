@@ -31,10 +31,13 @@ export {
   TestResponse,
 };
 
-// IRequest
+/**
+ * The request that handlers, middleware and authentication receive: Fastify's
+ * request, with loosely typed input and Megh's file fields.
+ */
 // We Omit properties that might conflict with FastifyRequest augmentation
 // specifically files and formData from @fastify/multipart
-export interface IRequest extends Omit<
+export interface HttpRequest extends Omit<
   FastifyRequest,
   "files" | "formData" | "file" | "saveRequestFiles"
 > {
@@ -66,8 +69,14 @@ export interface IRequest extends Omit<
   _argsCache?: Map<string, unknown[]>;
 }
 
-// IResponse
-export interface IResponse extends FastifyReply {}
+/** The reply handlers and middleware receive: Fastify's reply. */
+export interface HttpReply extends FastifyReply {}
+
+/** @deprecated Use {@link HttpRequest}. Removed in 1.0. */
+export interface IRequest extends HttpRequest {}
+
+/** @deprecated Use {@link HttpReply}. Removed in 1.0. */
+export interface IResponse extends HttpReply {}
 
 /**
  * Options for `useStaticFiles()`, passed to `@fastify/static`. The common ones

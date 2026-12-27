@@ -71,8 +71,8 @@ npx megh make:service invoice --feature billing
 |---|---|---|
 | `make:controller invoice --feature billing` | `src/features/billing/invoice.controller.ts` | `useControllers([...])` |
 | `make:task send-reminders --feature billing` | `src/features/billing/send-reminders.task.ts` | `useScheduler([...])` |
-| `make:worker payment --feature billing` | `src/features/billing/payment.worker.ts` | `useWorker([...])` |
-| `make:queue payment --feature billing` | `src/features/billing/payment.queue.ts` | `useWorker([...])` |
+| `make:worker payment --feature billing` | `src/features/billing/payment.worker.ts` | `useWorkers([...])` |
+| `make:queue payment --feature billing` | `src/features/billing/payment.queue.ts` | `useWorkers([...])` |
 
 A controller's route is relative to the feature's prefix: `invoice` gets
 `@Controller('/invoices')` and is served at `/billing/invoices`.
@@ -398,11 +398,11 @@ npx megh make:middleware auth
 Generates a class extending `MeghMiddleware`:
 
 ```ts [src/middlewares/auth.middleware.ts]
-import { AppMiddleware, MeghMiddleware, IRequest, IResponse } from '@meghjs/core';
+import { AppMiddleware, MeghMiddleware, HttpRequest, HttpReply } from '@meghjs/core';
 
 @AppMiddleware
 export class AuthMiddleware extends MeghMiddleware {
-  async invoke(req: IRequest, res?: IResponse) {
+  async invoke(req: HttpRequest, res?: HttpReply) {
     // your logic goes here
     return req;
   }
@@ -522,7 +522,7 @@ import { UserCreatedEvent } from '../events/user-created.event';
 
 @Listener(UserCreatedEvent)
 export class SendWelcomeEmailListener extends MeghEventListener<UserCreatedEvent> {
-  async handler(event: UserCreatedEvent): Promise<void> {
+  async handle(event: UserCreatedEvent): Promise<void> {
     // event.payload is the data; event.name and event.timestamp are set for you.
   }
 }
@@ -579,13 +579,13 @@ that both adds jobs and handles them, with a payload type and one
 defaults to the kebab-case name.
 
 ```ts [src/queues/order-export.queue.ts]
-import { Job, JobHandler, MeghQueue, Queue } from '@meghjs/core';
+import { AppQueue, Job, JobHandler, MeghQueue } from '@meghjs/core';
 
 export type OrderExportPayload = {
   id: number; // replace with what the job needs
 };
 
-@Queue({ name: 'order-export' })
+@AppQueue({ name: 'order-export' })
 export class OrderExportQueue extends MeghQueue<OrderExportPayload> {
   constructor() {
     super();
@@ -598,10 +598,10 @@ export class OrderExportQueue extends MeghQueue<OrderExportPayload> {
 }
 ```
 
-`make:worker` writes a `MeghWorkerBase` with `process()`, `onCompleted()` and
+`make:worker` writes a `MeghWorker` with `process()`, `onCompleted()` and
 `onFailed()`, for a queue another part of the system fills.
 
-Both print `app.useWorker([...])` if `src/app.ts` doesn't register the class.
+Both print `app.useWorkers([...])` if `src/app.ts` doesn't register the class.
 If neither `.env` nor `.env.example` sets `MEGH_QUEUE_TRANSPORT` or
 `MEGH_MESSAGING_TRANSPORT`, they also remind you that jobs run in memory until
 you pick a transport: set `MEGH_QUEUE_TRANSPORT=redis` (or `rabbitmq`) and

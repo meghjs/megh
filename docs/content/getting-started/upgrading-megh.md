@@ -41,7 +41,7 @@ Every export that started with `Avleon` now starts with `Megh`, and every
 |---|---|
 | `Avleon.createApplication()` | `Megh.createApplication()` |
 | `AvleonApplication`, `AvleonContainer`, `AvleonConfig`, `AvleonTest`, ... | `MeghApplication`, `MeghContainer`, `MeghConfig`, `MeghTest`, ... |
-| `@AvleonWorker`, `AvleonEvent`, `AvleonRepository`, ... | `@MeghWorker`, `MeghEvent`, `MeghRepository`, ... |
+| `@AvleonWorker`, `AvleonEvent`, `AvleonRepository`, ... | `@AppWorker`, `MeghEvent`, `MeghRepository`, ... |
 | `AVLEON_KNEX_DB` | `MEGH_KNEX_DB` |
 
 On macOS or Linux, this rewrites a typical project in one pass. Commit first,

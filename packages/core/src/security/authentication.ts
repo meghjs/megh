@@ -6,7 +6,7 @@
  */
 import { AUTHENTICATION_META_KEY } from "../common/container";
 import { Constructor } from "../common/helpers";
-import { IRequest } from "../core/types";
+import { HttpRequest } from "../core/types";
 
 /**
  * Base class for an authentication handler.
@@ -25,7 +25,7 @@ import { IRequest } from "../core/types";
  * ```ts
  * @AppService
  * class JwtAuthentication extends MeghAuthentication<User> {
- *   async authenticate(request: IRequest) {
+ *   async authenticate(request: HttpRequest) {
  *     const header = request.headers.authorization;
  *     if (!header?.startsWith("Bearer ")) return null;
  *     return verifyToken(header.slice(7));
@@ -47,7 +47,7 @@ export abstract class MeghAuthentication<TUser = any> {
    *          carries no valid credentials.
    */
   abstract authenticate(
-    request: IRequest,
+    request: HttpRequest,
   ): TUser | null | undefined | Promise<TUser | null | undefined>;
 }
 

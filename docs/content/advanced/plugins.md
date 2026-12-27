@@ -10,7 +10,7 @@ the container, lifecycle hooks, health checks, or Fastify hooks that run on
 every request. First-party packages such as [`@meghjs/ai`](/ai/tools)
 (`app.tools()`, `app.useTools()`, `app.useMcp()`, `app.useAgents()`) and
 [`@meghjs/data`](/advanced/database) (`app.useKnex()`, `app.useTypeORM()`) are
-plugins, and so is the built-in `@meghjs/orm` (`app.useMeghORM()`).
+plugins, and so is the built-in `@meghjs/orm` (`app.useOrm()`).
 
 Write a plugin when the feature has to hook into the app itself. For code your
 routes call, a [service](/core-concept/dependency-injection) is enough, and for

@@ -1,5 +1,5 @@
 /**
- * Connection settings for `app.useMeghORM()` and `megh migrate`: given
+ * Connection settings for `app.useOrm()` and `megh migrate`: given
  * directly, read from the environment, or both (given settings win).
  */
 import type { NamingStrategy } from "./naming";
@@ -148,7 +148,7 @@ export function resolveDatabaseOptions(
     throw new DatabaseConfigError(
       merged.url
         ? `Can't tell the database from the URL "${redact(merged.url)}". Start it with postgres://, mysql://, mssql:// or sqlite:, or set the dialect.`
-        : "No database configured. Set DATABASE_URL (or DB_DIALECT and DB_HOST, DB_NAME, …) in the environment, or pass the settings to app.useMeghORM({ dialect, url }).",
+        : "No database configured. Set DATABASE_URL (or DB_DIALECT and DB_HOST, DB_NAME, …) in the environment, or pass the settings to app.useOrm({ dialect, url }).",
     );
   }
   if (!DIALECTS.includes(dialect)) {

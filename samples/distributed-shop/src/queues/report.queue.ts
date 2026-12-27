@@ -1,4 +1,4 @@
-import { Job, JobHandler, MeghQueue, Queue } from "@meghjs/core";
+import { AppQueue, Job, JobHandler, MeghQueue } from "@meghjs/core";
 import { Order } from "../models/order.model";
 import { Product } from "../models/product.model";
 import { ActivityService } from "../services/activity.service";
@@ -7,9 +7,9 @@ export type ReportPayload = { requestedOn: string };
 
 /**
  * A queue that adds and handles its own jobs. The web replicas only add them
- * (they don't register it with useWorker); the worker process runs the handlers.
+ * (they don't register it with useWorkers); the worker process runs the handlers.
  */
-@Queue({ name: "reports", worker: { concurrency: 1 } })
+@AppQueue({ name: "reports", worker: { concurrency: 1 } })
 export class ReportQueue extends MeghQueue<ReportPayload> {
   constructor(private readonly activity: ActivityService) {
     super();

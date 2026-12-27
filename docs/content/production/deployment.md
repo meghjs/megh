@@ -223,7 +223,7 @@ compiles `src/` with SWC instead.
 `NODE_ENV=production` unless you add `--force`.
 
 To migrate without `@meghjs/cli` in the image, compile a small script with
-the app. It uses the same connection settings as `useMeghORM()`:
+the app. It uses the same connection settings as `useOrm()`:
 
 ```ts [src/migrate.ts]
 import path from 'path';

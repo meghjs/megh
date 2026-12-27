@@ -4,16 +4,16 @@ import os from "os";
 import path from "path";
 import { LoggerService } from "../observability/logger";
 import {
-  ArrayTransport,
-  FailoverTransport,
+  ArrayMailTransport,
+  FailoverMailTransport,
   Mailable,
   MailError,
   Mailer,
   MailTransportError,
-  MailgunTransport,
-  PostmarkTransport,
-  ResendTransport,
-  SendGridTransport,
+  MailgunMailTransport,
+  PostmarkMailTransport,
+  ResendMailTransport,
+  SendGridMailTransport,
   mailConfigFromEnv,
   resolveMailConfig,
   type MailAttachment,
@@ -86,7 +86,7 @@ describe("SendGrid", () => {
   it("posts the v3 mail/send shape", async () => {
     reply = () =>
       new Response(null, { status: 202, headers: { "X-Message-Id": "sg-1" } });
-    const result = await new SendGridTransport({
+    const result = await new SendGridMailTransport({
       transport: "sendgrid",
       apiKey: "SG.key",
     }).send(await message());
@@ -132,7 +132,7 @@ describe("SendGrid", () => {
   it("uses reply_to_list for several reply-to addresses, and a custom endpoint", async () => {
     const m = await message();
     m.replyTo.push({ address: "help@x.io" });
-    await new SendGridTransport({
+    await new SendGridMailTransport({
       transport: "sendgrid",
       apiKey: "k",
       endpoint: "https://api.eu.sendgrid.com/",
@@ -148,7 +148,7 @@ describe("SendGrid", () => {
   it("reports a rejection with its status and body", async () => {
     reply = () =>
       new Response("{\"errors\":[{\"message\":\"bad from\"}]}", { status: 400 });
-    const err = await new SendGridTransport({
+    const err = await new SendGridMailTransport({
       transport: "sendgrid",
       apiKey: "k",
     })
@@ -165,7 +165,7 @@ describe("SendGrid", () => {
       throw new TypeError("fetch failed");
     };
     await expect(
-      new SendGridTransport({ transport: "sendgrid", apiKey: "k" }).send(
+      new SendGridMailTransport({ transport: "sendgrid", apiKey: "k" }).send(
         await message(),
       ),
     ).rejects.toThrow("SendGrid could not be reached: fetch failed");
@@ -175,7 +175,7 @@ describe("SendGrid", () => {
 describe("Mailgun", () => {
   it("posts form data with one field per address", async () => {
     reply = () => Response.json({ id: "<mg-1@mg.x.io>", message: "Queued" });
-    const result = await new MailgunTransport({
+    const result = await new MailgunMailTransport({
       transport: "mailgun",
       apiKey: "mg-key",
       domain: "mg.x.io",
@@ -206,7 +206,7 @@ describe("Postmark", () => {
   it("posts the email shape", async () => {
     reply = () =>
       Response.json({ ErrorCode: 0, Message: "OK", MessageID: "pm-1" });
-    const result = await new PostmarkTransport({
+    const result = await new PostmarkMailTransport({
       transport: "postmark",
       token: "pm-token",
       messageStream: "outbound",
@@ -244,7 +244,7 @@ describe("Postmark", () => {
 
   it("treats a non-zero ErrorCode as a failure, and a 422 too", async () => {
     const send = async () =>
-      new PostmarkTransport({ transport: "postmark", token: "t" }).send(
+      new PostmarkMailTransport({ transport: "postmark", token: "t" }).send(
         await message(),
       );
     reply = () =>
@@ -264,7 +264,7 @@ describe("Postmark", () => {
 describe("Resend", () => {
   it("posts the emails shape", async () => {
     reply = () => Response.json({ id: "re-1" });
-    const result = await new ResendTransport({
+    const result = await new ResendMailTransport({
       transport: "resend",
       apiKey: "re_key",
     }).send(await message());
@@ -325,7 +325,9 @@ describe("attachments and addresses", () => {
     try {
       const m = await message();
       m.attachments = [{ path: file }];
-      await new ResendTransport({ transport: "resend", apiKey: "k" }).send(m);
+      await new ResendMailTransport({ transport: "resend", apiKey: "k" }).send(
+        m,
+      );
       expect(json().attachments).toEqual([
         { filename: "report.csv", content: b64("a,b") },
       ]);
@@ -475,7 +477,7 @@ describe("failover", () => {
     const info = vi.fn();
     vi.spyOn(LoggerService, "child").mockReturnValue({ warn, info } as any);
     const primary = failing("SendGrid is down");
-    const backup = new ArrayTransport();
+    const backup = new ArrayMailTransport();
     Mailer.configure({
       default: "main",
       from: "h@x.io",
@@ -505,7 +507,7 @@ describe("failover", () => {
       warn: vi.fn(),
       info: vi.fn(),
     } as any);
-    const transport = new FailoverTransport(["a", "b"], async (name) => {
+    const transport = new FailoverMailTransport(["a", "b"], async (name) => {
       throw new Error(`${name} down`);
     });
     const err = await transport.send(await message()).catch((e) => e);

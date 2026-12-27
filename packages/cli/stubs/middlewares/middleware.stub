@@ -1,8 +1,8 @@
-import { AppMiddleware, MeghMiddleware, IRequest, IResponse } from '@meghjs/core';
+import { AppMiddleware, MeghMiddleware, HttpRequest, HttpReply } from '@meghjs/core';
 
 @AppMiddleware
 export class {ClassName} extends MeghMiddleware {
-  async invoke(req: IRequest, res?: IResponse) {
+  async invoke(req: HttpRequest, res?: HttpReply) {
     // your logic goes here
     return req;
   }

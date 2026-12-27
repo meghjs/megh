@@ -9,7 +9,7 @@
  */
 {Decorator}
 export class {ClassName} extends MeghEventListener<{EventClass}> {
-  async handler(event: {EventClass}): Promise<void> {
+  async handle(event: {EventClass}): Promise<void> {
     // event.payload is the data; event.name and event.timestamp are set for you.
   }
 }

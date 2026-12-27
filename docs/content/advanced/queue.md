@@ -49,7 +49,7 @@ the `npm install` command. (Before 0.10 these came with `@meghjs/core`.)
 
 Megh picks a transport in this order:
 
-1. the `transport` option on `@Queue` or `@MeghWorker`;
+1. the `transport` option on `@AppQueue` or `@AppWorker`;
 2. `setQueueTransport()`;
 3. the `MEGH_QUEUE_TRANSPORT` environment variable;
 4. `MEGH_MESSAGING_TRANSPORT`, so queues follow [messaging](/advanced/messaging);
@@ -78,18 +78,18 @@ Jobs in memory vanish on restart and never reach other replicas.
 
 ## A queue
 
-Extend `MeghQueue<T>` and decorate it with `@Queue`. `T` is the shape of the
+Extend `MeghQueue<T>` and decorate it with `@AppQueue`. `T` is the shape of the
 job payload.
 
 ```ts [queues/email.queue.ts]
-import { MeghQueue, Queue, JobHandler, Job } from '@meghjs/core';
+import { MeghQueue, AppQueue, JobHandler, Job } from '@meghjs/core';
 
 export type EmailPayload = {
   to: string;
   subject: string;
 };
 
-@Queue({
+@AppQueue({
   name: 'email',
   transport: 'redis',
   redis: { url: process.env.REDIS_URL },
@@ -115,7 +115,7 @@ export class EmailQueue extends MeghQueue<EmailPayload> {
 environment.
 
 ::: warning
-A `@Queue` class must declare a constructor that calls
+An `@AppQueue` class must declare a constructor that calls
 `super()`. Without one, resolving it through dependency injection gives it the
 wrong queue name. Inject other services through the same constructor.
 :::
@@ -124,7 +124,7 @@ Each `@JobHandler('name')` handles jobs added under that name. For jobs added
 without a name — or with a name no handler matches — define a `handler` method
 on the class, or pass `handler` in the decorator config.
 
-`@Queue` options:
+`@AppQueue` options:
 
 | Option | Description |
 |--------|-------------|
@@ -138,7 +138,7 @@ on the class, or pass `handler` in the decorator config.
 
 ### Registering
 
-`useWorker` registers the class. Its worker starts when the app starts, after
+`useWorkers` registers the class. Its worker starts when the app starts, after
 the `onInit` hooks, so the database and config are ready for the first job.
 Workers are closed automatically when the app shuts down. To run them in a
 process of their own, see [Running workers on their own](#running-workers-on-their-own).
@@ -149,7 +149,7 @@ import { EmailQueue } from './queues/email.queue';
 
 const app = Megh.createApplication();
 
-app.useWorker([EmailQueue]);
+app.useWorkers([EmailQueue]);
 
 export default app;
 ```
@@ -214,7 +214,7 @@ When another process consumes the jobs, pass `worker: false`. The queue only
 adds jobs and never starts a worker:
 
 ```ts
-@Queue({ name: 'report', worker: false })
+@AppQueue({ name: 'report', worker: false })
 export class ReportProducer extends MeghQueue<ReportPayload> {
   constructor() {
     super();
@@ -224,22 +224,22 @@ export class ReportProducer extends MeghQueue<ReportPayload> {
 
 ## A worker
 
-When the producer lives elsewhere, extend `MeghWorkerBase<T>` and point
-`@MeghWorker` at the queue name. Implement `process`; the lifecycle hooks are
+When the producer lives elsewhere, extend `MeghWorker<T>` and point
+`@AppWorker` at the queue name. Implement `process`; the lifecycle hooks are
 optional.
 
 ```ts [workers/report.worker.ts]
-import { MeghWorker, MeghWorkerBase, Job } from '@meghjs/core';
+import { AppWorker, MeghWorker, Job } from '@meghjs/core';
 
 export type ReportPayload = { reportId: number };
 
-@MeghWorker({
+@AppWorker({
   queue: 'report',
   concurrency: 5,
   transport: 'redis',
   redis: { url: process.env.REDIS_URL },
 })
-export class ReportWorker extends MeghWorkerBase<ReportPayload> {
+export class ReportWorker extends MeghWorker<ReportPayload> {
   async process(job: Job<ReportPayload>) {
     return { generated: job.data.reportId };
   }
@@ -257,11 +257,11 @@ export class ReportWorker extends MeghWorkerBase<ReportPayload> {
 Register it the same way:
 
 ```ts
-app.useWorker([EmailQueue, ReportWorker]);
+app.useWorkers([EmailQueue, ReportWorker]);
 ```
 
-Decorating a class with `@MeghWorker` does not start it. A worker
-starts when the app starts, if it is registered with `app.useWorker([...])`,
+Decorating a class with `@AppWorker` does not start it. A worker
+starts when the app starts, if it is registered with `app.useWorkers([...])`,
 or when you call `.start()` yourself. `isRunning()` tells you whether it has
 started.
 
@@ -275,7 +275,7 @@ HTTP server. Scale it apart from the app, or keep slow jobs off the
 web process:
 
 ```sh
-npx megh worker:run                  # every worker app.useWorker([...]) registers
+npx megh worker:run                  # every worker app.useWorkers([...]) registers
 npx megh worker:run ReportWorker     # one worker, by class name
 npx megh worker:run email report     # by queue name
 ```
@@ -286,7 +286,7 @@ services as the app, and calls `app.runWorkers()`:
 1. The env and config checks, features and `onInit` hooks run (the database
    connects).
 2. The workers start: all of them, or the ones named. A name can also pick a
-   `@MeghWorker` class in a `*.worker.ts` file that the app doesn't register.
+   `@AppWorker` class in a `*.worker.ts` file that the app doesn't register.
 3. Ctrl+C or `SIGTERM` closes the workers and runs the `onClose` hooks.
 
 Controllers, scheduled tasks, `@Listener` classes, the `onReady` hooks and
@@ -315,7 +315,7 @@ should run, for example behind an environment variable:
 
 ```ts [app.ts]
 if (process.env.RUN_WORKERS !== 'false') {
-  app.useWorker([EmailQueue, ReportWorker]);
+  app.useWorkers([EmailQueue, ReportWorker]);
 }
 ```
 
