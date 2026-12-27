@@ -21,6 +21,7 @@ import {
 import { createDatabase, pingDatabase, verifyConnection } from "./connect";
 import { setConnection } from "./connection";
 import { setNamingStrategy } from "./naming";
+import { repeatedQueryLog } from "./repeated-queries";
 
 function isConfigClass(value: unknown): value is MeghConfigClass {
   return typeof value === "function" && value.prototype instanceof MeghConfig;
@@ -61,7 +62,13 @@ export const ormPlugin = definePlugin({
           : options;
         const resolved = resolveDatabaseOptions(given, readEnv(ctx));
         if (resolved.naming) setNamingStrategy(resolved.naming);
-        const db = createDatabase(resolved);
+        const limit = resolved.warnRepeatedQueries;
+        const db = createDatabase(
+          resolved,
+          ctx.app.isDevelopment() && limit !== false
+            ? repeatedQueryLog((message) => ctx.logger.warn(message), limit)
+            : undefined,
+        );
         setConnection(db);
         ctx.onInit(async () => {
           await verifyConnection(db, resolved);

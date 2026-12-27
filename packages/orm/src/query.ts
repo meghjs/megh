@@ -37,6 +37,7 @@ import {
   morphTypeOf,
   type RelationDefinition,
 } from "./relations";
+import { withoutCounting } from "./repeated-queries";
 import { hydrate, tableOf, withTimestamps } from "./state";
 import type {
   ColumnKeys,
@@ -1296,7 +1297,9 @@ export class ModelQuery<
       if (query.selected && !query.selected.includes(pkProp)) {
         query.selected.push(pkProp);
       }
-      const rows = await query.limit(size).offset(0).get();
+      const rows = await withoutCounting(() =>
+        query.limit(size).offset(0).get(),
+      );
       if (rows.length === 0) return;
       yield rows;
       if (rows.length < size) return;

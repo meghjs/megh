@@ -24,6 +24,8 @@ export {
   Environment,
   definePlugin,
   instrumentKysely,
+  createContextKey,
+  requestContext,
   registerSchemaProvider,
   setMessagingStore,
   OUTBOX_TABLE,

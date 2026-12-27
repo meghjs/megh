@@ -3,7 +3,7 @@
  * create one themselves. Kysely ships with Megh; the database driver is the
  * app's own dependency and is loaded from it.
  */
-import type { Dialect as KyselyDialect, Kysely } from "kysely";
+import type { Dialect as KyselyDialect, Kysely, LogEvent } from "kysely";
 import { loadPackageFromClient } from "./core";
 import { kysely } from "./engine";
 import {
@@ -234,9 +234,16 @@ const FACTORIES: Record<
 };
 
 /** A connection for `options`. Nothing connects until the first query. */
-export function createDatabase(options: ResolvedDatabaseOptions): Kysely<any> {
+export function createDatabase(
+  options: ResolvedDatabaseOptions,
+  /** Called after every query. */
+  log?: (event: LogEvent) => void,
+): Kysely<any> {
   const { Kysely: KyselyClass } = kysely();
-  return new KyselyClass<any>({ dialect: FACTORIES[options.dialect](options) });
+  return new KyselyClass<any>({
+    dialect: FACTORIES[options.dialect](options),
+    ...(log && { log }),
+  });
 }
 
 /** Run a trivial query, so a wrong host or password fails at startup with a clear message. */
