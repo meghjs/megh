@@ -11,7 +11,7 @@ import {
   type GlobalMiddlewareOptions,
   type UseAuthorizationOptions,
 } from "../http/middleware";
-import type { StaticFileOptions } from "./types";
+import type { IRequest, IResponse, StaticFileOptions } from "./types";
 import type { MeghRouter } from "./router";
 import { MeghConfig } from "../config/config";
 import type { AuthenticationHandlers } from "../security/authentication";
@@ -131,6 +131,15 @@ export type AuthorizationHandlers =
 
 /** Any route handler: Megh injects its arguments, so their types are free. */
 export type RouteHandler = (...args: never[]) => unknown;
+
+/** An inline route's handler: called with the request and the response. */
+export type InlineHandler = (req: IRequest, res: IResponse) => unknown;
+
+/** `app.mapGet()` and the others. `(req) => ...` gets a typed request. */
+export interface MapInlineRoute {
+  (path: string, fn: InlineHandler): InlineRoute;
+  <T extends RouteHandler>(path: string, fn: T): InlineRoute;
+}
 
 /**
  * What `app.mapGet()` and the other inline-route methods return: chain
@@ -274,11 +283,11 @@ export interface IMeghApplication {
   useSocketIo: (options?: SocketIoOptions) => this;
 
   // all map
-  mapGet: <T extends RouteHandler>(path: string, fn: T) => InlineRoute;
-  mapPost: <T extends RouteHandler>(path: string, fn: T) => InlineRoute;
-  mapPut: <T extends RouteHandler>(path: string, fn: T) => InlineRoute;
-  mapPatch: <T extends RouteHandler>(path: string, fn: T) => InlineRoute;
-  mapDelete: <T extends RouteHandler>(path: string, fn: T) => InlineRoute;
+  mapGet: MapInlineRoute;
+  mapPost: MapInlineRoute;
+  mapPut: MapInlineRoute;
+  mapPatch: MapInlineRoute;
+  mapDelete: MapInlineRoute;
 
   // lifecycle
   /** Run during `run()`, after the database connects and before the server listens. */

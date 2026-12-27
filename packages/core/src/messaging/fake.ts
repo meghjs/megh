@@ -37,6 +37,9 @@ function describe(target: AnyClass | string): string {
 export class MessagingFake {
   private readonly records: FakeRecord[] = [];
 
+  /** @param undo - What `restore()` does; set by `Messaging.fake()`. */
+  constructor(private readonly undo?: () => void) {}
+
   /** @internal Called by the bus, the dispatcher and queues while faked. */
   record(entry: FakeRecord): void {
     this.records.push(entry);
@@ -186,6 +189,58 @@ export class MessagingFake {
         `Expected no jobs, but ${jobs.length} were queued. ${this.summary()}`,
       );
     }
+  }
+
+  // ── The same names as the other fakes ────────────────────────────────────
+  // `Mailer`, `Notifier` and `Storage` fakes assert with `assert*`.
+
+  /** Same as {@link expectDispatched}. */
+  assertDispatched<E = any>(
+    event: AnyClass | string,
+    where?: ((event: E) => boolean) | number,
+    times?: number,
+  ): void {
+    this.expectDispatched<E>(event, where, times);
+  }
+
+  /** Same as {@link expectNotDispatched}. */
+  assertNotDispatched<E = any>(
+    event: AnyClass | string,
+    where?: (event: E) => boolean,
+  ): void {
+    this.expectNotDispatched<E>(event, where);
+  }
+
+  /** Same as {@link expectNothingDispatched}. */
+  assertNothingDispatched(): void {
+    this.expectNothingDispatched();
+  }
+
+  /** Same as {@link expectPublished}. */
+  assertPublished<T = any>(
+    type: string,
+    where?: (data: T, envelope: MessageEnvelope<T>) => boolean,
+  ): void {
+    this.expectPublished<T>(type, where);
+  }
+
+  /** Same as {@link expectQueued}. */
+  assertQueued<T = any>(
+    queue: AnyClass | string,
+    jobName?: string,
+    where?: (data: T) => boolean,
+  ): void {
+    this.expectQueued<T>(queue, jobName, where);
+  }
+
+  /** Same as {@link expectNothingQueued}. */
+  assertNothingQueued(): void {
+    this.expectNothingQueued();
+  }
+
+  /** Stop faking; same as `Messaging.restore()`. */
+  restore(): void {
+    this.undo?.();
   }
 
   private summary(): string {

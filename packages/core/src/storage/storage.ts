@@ -113,7 +113,7 @@ export class Storage {
    */
   static fake(name?: string): FakeDisk {
     const diskName = name ?? Storage.defaultDisk;
-    const fake = new FakeDisk(diskName);
+    const fake = new FakeDisk(diskName, () => Storage.restore(diskName));
     Storage.fakes.set(diskName, fake);
     return fake;
   }
