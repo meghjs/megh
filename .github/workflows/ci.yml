@@ -42,8 +42,9 @@ jobs:
         run: npm run build
       - name: Type-check
         run: npm run typecheck
-      # The TypeScript examples in the docs, against the packages just built.
-      - name: Docs snippets
+      # Every export is documented, and the examples in the docs type-check
+      # against the packages just built.
+      - name: Docs exports and snippets
         run: npm run docs:check
       - name: Lint
         run: npm run lint

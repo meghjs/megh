@@ -1,6 +1,10 @@
 import "reflect-metadata";
 
-/** Metadata key of `@Tool()`. `megh route:list` reads it by this description. */
+/**
+ * Metadata key of `@Tool()`. `megh route:list` reads it by this description.
+ *
+ * @internal
+ */
 export const TOOL_META_KEY = Symbol.for("megh:tool");
 
 export interface ToolOptions {

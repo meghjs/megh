@@ -8,6 +8,6 @@
     // Some type-level tests keep unused names on purpose.
     "noUnusedLocals": false
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "tests/**/*"],
   "exclude": ["node_modules", "dist"]
 }

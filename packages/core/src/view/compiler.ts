@@ -214,6 +214,8 @@ function toProps(attrs: string): string {
  * `{{-- comments --}}` are copied as they are, so a tag mentioned in a comment
  * is never compiled. An unterminated comment runs to the end of the source and
  * is left for the lexer to report.
+ *
+ * @internal
  */
 export function compileComponentTags(src: string): string {
   return src

@@ -412,6 +412,8 @@ export function packageJson(
     build: "megh build",
     // Not `megh start`: the CLI isn't there after `npm ci --omit=dev`.
     start: "node --enable-source-maps dist/serve.js",
+    // The app and its tests; `build` leaves the tests out.
+    typecheck: "tsc --noEmit",
   };
   if (!minimal) {
     Object.assign(scripts, {

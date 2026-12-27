@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { findProjectRoot } from "@meghjs/cli";
 
+/** @internal */
 export type CliResult = { exitCode: number; stdout: string; stderr: string };
 
 /** How long one CLI call may run before it is killed. */
@@ -15,6 +16,8 @@ const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
  * Resolve the project a tool works on: the given directory, else the server's
  * default (`MEGH_PROJECT_ROOT` or the directory it was started in). Walks up
  * to the nearest `package.json`, like the CLI does.
+ *
+ * @internal
  */
 export function resolveProject(cwd: string | undefined, fallback: string): string {
   const start = path.resolve(fallback, cwd ?? ".");
@@ -41,6 +44,8 @@ function resolveFrom(root: string, pkg: string, file: string): string | null {
  * The `megh` executable to run. Prefers the CLI installed in the project, so
  * its version matches the project's `@meghjs/core`, and falls back to the one
  * this package depends on.
+ *
+ * @internal
  */
 export function cliBin(root: string): string {
   const bin = resolveFrom(root, "@meghjs/cli", path.join("dist", "bin.js"));
@@ -48,7 +53,11 @@ export function cliBin(root: string): string {
   return bin;
 }
 
-/** The project's TypeScript compiler (`typescript/bin/tsc`). */
+/**
+ * The project's TypeScript compiler (`typescript/bin/tsc`).
+ *
+ * @internal
+ */
 export function tscBin(root: string): string {
   const bin = resolveFrom(root, "typescript", path.join("bin", "tsc"));
   if (!bin) throw new Error("Could not find typescript. Install it in the project: npm i -D typescript");
@@ -59,6 +68,8 @@ export function tscBin(root: string): string {
  * Run a Node.js script in `root` and capture its output. It runs in its own
  * process: its console output must not reach the server's stdout, which
  * carries the MCP protocol. stdin is closed so a prompt cannot hang the call.
+ *
+ * @internal
  */
 export function runNode(root: string, script: string, args: string[]): Promise<CliResult> {
   return new Promise((resolve, reject) => {
@@ -81,7 +92,11 @@ export function runNode(root: string, script: string, args: string[]): Promise<C
   });
 }
 
-/** Run `megh <args>` in `root`. */
+/**
+ * Run `megh <args>` in `root`.
+ *
+ * @internal
+ */
 export function runMegh(root: string, args: string[]): Promise<CliResult> {
   return runNode(root, cliBin(root), args);
 }
@@ -96,6 +111,8 @@ export function parseJsonOutput(stdout: string): unknown {
 /**
  * Whether the project runs with `NODE_ENV=production`, from the server's
  * environment or the project's `.env` (which the CLI also loads).
+ *
+ * @internal
  */
 export function isProduction(root: string): boolean {
   if (process.env.NODE_ENV) return process.env.NODE_ENV === "production";
@@ -112,7 +129,11 @@ export function readPackageJson(root: string): Record<string, any> {
   return JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 }
 
-/** The `@meghjs/*` packages a project depends on and the `megh` settings in its package.json. */
+/**
+ * The `@meghjs/*` packages a project depends on and the `megh` settings in its package.json.
+ *
+ * @internal
+ */
 export function projectInfo(root: string) {
   const pkg = readPackageJson(root);
   const deps: Record<string, string> = { ...pkg.dependencies, ...pkg.devDependencies };
@@ -164,7 +185,11 @@ const KINDS: [kind: string, suffix: string][] = [
   ["tests", ".test.ts"],
 ];
 
-/** The project's source files grouped by what they are (controllers, models, ...). */
+/**
+ * The project's source files grouped by what they are (controllers, models, ...).
+ *
+ * @internal
+ */
 export function projectStructure(root: string) {
   const src = path.join(root, "src");
   const groups: Record<string, string[]> = {};

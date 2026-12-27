@@ -15,6 +15,8 @@ export type DocHit = DocPage & { score: number; snippets: string[] };
 /**
  * Where the docs are: `dist/docs` in the published package (copied at build
  * time), else the monorepo's `docs/content` when running from source.
+ *
+ * @internal
  */
 export function findDocsDir(): string | null {
   const candidates = [

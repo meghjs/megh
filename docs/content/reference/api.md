@@ -151,6 +151,27 @@ and `useOpenApi(options: OpenApiOptions)`.
 | `InlineRoute`, `RouteHandler` | types | What `mapGet()` and friends return (chain `.useMiddleware()`, `.authorized()`, `.public()`, `.rateLimit()`, `.useOpenApi()`), and the handler they take. |
 | `AutoControllerOptions` | type | `{ auto: true; path?: string }` for `useControllers()`. |
 | `CacheOptions` | type | `{ provider: "memory" \| "redis"; redis?: RedisConnectionOptions }` for `useCache()`. Megh opens and closes the connection. |
+| `FeatureMiddleware` | type | A middleware class or instance, as features take it. |
+| `FeatureControllerScan` | type | `useControllers({ auto: true, path? })` on a feature: path defaults to `src/features/<name>`: `{ auto, path? }`. |
+| `MeghFeature` | class | What `Megh.createFeature()` returns. |
+| `AutoFeatureOptions` | type | `app.useFeatures({ auto: true })`: path defaults to `src/features`: `{ auto, path? }`. |
+| `InlineHandler` | type | An inline route's handler: called with the request and the response. |
+| `MapInlineRoute` | interface | `app.mapGet()` and the others. `(req) => ...` gets a typed request. |
+| `ViewEngineOptions` | type | Options for `app.useViews()`: `{ root?, extension?, cache?, maxDepth?, react? }`. |
+| `CompiledTemplate` | type | A compiled template. `source` is the generated function body, for debugging. |
+| `CompileOptions` | type | Options for compiling a Megh Template: `{ name?, directives?, reactImports? }`. |
+| `DirectiveHandler` | type | Turns a directive, `@name(args)`, into JavaScript source. |
+| `CompilerContext` | type | Helpers the compiler hands to every directive: `{ stack, id(), error(), expect(), open(), peek(), close(), find() }`. |
+| `HtmlString` | class | Marks a string as safe HTML, so `{{ }}` doesn't escape it. |
+| `LoopInfo` | type | The `loop` variable inside `@foreach`, like Blade's `$loop`. |
+| `defaultReactImports` | const | Where `@react` blocks load React from by default. |
+| `ReactImports` | type | Where the browser loads each bare import of a `@react` block from. |
+| `InertiaProp` | type | A prop value, or a function Megh calls only when the prop is sent. |
+| `InertiaOptions` | type | Options for `app.useInertia()`: `{ rootView?, rootId?, version? }`. |
+| `InertiaContext` | type | What a shared-prop function receives: `{ method, url, headers, session }`. |
+| `InertiaSharedProp` | type | A prop shared with every page: a value, or a function of `InertiaContext`. |
+| `InertiaPage` | type | The page object Inertia sends on every response: `{ component, props, url, version }`. |
+| `ViteOptions` | type | Options for `app.useVite()`: `{ buildDir?, base?, entry?, serve? }`. |
 
 ## Controllers and routing
 
@@ -478,6 +499,10 @@ Every decorator takes an optional last argument, `options?: ValidationOptions`
 | `ValidationProps` | type | `Record<string, ValidationRule>`. |
 | `ValidateOptions` | type | `{ location?: "header" \| "queryparam" \| "param" \| "body" \| "custom" }`, for `Validator`. |
 | `ValidatorIssue` | type | One issue from `Validator`. |
+| `ValidationDecoratorOptions` | type | class-validator's `ValidationDecoratorOptions` (for `registerDecorator`): `{ target, propertyName, name?, async?, options?, constraints?, validator }`. |
+| `ValidateByOptions` | type | class-validator's `ValidateByOptions`: `{ name, constraints?, validator, async? }`. |
+| `Discriminator` | type | class-transformer's `DiscriminatorDescriptor`: `{ property, subTypes }`. |
+| `StandardSchemaV1` | interface | The Standard Schema v1 interface (copied from `@standard-schema/spec`): `{ "~standard" }`. |
 
 ## Dependency injection
 
@@ -508,6 +533,7 @@ Guide: [Middleware](/core-concept/middleware).
 | `MeghMiddleware` | abstract class | `invoke(req: IRequest, res?: IResponse): Promise<IRequest \| HttpException>`. |
 | `AppMiddleware` | decorator | `@AppMiddleware`. Register a middleware class for DI. Throws if it has no `invoke` method. |
 | `UseMiddleware` | decorator | `@UseMiddleware(middleware \| middleware[])`. Apply middleware classes or instances to a controller or route. |
+| `UseMiddlewareOptions` | interface | Options for `@UseMiddleware()` and inline `.useMiddleware()`: `{ beforeAuth? }`. |
 
 Global middleware is registered with `app.useMiddlewares([...])`.
 
@@ -530,6 +556,23 @@ Guides: [Authentication](/core-concept/authentication) · [Authorization](/core-
 | `AuthorizedOptions` | type | `string \| AuthorizedObjectOptions`. |
 | `Gate`, `gate` | class / const | App-scoped permission checker: `allows()`, `denies()`, `authorize()`, `allowsAsync()`, `deniesAsync()`, `authorizeAsync()`, `forUser()`, `has()`. |
 | `GateCheck` | type | `(user: TUser, ...args: TArgs) => boolean \| Promise<boolean>`. |
+| `SessionOptions` | interface | Options for `app.useSession()`: `{ secret?, cookieName?, maxAge?, rolling?, cookie?, store?, redis?, loginPath? }`. |
+| `SessionCookieOptions` | interface | The session cookie's settings: `{ path?, domain?, httpOnly?, sameSite?, secure? }`. |
+| `RedisSessionClient` | interface | The part of an ioredis client the Redis store uses: `{ get(), set(), del() }`. |
+| `ScryptDriver` | class | scrypt, built into Node.js. |
+| `SCRYPT_DEFAULTS` | const | The default `ScryptOptions`. |
+| `BcryptDriver` | class | bcrypt, through the `bcrypt` package (native) if installed, else `bcryptjs`. bcrypt only reads the first 72 bytes of a value, so `make()` refuses longer values instead of hashing a truncated one. |
+| `BCRYPT_DEFAULTS` | const | The default `BcryptOptions`. |
+| `BCRYPT_MAX_BYTES` | const | bcrypt reads at most this many bytes of the value. |
+| `Argon2Driver` | class | argon2id through the `argon2` package. Reads argon2i and argon2d hashes too. |
+| `ARGON2_DEFAULTS` | const | OWASP's argon2id settings: 19 MiB, 2 iterations, 1 lane. |
+| `HASH_DRIVERS` | const | The hashing algorithms, in the order `check()` tries their formats. |
+| `HashDriver` | interface | One hashing algorithm: `{ name, make(), check(), needsRehash(), recognizes() }`. |
+| `HashDriverName` | type | The hashing algorithms Megh ships. |
+| `HashOptions` | type | Options for `make()` and `needsRehash()`; each driver reads its own. |
+| `ScryptOptions` | interface | scrypt settings (built into Node.js). Defaults follow OWASP: N = 2^17, r = 8, p = 1, which takes about 128 MiB of memory per hash: `{ cost?, blockSize?, parallelization?, saltLength?, keyLength? }`. |
+| `BcryptOptions` | interface | bcrypt settings, through `bcrypt` (native) or `bcryptjs`: `{ rounds? }`. |
+| `Argon2Options` | interface | argon2id settings, through the `argon2` package. Defaults follow OWASP: 19 MiB of memory, 2 iterations, 1 lane: `{ memoryCost?, timeCost?, parallelism? }`. |
 
 ## Security headers and rate limiting
 
@@ -555,6 +598,7 @@ Guide: [Security Hardening](/production/security#add-security-headers).
 | `MemoryRateLimitStore` | class | The default store: fixed-window counts in memory, per process. `new MemoryRateLimitStore({ sweepIntervalMs?, maxKeys? })`; past `maxKeys` (default 100,000) the oldest windows are dropped. |
 | `rateLimitIpKey` | function | `rateLimitIpKey(ip, ipv6Subnet = 64)`. The default key: IPv4 per address, IPv6 per prefix. Use it in a custom `key` that falls back to the IP. |
 | `RedisRateLimitStore` | class | `new RedisRateLimitStore(connection?: RedisConnectionOptions, { prefix? })`. Counts in Redis, shared by replicas. Connects on first use; `close()` closes it. `prefix` defaults to `"megh:rate-limit:"`. |
+| `MemoryRateLimitStoreOptions` | interface | Options for `new MemoryRateLimitStore()`: `{ sweepIntervalMs?, maxKeys? }`. |
 
 ## Configuration and environment
 
@@ -636,7 +680,7 @@ For models that declare relations as fields instead of decorators.
 
 | Export | Kind | Description |
 | --- | --- | --- |
-| `createDatabase` | function | `createDatabase(options: ResolvedDatabaseOptions): Kysely<any>`. |
+| `createDatabase` | function | `createDatabase(options: ResolvedDatabaseOptions, log?): Kysely<any>`. `log` is called after every query. |
 | `resolveDatabaseOptions` | function | `resolveDatabaseOptions(options?, env?)`. Apply environment variables and the URL to database options. |
 | `DatabaseConfigError` | class | Thrown for invalid database settings. |
 | `ormPlugin` | const | The ORM as a Megh plugin. Registered automatically. |
@@ -872,6 +916,21 @@ Guide: [Mail](/advanced/mail).
 | `MailError` | class | A misconfiguration, or a mailable that cannot be built. |
 | `MailTransportError` | class | A provider refused the message: `provider`, `status`, `body`. |
 | `mailConfigFromEnv`, `resolveMailConfig`, `mailerProblem` | functions | Read `MEGH_MAIL_*`, merge options over it, and check a mailer's settings. |
+| `ResolvedMailConfig` | interface | A `MailConfig` with every gap filled from the environment: `{ default, from?, mailers, queue?, attachments }`. |
+| `SmtpMailerConfig` | interface | SMTP through Nodemailer (`npm install nodemailer`): `{ transport, host?, port?, encryption?, username?, password?, options? }`. |
+| `LogMailerConfig` | interface | Writes messages to the Megh logger instead of sending them: `{ transport }`. |
+| `ArrayMailerConfig` | interface | Keeps messages in memory, for tests: `{ transport }`. |
+| `SendGridMailerConfig` | interface | Twilio SendGrid. EU subusers use `endpoint: "https://api.eu.sendgrid.com"`: `{ transport, apiKey? }`. |
+| `MailgunMailerConfig` | interface | Mailgun. EU domains use `endpoint: "https://api.eu.mailgun.net"`: `{ transport, apiKey?, domain? }`. |
+| `PostmarkMailerConfig` | interface | Postmark: `{ transport, token?, messageStream? }`. |
+| `ResendMailerConfig` | interface | Resend: `{ transport, apiKey? }`. |
+| `FailoverMailerConfig` | interface | Tries other mailers in order until one sends: `{ transport: "failover", mailers: ["sendgrid", "smtp"] }`. `MEGH_MAIL_FAILOVER=sendgrid,smtp` sets up one named `failover`: `{ transport, mailers }`. |
+| `AttachmentAccess` | interface | What an attachment `path` may read: `{ allowFileAccess, allowUrlAccess, attachmentRoot? }`. |
+| `DEFAULT_MAIL_JOB_OPTIONS` | const | Three attempts, 10s then 20s apart; sent jobs are removed (they hold addresses). |
+| `QueuedMailPayload` | interface | What a queued-mail job carries: the mailer to use and the built message: `{ mailer, message }`. |
+| `MailTransportResult` | interface | What a transport reports back after sending: `{ messageId?, response? }`. |
+| `SentNotification` | interface | One delivery, recorded by `Notifier.fake()`: `{ notifiable, notification, channel }`. |
+| `NotificationFake` | class | Records notifications instead of sending them. |
 
 ## Scheduler
 
@@ -884,6 +943,7 @@ Guide: [Scheduler](/advanced/scheduler).
 | `Interval` | decorator | `@Interval(ms: number, options?: { name?, disabled?, perInstance? })`. Run the method every `ms` milliseconds, once per period across replicas unless `perInstance`. |
 | `Timeout` | decorator | `@Timeout(ms: number, options?: { name?, disabled? })`. Run the method once, `ms` milliseconds after start, on each instance. |
 | `MeghScheduler` | class | Runs the jobs of registered task classes: `addTaskClasses(tasks)`, `start()`, `stopAll()`, `setLockStore(store)`. The application creates one for `useScheduler()`. |
+| `SchedulerScanOptions` | type | Options for `useScheduler({ path })`: scan a folder for task classes: `{ path? }`. |
 
 Register task classes with `app.useScheduler([...])`.
 
@@ -895,6 +955,7 @@ Guide: [Caching](/advanced/caching).
 | --- | --- | --- |
 | `CacheManager` | class | Key/value cache with tag invalidation, backed by memory or Redis. TTLs are in seconds. |
 | `CacheManagerOptions` | type | `CacheOptions` fields (`provider?`, `redis?: RedisConnectionOptions`) plus `sweepIntervalMs?`. |
+| `DEFAULT_CACHE_MAX_ENTRIES` | const | The most entries an in-memory store keeps by default. |
 
 <!-- no-check: signatures -->
 ```ts
@@ -928,6 +989,21 @@ Guide: [File uploads](/advanced/file-uploads).
 | `SaveOptionsSingle` | interface | `SaveOptions` for `save()`. |
 | `SavedFileInfo` | interface | `{ filename, originalFilename, size, uploadPath, staticPath }`. |
 | `TransformOptions` | interface | Image transform: `{ resize?, format?, quality? }`. |
+| `normalizeKey` | function | Turn a user-supplied path into a clean object key; refuses `..`, null bytes and an empty result. |
+| `createDisk` | function | Build a disk from its settings. |
+| `S3Disk` | class | Amazon S3 and S3-compatible services: Cloudflare R2, MinIO, DigitalOcean Spaces, Backblaze B2, Wasabi. Needs `@aws-sdk/client-s3` (and `@aws-sdk/s3-request-presigner` for `temporaryUrl()`). |
+| `AzureDisk` | class | Azure Blob Storage. Needs `@azure/storage-blob`. Visibility is set on the container in Azure, so `put()` ignores it. |
+| `GcsDisk` | class | Google Cloud Storage. Needs `@google-cloud/storage`. |
+| `FakeDisk` | class | An in-memory disk for tests, returned by `Storage.fake()`. It behaves like a real disk and adds assertions that throw a descriptive error when they fail (any test runner works). |
+| `FakeFile` | interface | A file kept by `FakeDisk`: `{ content, contentType, visibility?, lastModified }`. |
+| `Visibility` | type | `public` files can be read by anyone with the URL; `private` ones can't. |
+| `DiskContent` | type | What `put()` accepts. |
+| `PutOptions` | interface | Options for a disk's `put()`: `{ contentType?, visibility? }`. |
+| `LocalDiskConfig` | interface | Files on the server's disk: `{ driver, root?, signer? }`. |
+| `S3DiskConfig` | interface | Amazon S3 and S3-compatible services (R2, MinIO, Spaces, B2, Wasabi): `{ driver, bucket, region?, endpoint?, forcePathStyle?, credentials?, root?, options?, client? }`. |
+| `AzureDiskConfig` | interface | Azure Blob Storage: `{ driver, container, connectionString?, accountName?, accountKey?, credential?, endpoint?, root?, client? }`. |
+| `GcsDiskConfig` | interface | Google Cloud Storage: `{ driver, bucket, projectId?, keyFilename?, credentials?, apiEndpoint?, root?, options?, client? }`. |
+| `DiskConfig` | type | A disk's settings, or a disk of your own. |
 
 ```ts
 configure(options: FileStorageOptions): this
@@ -955,6 +1031,7 @@ Guide: [WebSocket](/microservices/websocket).
 | `SocketEventDispatcher` | class | `dispatch(event: string, data, options?: SocketDispatchOptions)`. Emit an event over Socket.IO. |
 | `SocketContextService` | class | The socket of the event being handled: `getSocket()`. |
 | `SocketDispatchOptions` | type | `{ room?, broadcast?, transports?, retry?, retryDelay? }`. |
+| `BroadcastMessage` | interface | A message for Socket.IO: sent on `event` to `room` (or everyone): `{ event?, room?, data }`. |
 
 ## OpenAPI
 
@@ -1037,6 +1114,16 @@ Guide: [Logging](/advanced/logging).
 | `ContextKey`, `RequestContextInit` | types | A typed key, and `{ requestId?, user?, values? }` for `requestContext.run()`. |
 | `DEFAULT_REQUEST_ID_HEADER` | const | `"x-request-id"`. |
 | `RequestIdOptions` | type | `false \| { header?, generate? }`, for the `requestId` application option. |
+| `TracingOptions` | interface | Options for `app.useTracing()`. Megh only creates spans through `@opentelemetry/api`; set up the SDK and exporter yourself (e.g. `@opentelemetry/sdk-node`) before the app starts: `{ name?, ignore? }`. |
+| `MonitorOptions` | interface | Options for `app.useMonitor()`: `{ path?, token?, history?, logBuffer?, logRequests?, traces? }`. |
+| `MonitorSample` | interface | One second of metrics. |
+| `MonitorLog` | interface | A log line in the monitor: `{ t, level, msg, data?, trace? }`. |
+| `MonitorService` | interface | A service the monitor lists, and whether it's on: `{ name, enabled, detail? }`. |
+| `MonitorRoute` | interface | One route's request count, errors and average time: `{ method, url, count, errors, avgMs }`. |
+| `SpanAttributes` | type | Values a span can carry. |
+| `MonitorSpan` | interface | One timed step inside a request, as `megh monit` shows it: `{ id, parent, name, kind, start, duration, attrs?, error? }`. |
+| `MonitorTrace` | interface | One request with its spans and the logs written while it ran: `{ spans, logs, errorStack? }`. |
+| `MonitorTraceSummary` | interface | One request, as the trace list shows it. |
 
 <!-- no-check: signatures -->
 ```ts
@@ -1103,6 +1190,29 @@ the same app shares that startup.
 constructor dependencies, in order. `Megh.createTestApplication(options)` is the
 same as `MeghTest.createTestApplication(options)`.
 
+## Helper types
+
+Guide: [Helpers](/core-concept/helpers).
+
+| Export | Kind | Description |
+| --- | --- | --- |
+| `FluentString` | class | A string in a chain. Each step returns a new `FluentString`; end with `asString()`. |
+| `StringHelperType` | type | Type of `StringHelper`. |
+| `NumberFormatOptions` | type | Options for the number format methods: `{ locale?, decimals?, maxDecimals? }`. |
+| `FluentNumber` | class | A number in a chain. Each step returns a new `FluentNumber`; end with `asNumber()` or a format method. |
+| `FormattedNumber` | class | The text a format method produced; end with `asString()`. |
+| `NumberHelperType` | type | Type of `NumberHelper`. |
+| `DateInput` | type | What the date helper accepts: `Date \| number \| string \| FluentDate`. |
+| `DateUnit` | type | `"millisecond"` to `"year"`. |
+| `DateFormatOptions` | type | Options for `format()`: `{ locale? }`. |
+| `WeekOptions` | type | The day a week starts on; 0 is Sunday: `{ weekStartsOn? }`. |
+| `FluentDate` | class | A date in a chain. Each step returns a new `FluentDate`; end with `asDate()`, `asIso()` or `format()`. |
+| `FormattedDate` | class | The text `format()` produced. End with `asString()`, or `asDate()` to go back to the date. |
+| `DateHelperType` | type | Type of `DateHelper`. |
+| `FileInfo` | type | What the path helper reports about a file. |
+| `FluentPath` | class | A path in a chain. Each step returns a new `FluentPath`; end with `asString()`. |
+| `PathHelperType` | type | Type of `PathHelper`. |
+
 ## Types
 
 | Export | Kind | Description |
@@ -1110,6 +1220,98 @@ same as `MeghTest.createTestApplication(options)`.
 | `IRequest` | interface | The request type handlers and middleware receive: Fastify's request with Megh's additions. |
 | `IResponse` | interface | Fastify's reply. |
 | `Constructor` | type | `new (...args: any[]) => T`. |
+
+## AI
+
+From `@meghjs/ai`. Guides: [Tools](/ai/tools) and [Agents](/ai/agents), which
+cover the functions and decorators. This table lists the rest.
+
+| Export | Kind | Description |
+| --- | --- | --- |
+| `ToolOptions` | interface | Options for `@Tool()`: `{ description, name?, confirm?, tags?, maxOutput? }`. |
+| `ToolsConfig` | interface | Settings from `app.useTools(...)`: `{ maxOutput?, forwardHeaders?, logArguments? }`. |
+| `ToolCallOptions` | interface | Options for calling a tool: `{ request?, headers?, confirmed?, user? }`. |
+| `ToolResult` | interface | What a tool call returns: `{ ok, status, data?, content, truncated?, needsConfirmation? }`. |
+| `ToolDefinition` | interface | A route exposed as a tool. |
+| `ToolFilter` | interface | Pick tools by tag (any of), name, or whether they need approval. With none, every tool: `{ tags?, names?, confirm? }`. |
+| `JsonSchema` | type | JSON Schema object, as sent to a model. |
+| `aiPlugin` | const | The plugin that adds `useTools()`, `useMcp()` and `useAgents()`. Loaded for you. |
+| `McpOptions` | interface | Options of `app.useMcp(...)`. |
+| `AgentOptions` | interface | Options for `@Agent()`: `{ name?, model, system?, tools?, limits?, queue?, attempts? }`. |
+| `AgentModelConfig` | interface | Which model an agent runs on: `{ provider, id, maxTokens?, baseURL?, apiKey? }`. |
+| `AgentLimits` | interface | Hard limits for one run. Reaching one fails the run, with the limit's name as `error.reason`: `{ steps?, tokens?, duration?, toolCalls? }`. |
+| `AgentClass` | type | A class that extends `MeghAgent`. |
+| `AgentsOptions` | interface | Settings from `app.useAgents(agents, options)`: `{ store?, worker?, models? }`. |
+| `AgentStartOptions` | interface | Options for `agents.start()`: `{ user?, model? }`. |
+| `AgentRun` | class | A run, as `agents.start()` and `agents.get()` return it. In the process that runs it, it follows the run as it advances; elsewhere call `refresh()` or `agents.get(id)` for the latest state. |
+| `AgentRunToolCall` | interface | A tool call a run made, as `AgentRun.toolCalls` lists it: `{ tool, args, status, httpStatus?, content? }`. |
+| `FakeAgentModel` | class | Returned by `AgentModel.fake`. |
+| `FakeModelResponse` | interface | One scripted answer of `AgentModel.fake`: `{ text?, toolCalls?, usage?, delay?, error? }`. |
+| `FakeModelStep` | type | A `FakeModelResponse`, or a function of the request that returns one. |
+| `AnthropicModel` | class | Runs agents on the Anthropic Messages API. Needs `@anthropic-ai/sdk`. |
+| `AnthropicModelOptions` | interface | Options for `new AnthropicModel()`: `{ apiKey?, baseURL?, client? }`. |
+| `AnthropicClientLike` | interface | The part of the `@anthropic-ai/sdk` client the adapter uses: `{ messages }`. |
+| `OpenAIModel` | class | Runs agents on the OpenAI Chat Completions API, or a compatible server. Needs `openai`. |
+| `OpenAIModelOptions` | interface | Options for `new OpenAIModel()`: `{ apiKey?, baseURL?, client? }`. |
+| `OpenAIClientLike` | interface | The part of the `openai` client the adapter uses: `{ chat }`. |
+| `MemoryAgentRunStore` | class | Keeps runs in this process. For tests and local development, with the memory queue transport: runs are lost on restart and other processes can't see them. |
+| `AgentRunPatch` | type | Fields of a run that `update` changes. Steps are saved with `saveStep`. |
+| `AgentRunListOptions` | interface | Filters for listing runs: `{ agent?, status?, limit? }`. |
+| `AgentMessage` | type | One message of a run's conversation, in a provider-neutral shape. |
+| `AgentModelAdapter` | interface | A model an agent can call. Megh ships adapters for Anthropic and OpenAI (and OpenAI-compatible servers); write your own by implementing `generate`: `{ provider, generate() }`. |
+| `AgentRunError` | interface | Why a run failed: a limit's name, `approval`, `interrupted`, `agent` or `error`: `{ reason, message }`. |
+| `AgentRunRecord` | interface | A run as the store keeps it. |
+| `AgentRunStatus` | type | `"queued"`, `"running"`, `"waiting_approval"`, `"succeeded"`, `"failed"`, `"cancelled"` or `"expired"`. |
+| `AgentStep` | type | One saved step of a run: a model call or a tool call. |
+| `AgentToolCall` | interface | A tool call the model asked for: `{ id, name, args, invalidArguments? }`. |
+| `ModelRequest` | interface | What a model adapter is asked to do: one call: `{ model, system?, messages, tools, maxTokens, signal? }`. |
+| `ModelResponse` | interface | What a model adapter returns: `{ text, toolCalls, usage, stopReason?, raw? }`. |
+| `ModelTool` | interface | A tool as a model sees it: `{ name, description, inputSchema }`. |
+| `TokenUsage` | interface | Tokens a run or a model call used: `{ inputTokens, outputTokens }`. |
+
+## OAuth
+
+From `@meghjs/oauth`. Guide: [Social sign-in](/advanced/oauth), which covers the
+providers and `OAuthManager`. This table lists the rest.
+
+| Export | Kind | Description |
+| --- | --- | --- |
+| `RedirectOptions` | interface | Options for starting a sign-in: `{ returnTo?, codeChallenge?, scopes?, params? }`. |
+| `OAuthErrorReason` | type | Why a sign-in failed. Safe to log and to branch on. |
+| `MemoryCodeStore` | class | Codes in this process's memory: the default. With several app instances behind a load balancer, use a shared store such as `RedisCodeStore`. |
+| `OAuthCodeStore` | interface | Where codes are kept. Keys are SHA-256 hashes of the codes, never the codes themselves. `take` must read and delete in one step, so a code works once even when two requests race: `{ set(), take() }`. |
+| `RedisCodeClient` | interface | The node-redis (v4+) client methods `RedisCodeStore` uses: `{ set(), getDel() }`. |
+| `OAuthOptions` | interface | Options for `app.useOAuth()`: `{ providers, baseUrl?, callbackPath?, secret?, stateMaxAge?, timeoutMs?, allowedReturnOrigins?, codeStore?, codeTtl? }`. |
+| `OAuthCallbackResult` | interface | What `OAuthManager.callback()` returns: `{ profile, tokens, returnTo?, codeChallenge? }`. |
+| `OAuthProfile` | interface | The signed-in visitor, the same shape for every provider: `{ provider, id, email, emailVerified, name, username, avatar, raw }`. |
+| `OAuthProvider` | interface | A provider, as `github()`, `google()` or `oauth2()` build it. Pass it to `useOAuth({ providers })`. |
+| `OAuthTokens` | interface | The tokens a provider returned for an authorization code: `{ accessToken, tokenType, refreshToken?, expiresIn?, scope?, idToken?, idTokenClaims?, raw }`. |
+| `AccessTokenContext` | interface | What `verifyAccessToken()` gets: `{ clientId, clientSecret, request() }`. |
+| `MobileTokens` | interface | What `OAuthManager.verifyToken()` takes from a mobile app: `{ idToken?, accessToken?, nonce? }`. |
+| `OidcSettings` | interface | OpenID Connect settings for a provider; `oidc()` and `google()` fill them in: `{ issuer, issuers?, jwksUri?, userinfoUrl?, algorithms?, checkClaims?() }`. |
+| `ProfileContext` | interface | What else `profile()` gets besides the tokens and `http`: `{ params, clientId, clientSecret }`. |
+| `ProviderHttp` | interface | Fetches JSON from a provider's API; given to `profile()`: `{ getJson(), userinfo() }`. |
+| `OAuth2ProviderOptions` | interface | Options for `oauth2()`. |
+| `ProviderOptions` | interface | Settings shared by every provider factory: `{ clientId?, clientSecret?, scopes?, authorizeParams?, pkce?, audiences? }`. |
+| `GitHubOptions` | interface | Options for `github()`: `{ enterpriseUrl? }`. |
+| `GoogleOptions` | interface | Options for `google()`: `{ hostedDomain? }`. |
+| `MICROSOFT_CONSUMERS_TENANT` | const | The tenant every personal Microsoft account belongs to. |
+| `MicrosoftOptions` | interface | Options for `microsoft()`: `{ tenant? }`. |
+| `appleClientSecret` | function | The ES256 JWT Apple takes as the client secret. |
+| `AppleOptions` | interface | Options for `apple()`: `{ clientId?, teamId?, keyId?, privateKey? }`. |
+| `FacebookOptions` | interface | Options for `facebook()`: `{ graphVersion? }`. |
+| `standardProfile` | function | The profile from standard OpenID claims: the verified ID token first, then the userinfo endpoint for anything it leaves out. |
+| `OidcProviderOptions` | interface | Options for `oidc()`. |
+
+## MCP server
+
+From `@meghjs/mcp`. Guide: [MCP server](/ai/mcp).
+
+| Export | Kind | Description |
+| --- | --- | --- |
+| `ServerOptions` | type | Options for `createServer()`: `{ projectRoot?, version?, readOnly?, docs? }`. |
+| `DocPage` | type | A page of the Megh docs: `{ path, title, description }`. |
+| `DocHit` | type | A search result: a `DocPage` with its score and matching text. |
 
 ## Other exports
 
@@ -1120,6 +1322,9 @@ above.
 | --- | --- | --- |
 | `loadPackageFromClient` | function | Load an optional dependency from the app's `node_modules`. |
 | `PackageLoader` | type | Type of `loadPackageFromClient`. |
+
+Exports marked `@internal` in the source, and shown so by your editor, aren't
+listed here. They aren't part of the API and can change in any release.
 
 Metadata keys, registries, router metadata types and the helpers Megh uses
 internally are not exported. See

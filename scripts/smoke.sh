@@ -188,6 +188,8 @@ for variant in default esm minimal; do
 
   step "$app: build"
   (cd "$dir" && npm run build) || fail "$app: npm run build failed"
+  step "$app: typecheck"
+  (cd "$dir" && npm run typecheck) || fail "$app: npm run typecheck failed"
   if [ "$variant" != minimal ]; then
     step "$app: test"
     (cd "$dir" && npm test) || fail "$app: npm test failed"
@@ -223,6 +225,7 @@ done
 install "$dir"
 step "smoke-app: build and test after the generators"
 (cd "$dir" && npm run build) || fail "smoke-app: npm run build failed after sc:auth and make:resource"
+(cd "$dir" && npm run typecheck) || fail "smoke-app: npm run typecheck failed after sc:auth and make:resource"
 (cd "$dir" && npm test) || fail "smoke-app: npm test failed after sc:auth and make:resource"
 
 # ── 4. Samples ───────────────────────────────────────────────────────────────

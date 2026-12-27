@@ -77,6 +77,10 @@ There is no `test/` folder yet. Create it with your first
 [route test](/advanced/testing#route-tests), such as
 `test/users.e2e-spec.ts`.
 
+`tsconfig.json` has `strict` on and covers `src/` and `test/`, so your editor
+and `npm run typecheck` check the tests too. `strictPropertyInitialization` is
+off, because Megh fills in the fields of DTOs and models, not a constructor.
+
 `megh serve` compiles into `.megh/build/` and `megh build` into `dist/`.
 Both are generated and ignored by git.
 
@@ -85,6 +89,7 @@ Both are generated and ignored by git.
 | `start:dev` | Start the dev server with hot reload |
 | `build` | Compile TypeScript to JavaScript |
 | `start` | Start the production server |
+| `typecheck` | Check the types of the app and its tests |
 | `test` | Run unit tests |
 | `test:e2e` | Run the route tests in `test/` |
 
@@ -140,6 +145,9 @@ tsconfig.json — Megh's decorators do not work without them.
   }
 }
 ```
+
+With `strict` on, also set `strictPropertyInitialization` to `false`, or every
+DTO field needs a `!`.
 
 Then add a minimal entry point:
 

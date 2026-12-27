@@ -2,7 +2,11 @@ import { splitArgs } from "./scan";
 import type { DirectiveToken } from "./lexer";
 import type { TemplateError } from "./errors";
 
-/** An open block (`@if`, `@foreach`, `@section` ...) on the compiler's stack. */
+/**
+ * An open block (`@if`, `@foreach`, `@section` ...) on the compiler's stack.
+ *
+ * @internal
+ */
 export type BlockFrame = {
   tag: string;
   line: number;
@@ -50,6 +54,7 @@ const FOREACH = new RegExp(
 /** Starts capturing output into a fresh buffer; the closing directive restores it. */
 const startCapture = () => "__buffers.push(__out); __out = '';";
 
+/** @internal */
 export const builtinDirectives: ReadonlyMap<string, DirectiveHandler> = new Map<
   string,
   DirectiveHandler
