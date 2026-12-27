@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.10.5](https://github.com/meghjs/megh/compare/v0.10.4...v0.10.5) (2026-12-27)
+
+### Features
+
+* **cli:** refresh tokens, password reset and email verification in sc:auth ([2b71c4f](https://github.com/meghjs/megh/commit/2b71c4fee972513cf0377639b906550206513a9f)), closes [#254](https://github.com/meghjs/megh/issues/254) [#295](https://github.com/meghjs/megh/issues/295)
+* **cli:** turn on strict in new apps and type-check their tests ([c99f8b1](https://github.com/meghjs/megh/commit/c99f8b1bb4a2a2d947675ad6d58399c3fc601782)), closes [#270](https://github.com/meghjs/megh/issues/270)
+* **orm:** warn in development about a query repeated in one request ([5dddbbe](https://github.com/meghjs/megh/commit/5dddbbea6fe642910eceaae25323a1a2e5df8e3f)), closes [#274](https://github.com/meghjs/megh/issues/274)
+
+
+
 ## [0.10.4](https://github.com/meghjs/megh/compare/v0.10.3...v0.10.4) (2026-12-27)
 
 ### Bug Fixes
