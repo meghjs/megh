@@ -4,6 +4,11 @@ name: Release
 # v* tag. This workflow then publishes each public package whose version is
 # not on npm yet. Stable versions (from main) go to the `latest` dist-tag;
 # prereleases such as v0.8.0-next.0 (from release/x.y.z) go to `next`.
+#
+# To tag a version without publishing it, put [tag only] in the release commit:
+#   npm run release -- 0.10.4 --message "chore(release): %s [tag only]"
+# Its changes reach npm with the next published version, whose GitHub Release
+# lists them too.
 on:
   push:
     tags:
@@ -14,7 +19,25 @@ permissions:
   id-token: write # npm provenance
 
 jobs:
+  # Read the commit itself, not the push event, so a re-run decides the same.
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.commit.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: commit
+        run: |
+          if git log -1 --format=%B | grep -qF "[tag only]"; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$GITHUB_REF_NAME is [tag only]: not publishing."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
   publish:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -69,7 +92,9 @@ jobs:
             echo "Release $GITHUB_REF_NAME already exists."
             exit 0
           fi
-          node scripts/release-notes.js "$GITHUB_REF_NAME" > release-notes.md
+          # Versions tagged since the last published Release go in the notes too.
+          SINCE=$(gh release view --json tagName --jq .tagName || true)
+          node scripts/release-notes.js "$GITHUB_REF_NAME" "$SINCE" > release-notes.md
           FLAGS="--verify-tag"
           case "$GITHUB_REF_NAME" in
             *-*) FLAGS="$FLAGS --prerelease" ;;
