@@ -201,9 +201,9 @@ done
 
 # ── 3. Generators on top of the default app ──────────────────────────────────
 dir="$WORK/smoke-app"
-step "smoke-app: megh sc:auth --social github --skip-install -y"
+step "smoke-app: megh sc:auth --social github --password-reset --verify-email --skip-install -y"
 GEN_LOG="$WORK/generators.log"
-(cd "$dir" && megh sc:auth --social github --skip-install -y) 2>&1 | tee "$GEN_LOG"
+(cd "$dir" && megh sc:auth --social github --password-reset --verify-email --skip-install -y) 2>&1 | tee "$GEN_LOG"
 [ "${PIPESTATUS[0]}" = 0 ] || fail "smoke-app: megh sc:auth failed"
 # The keys stay empty: the app's tests must pass before a user fills them in.
 grep -q '^GITHUB_CLIENT_ID=$' "$dir/.env" || fail "smoke-app: sc:auth --social didn't add GITHUB_CLIENT_ID to .env"

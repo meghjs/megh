@@ -815,6 +815,8 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
     .option("--permissions", "Roles grant permissions")
     .option("--no-permissions", "Roles without permissions")
     .option("--social <providers>", `Social sign-in, comma-separated: ${SOCIAL_PROVIDER_NAMES.join(", ")} (needs @meghjs/oauth)`)
+    .option("--password-reset", "Reset a forgotten password with a mailed link (jwt or both)")
+    .option("--verify-email", "Confirm new users' email addresses with a mailed link (jwt or both)")
     .option("-f, --force", "Overwrite the generated auth files")
     .option("--skip-install", "Add the packages to package.json without installing them (or set MEGH_SKIP_INSTALL=1)")
     .option("-y, --yes", "Don't prompt: use the options given and the defaults")
@@ -826,8 +828,11 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
         "as chosen) as migrations and models; src/auth/ (JWT or API-key helpers, AppAuthentication,",
         "AppAuthorization, rbac.ts); an AuthService (passwords hashed with Hash from @meghjs/core),",
         "DTOs and an AuthController (POST /auth/register, POST /auth/login, GET /auth/me,",
-        "/auth/api-keys); a roles seeder;",
+        "/auth/api-keys; with JWTs also POST /auth/refresh, /auth/logout and /auth/logout-all); a roles seeder;",
         "and registers them in src/app.ts. An existing users table gets the missing columns.",
+        "",
+        "--password-reset and --verify-email add an AccountService, the mails, their routes",
+        "(/auth/forgot-password, /auth/reset-password, /auth/verify-email) and app.useMail().",
         "",
         "--social google,github adds a social_accounts table, src/auth/social.ts (app.useOAuth),",
         "a SocialAuthService that links accounts by verified email only, and a SocialAuthController",
@@ -841,6 +846,8 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
         roles: o.roles,
         permissions: o.permissions,
         social: o.social,
+        passwordReset: o.passwordReset,
+        verifyEmail: o.verifyEmail,
         force: o.force,
         skipInstall: o.skipInstall,
         interactive: !o.yes,

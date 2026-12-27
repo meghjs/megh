@@ -11,13 +11,15 @@ npx megh scaffold:auth
 npx megh sc:auth
 ```
 
-You are asked four things:
+You are asked five things:
 
 1. **How clients sign in:** JWT, API keys, or both.
 2. **Social sign-in:** which providers, if any (see [Social sign-in](#social-sign-in)).
-3. **Roles:** none, single (one role per user, `users.role_id`), or multiple
+3. **Emails:** password reset, email verification, or neither (JWT or both; see
+   [Password reset and email verification](#password-reset-and-email-verification)).
+4. **Roles:** none, single (one role per user, `users.role_id`), or multiple
    (any number per user, the `user_roles` table).
-4. **Permissions:** whether roles grant permissions (with roles only).
+5. **Permissions:** whether roles grant permissions (with roles only).
 
 Or give the answers as options:
 
@@ -26,6 +28,7 @@ npx megh sc:auth --strategy jwt -y
 npx megh sc:auth --strategy both --roles multiple --permissions -y
 npx megh sc:auth --strategy api-key --roles single --no-permissions -y
 npx megh sc:auth --strategy jwt --social google,github -y
+npx megh sc:auth --strategy jwt --password-reset --verify-email -y
 ```
 
 | Option | Description |
@@ -34,6 +37,8 @@ npx megh sc:auth --strategy jwt --social google,github -y
 | `--roles <mode>` | `none`, `single` or `multiple` (default `none`) |
 | `--permissions` / `--no-permissions` | Roles grant permissions |
 | `--social <providers>` | Social sign-in, comma-separated: `google`, `github`, `microsoft`, `apple`, `facebook`, `x`, `discord`, `linkedin` |
+| `--password-reset` | Reset a forgotten password with a mailed link (`jwt` or `both`) |
+| `--verify-email` | Confirm new users' addresses with a mailed link (`jwt` or `both`) |
 | `-f`, `--force` | Overwrite the generated auth files |
 | `--skip-install` | Add the packages to `package.json` without installing them (or set `MEGH_SKIP_INSTALL=1`) |
 | `-y`, `--yes` | Don't prompt |
@@ -54,7 +59,10 @@ npx megh migrate --seed
 | Route | Body | Response |
 |---|---|---|
 | `POST /auth/register` | `{ name, email, password }` | Same as login |
-| `POST /auth/login` | `{ email, password }` | JWT: `{ token_type: "Bearer", access_token, expires_in, user }`. API keys only: `{ api_key, user }` |
+| `POST /auth/login` | `{ email, password }` | JWT: `{ token_type: "Bearer", access_token, expires_in, refresh_token, user }`. API keys only: `{ api_key, user }` |
+| `POST /auth/refresh` | `{ refresh_token }` | Same as login, with the next refresh token (JWT) |
+| `POST /auth/logout` | `{ refresh_token }` | Ends that sign-in (JWT) |
+| `POST /auth/logout-all` | | Ends all of the user's sign-ins, on every device (JWT) |
 | `GET /auth/me` | | The signed-in user, with their roles |
 | `GET /auth/api-keys` | | The user's active keys (API keys) |
 | `POST /auth/api-keys` | `{ name, expires_at? }` | The new key, with `key` shown this once (API keys) |
@@ -71,6 +79,89 @@ curl -X POST localhost:4000/auth/login -H 'content-type: application/json' \
 
 curl localhost:4000/auth/me -H "authorization: Bearer $TOKEN"
 ```
+
+## Refresh Tokens and Logout
+
+With JWTs, signing in returns two tokens:
+
+- The **access token** goes in the `Authorization` header. It lasts 15 minutes
+  (`JWT_EXPIRES_IN`), and nothing can take it back before then.
+- The **refresh token** gets the next pair from `POST /auth/refresh`. It lasts
+  30 days (`LIFETIME_DAYS` in `src/auth/refresh-tokens.ts`) and works once.
+  Store the new one each time.
+
+When a request answers 401, refresh and try it again:
+
+```ts
+let refreshing: Promise<void> | undefined;
+
+async function api(url: string, init: RequestInit = {}): Promise<Response> {
+  const send = () =>
+    fetch(url, { ...init, headers: { ...init.headers, authorization: `Bearer ${tokens.access}` } });
+  const res = await send();
+  if (res.status !== 401) return res;
+  // Requests that fail together share one refresh.
+  await (refreshing ??= refresh().finally(() => (refreshing = undefined)));
+  return send();
+}
+```
+
+A refresh token that comes back after it was used may have been stolen, so the
+whole sign-in ends: the thief and the user both have to sign in again. The
+user's other devices stay signed in. This is why a client must not send the same
+refresh token twice, also not from two browser tabs. In a browser, share one
+refresh between tabs with the
+[Web Locks API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API).
+
+`POST /auth/logout` ends one sign-in and `POST /auth/logout-all` all of them. An
+access token that was already handed out keeps working until it expires. For a
+route where that is too long, shorten `JWT_EXPIRES_IN`.
+
+## Password Reset and Email Verification
+
+```sh
+npx megh sc:auth --strategy jwt --password-reset --verify-email -y
+```
+
+| Route | Body | Does |
+|---|---|---|
+| `POST /auth/forgot-password` | `{ email }` | Mails a link to choose a new password |
+| `POST /auth/reset-password` | `{ token, password }` | Sets the password and signs the user out everywhere |
+| `POST /auth/verify-email` | `{ token }` | Confirms the address: sets `email_verified_at` |
+| `POST /auth/verify-email/resend` | | Mails the signed-in user another link |
+
+Registering mails the first verification link.
+
+To finish the setup:
+
+1. Set `APP_URL` in `.env` to the site your users visit. The links start with it,
+   never with the request's `Host` header.
+2. Make the two pages the links open: `/reset-password?token=…` and
+   `/verify-email?token=…`. Each reads the token and POSTs it to the API. Change
+   the paths in `src/auth/links.ts`. Verification takes a POST because mail
+   scanners open links on their own.
+3. Set up a [mailer](/advanced/mail#turning-mail-on). `app.useMail()` is added to
+   `src/app.ts`; in development the mails, with their links, go to the log. In
+   production the app doesn't start without a mailer.
+
+How it behaves:
+
+- A token is random, stored as a SHA-256 hash, works once and expires after an
+  hour. A new link replaces the last one.
+- "Forgot password" answers the same, and as fast, whether or not the address has
+  an account. The mail is sent after the answer, so a failure is only logged.
+- Besides the limits per client, each user gets at most one mail of a kind a
+  minute.
+- A reset ends every sign-in. API keys keep working if the address was confirmed
+  before; if it wasn't, they stop too, since someone else may have registered it.
+- Users who signed up with a [provider](#social-sign-in) and have no password can
+  use "forgot password" to choose their first one. Users without an email address
+  can't.
+- Users can sign in before they confirm their address. To require it for a route,
+  check `user.email_verified_at` there or in `src/auth/authorization.ts`.
+
+These need `jwt` or `both`. With `api-key` alone, signing in creates a permanent
+API key rather than a session, so there is no session for a reset to end.
 
 ## Protecting Routes
 
@@ -102,17 +193,20 @@ match by slug or name; see [RBAC](/cli/scaffold/rbac).
 
 | File | Contents |
 |---|---|
-| `src/database/migrations/*` | `users`, and as chosen `roles`, `user_roles` or `users.role_id`, `permissions` with `role_permissions`, `api_keys` |
-| `src/models/*.model.ts` | `User` (with its `roles` / `role` relation), `Role`, `Permission`, `ApiKey` |
+| `src/database/migrations/*` | `users`, and as chosen `roles`, `user_roles` or `users.role_id`, `permissions` with `role_permissions`, `api_keys`, `refresh_tokens`, `auth_tokens` |
+| `src/models/*.model.ts` | `User` (with its `roles` / `role` relation), `Role`, `Permission`, `ApiKey`, `RefreshToken`, `AuthToken` |
 | `src/auth/jwt.ts` | `signToken()` / `verifyToken()`: HS256 with `JWT_SECRET` |
+| `src/auth/refresh-tokens.ts` | `issueRefreshToken()`, `rotateRefreshToken()`, `revokeSignIn()`, `revokeAllSignIns()` (JWT) |
 | `src/auth/api-keys.ts` | `generateApiKey()` / `hashApiKey()` |
 | `src/auth/authentication.ts` | `AppAuthentication`: reads the token or key and sets `request.user`, with its roles loaded |
 | `src/auth/authorization.ts` | `AppAuthorization`: the checks behind `@Authorized(...)` |
 | `src/auth/rbac.ts` | `rolesOf()`, `hasRole()`, `permissionsOf()`, `hasPermission()`, `assignRole()` |
-| `src/dtos/auth.dto.ts` | `RegisterDto`, `LoginDto`, `CreateApiKeyDto` |
-| `src/services/auth.service.ts` | `AuthService`: register, login and API keys. Passwords are hashed with [`Hash`](/core-concept/hashing), and rehashed at sign-in when the settings change |
+| `src/dtos/auth.dto.ts` | `RegisterDto`, `LoginDto`, `RefreshTokenDto`, `CreateApiKeyDto` |
+| `src/services/auth.service.ts` | `AuthService`: register, login, refresh, logout and API keys. Passwords are hashed with [`Hash`](/core-concept/hashing), and rehashed at sign-in when the settings change |
 | `src/controllers/auth.controller.ts` | `AuthController`: the routes above |
 | `src/database/seeders/roles.seeder.ts` | The `admin` and `user` roles (and permissions), safe to run again |
+| `src/auth/auth-tokens.ts`, `src/auth/links.ts`, `src/mail/*.mail.ts`, `src/dtos/account.dto.ts`, `src/services/account.service.ts`, `src/controllers/account.controller.ts` | Password reset and email verification, as chosen |
+| `test/auth-flows.e2e-spec.ts` | Tests of refresh, logout, reset and verification, when the app has a `vitest.e2e.config.mts`. They need a [migrated database](/advanced/testing#database-in-tests) |
 
 It also updates:
 
@@ -125,7 +219,7 @@ It also updates:
   app.useControllers([HomeController, AuthController]);
   ```
 
-- **`.env`**: `JWT_SECRET` (a random 96-character key) and `JWT_EXPIRES_IN=1d`.
+- **`.env`**: `JWT_SECRET` (a random 96-character key) and `JWT_EXPIRES_IN=15m`.
   `.env.example` gets the names without the secret.
 - **`src/config/openapi.config.ts`**: `auth: 'bearer'` (`'apiKey'` with API
   keys only), for the Authorize button of the [docs page](/microservices/openapi).
@@ -143,9 +237,10 @@ them.
 - Only the SHA-256 hash of an API key is stored. A key is shown once, when it
   is created; revoked and expired keys are refused.
 - Tokens are signed with HS256 and verified with only that algorithm. Keep
-  `JWT_SECRET` out of version control. A JWT can't be revoked before it
-  expires, so keep `JWT_EXPIRES_IN` short or use API keys where you need
-  revocation.
+  `JWT_SECRET` out of version control. An access token can't be revoked before
+  it expires, so keep `JWT_EXPIRES_IN` short.
+- Only the SHA-256 hash of a refresh token is stored. It works once, and using it
+  again ends the sign-in.
 - Deactivated users (`is_active = false`) can't sign in, and their tokens
   stop working.
 - `POST /auth/login` allows 5 attempts per client a minute, and
@@ -156,7 +251,6 @@ them.
   shares the proxy's limit. Change the limits in the `@RateLimit(...)` above
   each route. A test suite that signs in more than 5 times a minute gets a
   429 too: sign in once in `beforeAll` and reuse the token.
-- Not included: refresh tokens, email verification and password reset.
 
 ## Social Sign-in
 
@@ -215,7 +309,7 @@ signs in as:
 1. A provider account linked before signs in as its user.
 2. An email the **provider has verified**, of an existing user, links to that
    user. If that user's own email was never verified (`email_verified_at` is
-   empty), its password and API keys stop working: someone may have
+   empty), its password, sign-ins and API keys stop working: someone may have
    registered the address before its owner did.
 3. An email the provider has **not** verified, of an existing user, is
    refused: "An account already uses this email."
@@ -252,6 +346,11 @@ both. Migrations and models are never rewritten, and nothing is registered
 twice. A file that already has exactly the content it would get, such as
 `rbac.ts` from an earlier [`scaffold:rbac`](/cli/scaffold/rbac) with the same
 roles, is kept.
+
+To add refresh tokens to an app scaffolded before 0.10.5, commit your work and
+run `scaffold:auth -f` with the options you used. Compare the changes, since your
+own edits to the generated files are overwritten, then run `megh migrate`. `.env`
+keeps its `JWT_EXPIRES_IN=1d`; change it to `15m`.
 
 See [Authentication](/core-concept/authentication) and
 [Authorization](/core-concept/authorization) for how `MeghAuthentication` and

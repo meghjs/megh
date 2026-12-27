@@ -1,6 +1,6 @@
 ---
 title: Upgrading to 0.10
-description: "What changes in Megh 0.10.3, 0.10.2, 0.10.1 and 0.10.0: 0.10.3 adds CSRF protection, redacts secrets in logs and sends security headers in new apps; 0.10.2 fixes 16 bugs in validation, uploads, the CLI and new projects; 0.10.1 closes security gaps (mass assignment, page size, cache size, generated controllers and login routes, AI tool paths); 0.10.0 moves the ORM to its own package, @meghjs/orm; the Redis, RabbitMQ and BullMQ clients become optional installs; fail-closed authorize(), middleware after authentication, @Public() precedence; Kafka transport, ESM apps, multi-handler authentication."
+description: "What changes in Megh 0.10.5, 0.10.3, 0.10.2, 0.10.1 and 0.10.0: 0.10.5 adds refresh tokens, password reset and email verification to the auth scaffold and turns on strict in new apps; 0.10.3 adds CSRF protection, redacts secrets in logs and sends security headers in new apps; 0.10.2 fixes 16 bugs in validation, uploads, the CLI and new projects; 0.10.1 closes security gaps (mass assignment, page size, cache size, generated controllers and login routes, AI tool paths); 0.10.0 moves the ORM to its own package, @meghjs/orm; the Redis, RabbitMQ and BullMQ clients become optional installs; fail-closed authorize(), middleware after authentication, @Public() precedence; Kafka transport, ESM apps, multi-handler authentication."
 ---
 
 # Upgrading to 0.10
@@ -8,11 +8,11 @@ description: "What changes in Megh 0.10.3, 0.10.2, 0.10.1 and 0.10.0: 0.10.3 add
 The `@meghjs` packages share one version number. Upgrade them together:
 
 ```sh
-npm i @meghjs/core@~0.10.3
-npm i @meghjs/orm@~0.10.3    # if you use the ORM: new in 0.10
-npm i -D @meghjs/cli@~0.10.3
-npm i @meghjs/ai@~0.10.3     # if you use @meghjs/ai
-npm i @meghjs/oauth@~0.10.3  # if you use social sign-in: new in 0.10
+npm i @meghjs/core@~0.10.5
+npm i @meghjs/orm@~0.10.5    # if you use the ORM: new in 0.10
+npm i -D @meghjs/cli@~0.10.5
+npm i @meghjs/ai@~0.10.5     # if you use @meghjs/ai
+npm i @meghjs/oauth@~0.10.5  # if you use social sign-in: new in 0.10
 ```
 
 0.10.0 has breaking changes. Read this page before upgrading, or let
@@ -20,6 +20,10 @@ npm i @meghjs/oauth@~0.10.3  # if you use social sign-in: new in 0.10
 
 Upgrading from 0.8? See [Upgrading to 0.9](/getting-started/upgrading-0.9)
 first.
+
+Already on 0.10.3? 0.10.5 is safe to install: it breaks nothing. It adds refresh
+tokens, password reset and email verification to `megh sc:auth`; see
+[Changed in 0.10.5](#changed-in-0-10-5).
 
 Already on 0.10.2? 0.10.3 is about security: CSRF protection, secrets kept out
 of logs, and security headers in new apps. It changes what logs contain and
@@ -70,7 +74,7 @@ imports any ORM name (`Model`, `Table`, `Column`, `DB`, `Schema`,
 1. Install it, at the same version as core:
 
    ```sh
-   npm i @meghjs/orm@~0.10.3
+   npm i @meghjs/orm@~0.10.5
    ```
 
 2. Import the ORM from `@meghjs/orm`. Everything else stays in core:
@@ -269,6 +273,49 @@ app.useFastifyPlugin([etag, helmet]);
   `415 Unsupported Media Type` unless the app also called
   `useMethodOverride()`. Apps with `useSession()` now parse it. A parser you
   register yourself, such as `@fastify/formbody`, still takes precedence.
+
+## Changed in 0.10.5
+
+0.10.5 has no breaking changes. It also contains 0.10.4, which was tagged on
+GitHub but not published to npm.
+
+New:
+
+- **Refresh tokens and logout** in `megh sc:auth` with JWTs. Access tokens now last
+  15 minutes instead of a day, and `/auth/refresh`, `/auth/logout` and
+  `/auth/logout-all` are generated. An app you already scaffolded doesn't change;
+  see [Running it again](/cli/scaffold/auth#running-it-again) to add them.
+- **Password reset and email verification**, with `megh sc:auth --password-reset
+  --verify-email`. See
+  [Password reset and email verification](/cli/scaffold/auth#password-reset-and-email-verification).
+- **`find()` on ORM queries.** `Post.withTrashed().find(id)` and
+  `User.with('posts').find(id)` work, with `findOrFail()` next to it. An
+  `orWhere()` in the query can't widen the lookup.
+- **One style for test fakes.** `Messaging.fake()` has `assert*` methods like
+  the other fakes (`expect*` still works), and every fake has `restore()`. See
+  [Fakes](/advanced/testing#fakes).
+- **`mailer` helper**, for sending mail outside a class, next to `notifier`.
+- **Warning for a query in a loop.** In development, the ORM logs a `select` that
+  one request runs 10 times, with the line it came from. Set
+  `warnRepeatedQueries` in `useMeghORM()` to change the limit, or to `false`.
+  See [Queries in a loop](/advanced/orm/relations#queries-in-a-loop).
+- **`strict` in new apps.** `megh new` turns on TypeScript's `strict`, checks the
+  types of `test/`, and adds a `typecheck` script. An existing app keeps its
+  settings; to do the same, set `"strict": true` and
+  `"strictPropertyInitialization": false` in `tsconfig.json`, add `test/**/*` to
+  its `include`, and move `rootDir` to `tsconfig.build.json` with
+  `"include": ["megh-env.d.ts", "src/**/*"]`.
+- **The [API reference](/reference/api) lists every public export**, including
+  those of `@meghjs/ai`, `@meghjs/oauth` and `@meghjs/mcp`. Exports marked
+  `@internal` still work, but aren't part of the API. Don't use them in new code.
+
+Fixed:
+
+- `app.mapGet('/', (req) => ...)` and the other inline routes type `req` and
+  `res`. An untyped `req` was `never`.
+- A middleware's `invoke()` may return the request without being `async`.
+- `MeghTest` warns when a request gets options it doesn't know, such as a body
+  passed without `payload`.
 
 ## Changed in 0.10.3
 
