@@ -55,7 +55,7 @@ export interface MessagingConfig {
    * Turn on the transactional outbox: a distributed event dispatched inside
    * a database transaction is stored in `megh_outbox` with your data and
    * published once the transaction commits. Needs Megh ORM and the messaging
-   * tables (`megh make:messaging`).
+   * tables (`megh messaging:table`).
    */
   outbox?: boolean | OutboxOptions;
 }

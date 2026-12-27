@@ -34,7 +34,7 @@ middleware, make it a [feature](#feature): `--feature billing` writes into
 ::: info 0.6.3 to 0.8
 Nested names wrote the folder before the type folder
 (`src/admin/models/user.model.ts`). Files already there keep working:
-`make:resource`, `make:factory` and `sync:model` look there when the new
+`make:resource`, `make:factory` and `model:sync` look there when the new
 location has no file.
 :::
 
@@ -89,7 +89,7 @@ puts the file in a subfolder of the feature.
 ## Reviewing changes
 
 A generator that would change a file that already exists (with `-f`, or
-`sync:model`) shows what it is about to do and asks first:
+`model:sync`) shows what it is about to do and asks first:
 
 ```txt
 Changes
@@ -167,7 +167,7 @@ npx megh make:resource Ticket --fields "title,body,status:in(open|closed),user_i
 | `--fields <list>` | Columns to add or replace (see [Templates and Fields](/cli/scaffold/templates)) |
 | `--factory` | With `--template`/`--fields`: also generate a model factory |
 | `--no-deps` | With `--template`/`--fields`: skip creating tables referenced by foreign keys |
-| `--notest` (`-nt`, `--no-test`) | Skip generating service and controller `.spec.ts` files |
+| `--notest` (`--no-test`) | Skip generating service and controller `.spec.ts` files |
 | `--public` | Public routes even when the app has authentication (no `@Authorized()`) |
 | `--owner <column>` | The column holding the owning user (default: a foreign key to `users`, or `user_id` / `owner_id`) |
 | `--no-owner` | Only require a signed-in user; don't limit each user to their own rows |
@@ -240,7 +240,7 @@ controller delegates to the service, which queries the [MeghORM](/advanced/orm)
 model (`--orm` says so explicitly). To use a [TypeORM](/advanced/database)
 repository instead, add `--typeorm`.
 
-Use `-rt <dir>` (`--root`) to place the file under a different directory,
+Use `--root <dir>` to place the file under a different directory,
 `--feature <name>` to write into `src/features/<name>/` and register it in the
 feature file, and `--base-path` to emit `@Controller` without a route prefix.
 
@@ -357,15 +357,15 @@ After a migration alters the table, bring the model up to date without
 regenerating it:
 
 ```sh
-npx megh sync:model user
-npx megh s:m user --dry-run   # show the review, write nothing
-npx megh s:m user --dto       # also rewrite src/dtos/user.dto.ts
-npx megh s:m user --yes       # apply without asking
+npx megh model:sync user
+npx megh model:sync user --dry-run   # show the review, write nothing
+npx megh model:sync user --dto       # also rewrite src/dtos/user.dto.ts
+npx megh model:sync user --yes       # apply without asking
 ```
 
 It shows the changes and what they affect, and asks before writing (see
-[Reviewing changes](#reviewing-changes)). It was called `update:model` before
-0.6.3; that name (and `u:m`) still works.
+[Reviewing changes](#reviewing-changes)). Before 0.11 it was called
+`sync:model`.
 
 For a migration such as:
 
@@ -376,7 +376,7 @@ await schema.table("users", (table) => {
 });
 ```
 
-`sync:model` adds `@Column({ nullable: true, type: "string" }) phone!: string | null;` after the
+`model:sync` adds `@Column({ nullable: true, type: "string" }) phone!: string | null;` after the
 model's existing columns, removes the `age` field (with its doc comment), and
 rewrites any field still in the shape `make:model` writes when its type or
 nullability changed. Only column fields are touched: relations, methods,
@@ -671,11 +671,11 @@ export class SupportTriageAgent extends MeghAgent<SupportTriageInput> {
 
 | Option | Meaning |
 |---|---|
-| `--provider`, `-p` | `anthropic` (default) or `openai` |
-| `--model`, `-m` | The model ID. Defaults to `claude-sonnet-5-5` for Anthropic; required for OpenAI |
-| `--tags`, `-t` | Tags of the `@Tool` routes the agent may call, comma-separated. Defaults to the kebab-case name |
+| `--provider` | `anthropic` (default) or `openai` |
+| `--model` | The model ID. Defaults to `claude-sonnet-5-5` for Anthropic; required for OpenAI |
+| `--tags` | Tags of the `@Tool` routes the agent may call, comma-separated. Defaults to the kebab-case name |
 | `--queue`, `-q` | The queue its steps run on (default `agents`) |
-| `--root <dir>` (`-rt`) | Folder under `src/` to write to |
+| `--root <dir>` | Folder under `src/` to write to |
 
 The command prints `app.useAgents([...])` unless `src/app.ts` already lists the
 class, and the `npm install` line for `@meghjs/ai` and the provider SDK when
@@ -726,7 +726,7 @@ name, with a test that creates it. `--root <dir>` picks another folder, e.g.
 ## Tests
 
 Every generator except `make:model`, `make:view`, `make:page`, `make:test` and
-the database ones (`make:migration`, `make:messaging`, `make:seeder`,
+the database ones (`make:migration`, `messaging:table`, `make:seeder`,
 `make:factory`) writes a [Vitest](/advanced/testing) unit test next to the file
 it creates. The app's `vitest.config.mts` runs every `src/**/*.spec.ts`, so
 `npm test` picks them up:
@@ -766,10 +766,10 @@ describe('delete', () => {
 });
 ```
 
-Skip the test with `--notest` (or `-nt`):
+Skip the test with `--notest`:
 
 ```sh
-npx megh make:service user -nt
+npx megh make:service user --notest
 npx megh make:resource user --notest
 npx megh scaffold:domain ecommerce --resource --notest
 ```

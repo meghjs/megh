@@ -5,7 +5,7 @@ import { declaredProperties, type Declared } from "./resource";
 
 /**
  * Brings a decorated Megh ORM model's column fields in line with its table as
- * the migrations leave it, for `sync:model`. Only the column declarations
+ * the migrations leave it, for `model:sync`. Only the column declarations
  * change: new columns are added (in migration order), dropped ones removed,
  * and fields still in the shape `make:model` writes are rewritten with the
  * current type and nullability. Fields with hand-made changes (a `name:`

@@ -128,7 +128,7 @@ files or the database.
 | Tool | What it does |
 | --- | --- |
 | `megh_make` | `megh make:<kind> <name>` for model, controller, service, resource, dto, config, middleware, mail, event, listener, queue, worker, task, migration, seeder and factory |
-| `megh_sync_model` | `megh sync:model`: updates a model after an alter-table migration. `dryRun` shows the changes first |
+| `megh_sync_model` | `megh model:sync`: updates a model after an alter-table migration. `dryRun` shows the changes first |
 | `megh_scaffold_domain` | `megh scaffold:domain`: the tables (and models or resources) of a domain's templates |
 | `megh_scaffold_auth` | `megh scaffold:auth`: sign-up and sign-in with JWTs, API keys or both, optionally with roles |
 | `megh_scaffold_rbac` | `megh scaffold:rbac`: roles and permissions for an app that already has users |

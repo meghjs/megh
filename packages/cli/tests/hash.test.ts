@@ -21,7 +21,7 @@ const terminal = () => Object.assign(Readable.from([]), { isTTY: true });
 const run = (args: string[], stdin: NodeJS.ReadableStream & { isTTY?: boolean } = terminal()) =>
   runCli(args, { cwd: tmp, stdin });
 
-/** A stand-in @meghjs/core in the project, recording how make:hash uses Hash. */
+/** A stand-in @meghjs/core in the project, recording how hash:make uses Hash. */
 const STUB_CORE = `
 let config;
 exports.calls = [];
@@ -62,70 +62,70 @@ afterEach(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-describe("make:hash without @meghjs/core", () => {
+describe("hash:make without @meghjs/core", () => {
   it("prints a scrypt hash in core's format", async () => {
-    expect(await run(["make:hash", "s3cret"])).toBe(0);
+    expect(await run(["hash:make", "s3cret"])).toBe(0);
     expect(out).toHaveLength(1);
     expect(out[0]).toMatch(/^scrypt\$131072\$8\$1\$[A-Za-z0-9+/]+=*\$[A-Za-z0-9+/]+=*$/);
     expect(verifyScrypt("s3cret", out[0])).toBe(true);
   });
 
   it("verifies, printing match or no match with exit code 0 or 1", async () => {
-    await run(["make:hash", "s3cret"]);
+    await run(["hash:make", "s3cret"]);
     const hashed = out[0];
     out = [];
-    expect(await run(["make:hash", "s3cret", "--verify", hashed])).toBe(0);
-    expect(await run(["make:hash", "s3creT", "--verify", hashed])).toBe(1);
-    expect(await run(["make:hash", "s3cret", "--verify", "scrypt$nonsense"])).toBe(1);
+    expect(await run(["hash:make", "s3cret", "--verify", hashed])).toBe(0);
+    expect(await run(["hash:make", "s3creT", "--verify", hashed])).toBe(1);
+    expect(await run(["hash:make", "s3cret", "--verify", "scrypt$nonsense"])).toBe(1);
     expect(out).toEqual(["match", "no match", "no match"]);
   });
 
   it("verifies the legacy scaffold:auth format", async () => {
     const salt = randomBytes(16);
     const legacy = `scrypt$${salt.toString("hex")}$${scryptSync("pw", salt, 64).toString("hex")}`;
-    expect(await run(["make:hash", "pw", "--verify", legacy])).toBe(0);
-    expect(await run(["make:hash", "px", "--verify", legacy])).toBe(1);
+    expect(await run(["hash:make", "pw", "--verify", legacy])).toBe(0);
+    expect(await run(["hash:make", "px", "--verify", legacy])).toBe(1);
   });
 
   it("reads the value from stdin, given - or no value, without the trailing newline", async () => {
-    expect(await run(["make:hash"], pipe("from stdin\n"))).toBe(0);
+    expect(await run(["hash:make"], pipe("from stdin\n"))).toBe(0);
     expect(verifyScrypt("from stdin", out[0])).toBe(true);
-    expect(await run(["make:hash", "-"], pipe("dash\r\n"))).toBe(0);
+    expect(await run(["hash:make", "-"], pipe("dash\r\n"))).toBe(0);
     expect(verifyScrypt("dash", out[1])).toBe(true);
-    expect(await run(["make:hash", "--verify", out[1]], pipe("dash"))).toBe(0);
+    expect(await run(["hash:make", "--verify", out[1]], pipe("dash"))).toBe(0);
     expect(out[2]).toBe("match");
   });
 
   it("asks for a value when stdin is a terminal, and refuses an empty one", async () => {
-    expect(await run(["make:hash"])).toBe(1);
+    expect(await run(["hash:make"])).toBe(1);
     expect(errors.join("\n")).toContain("pipe it in so it stays out of your shell history");
-    expect(await run(["make:hash"], pipe("\n"))).toBe(1);
+    expect(await run(["hash:make"], pipe("\n"))).toBe(1);
     expect(errors.join("\n")).toContain("Nothing to hash");
   });
 
   it("needs core for bcrypt and argon2, and rejects bad flags", async () => {
-    expect(await run(["make:hash", "pw", "--bcrypt"])).toBe(1);
+    expect(await run(["hash:make", "pw", "--bcrypt"])).toBe(1);
     expect(errors.join("\n")).toContain("--bcrypt needs @meghjs/core");
-    expect(await run(["make:hash", "pw", "--bcrypt", "--argon2"])).toBe(1);
+    expect(await run(["hash:make", "pw", "--bcrypt", "--argon2"])).toBe(1);
     expect(errors.join("\n")).toContain("Pick one of --bcrypt, --argon2");
-    expect(await run(["make:hash", "pw", "--rounds", "10"])).toBe(1);
+    expect(await run(["hash:make", "pw", "--rounds", "10"])).toBe(1);
     expect(errors.join("\n")).toContain("scrypt has no rounds");
-    expect(await run(["make:hash", "pw", "--verify", "$2b$04$abc"])).toBe(1);
+    expect(await run(["hash:make", "pw", "--verify", "$2b$04$abc"])).toBe(1);
     expect(errors.join("\n")).toContain("Only scrypt hashes can be checked without @meghjs/core");
     expect(out).toEqual([]);
   });
 });
 
-describe("make:hash with the project's @meghjs/core", () => {
+describe("hash:make with the project's @meghjs/core", () => {
   beforeEach(() => {
     write("node_modules/@meghjs/core/package.json", JSON.stringify({ name: "@meghjs/core", main: "index.js" }));
     write("node_modules/@meghjs/core/index.js", STUB_CORE);
   });
 
   it("hashes through core's Hash with the flag's driver and --rounds", async () => {
-    expect(await run(["make:hash", "pw", "--bcrypt", "--rounds", "10"])).toBe(0);
-    expect(await run(["make:hash", "pw", "--argon2", "--rounds", "3"])).toBe(0);
-    expect(await run(["make:hash", "pw"])).toBe(0);
+    expect(await run(["hash:make", "pw", "--bcrypt", "--rounds", "10"])).toBe(0);
+    expect(await run(["hash:make", "pw", "--argon2", "--rounds", "3"])).toBe(0);
+    expect(await run(["hash:make", "pw"])).toBe(0);
     expect(out).toEqual(['stub:bcrypt:{"rounds":10}:pw', 'stub:argon2:{"timeCost":3}:pw', "stub:scrypt:{}:pw"]);
   });
 
@@ -135,14 +135,14 @@ describe("make:hash with the project's @meghjs/core", () => {
       `@AppConfig\nexport class HashingSettings extends MeghConfig<HashingConfig> {\n` +
         `  config() {\n    return { driver: 'bcrypt', bcrypt: { rounds: 11 }, argon2: { memoryCost: 65536 } };\n  }\n}\n`,
     );
-    expect(await run(["make:hash", "pw"])).toBe(0);
-    expect(await run(["make:hash", "pw", "--argon2"])).toBe(0);
+    expect(await run(["hash:make", "pw"])).toBe(0);
+    expect(await run(["hash:make", "pw", "--argon2"])).toBe(0);
     expect(out).toEqual(['stub:bcrypt:{"rounds":11}:pw', 'stub:argon2:{"memoryCost":65536}:pw']);
   });
 
   it("verifies through core's Hash.check", async () => {
-    expect(await run(["make:hash", "pw", "--verify", "stub:pw"])).toBe(0);
-    expect(await run(["make:hash", "pw", "--verify", "stub:px"])).toBe(1);
+    expect(await run(["hash:make", "pw", "--verify", "stub:pw"])).toBe(0);
+    expect(await run(["hash:make", "pw", "--verify", "stub:px"])).toBe(1);
     expect(out).toEqual(["match", "no match"]);
   });
 
@@ -151,7 +151,7 @@ describe("make:hash with the project's @meghjs/core", () => {
       "node_modules/@meghjs/core/index.js",
       `exports.Hash = { configure() { throw new Error("[Megh] argon2 is not installed."); }, driver() {}, check() {} };`,
     );
-    expect(await run(["make:hash", "pw", "--argon2"])).toBe(1);
+    expect(await run(["hash:make", "pw", "--argon2"])).toBe(1);
     expect(errors.join("\n")).toContain("[Megh] argon2 is not installed.");
   });
 });

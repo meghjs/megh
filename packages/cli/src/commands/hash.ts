@@ -24,7 +24,7 @@ export interface MakeHashOptions {
   print?: (line: string) => void;
 }
 
-/** What `make:hash` needs from `Hash` in @meghjs/core. */
+/** What `hash:make` needs from `Hash` in @meghjs/core. */
 interface CoreHash {
   configure(config?: Record<string, unknown>): void;
   check(value: string, hashed: string): Promise<boolean>;
@@ -38,7 +38,7 @@ export interface ProjectHashing {
 }
 
 /**
- * `megh make:hash`: print the hash of a value, or with `verify`, whether the
+ * `megh hash:make`: print the hash of a value, or with `verify`, whether the
  * value matches a hash. Resolves to the exit code: 0, or 1 for no match.
  */
 export async function makeHash(opts: MakeHashOptions): Promise<number> {
@@ -79,7 +79,7 @@ export async function makeHash(opts: MakeHashOptions): Promise<number> {
   }
   if (driver !== "scrypt") {
     throw new CliError(
-      `--${driver} needs @meghjs/core, which isn't installed here. Run make:hash in a Megh project, or use scrypt.`,
+      `--${driver} needs @meghjs/core, which isn't installed here. Run hash:make in a Megh project, or use scrypt.`,
     );
   }
   print(await makeScrypt(value, settings));
@@ -93,7 +93,7 @@ async function readValue(opts: MakeHashOptions): Promise<string> {
     if (value === undefined && stdin.isTTY) {
       throw new CliError(
         "Give a value to hash, or pipe it in so it stays out of your shell history:\n" +
-          "  megh make:hash < password.txt\n  printf %s \"$SECRET\" | megh make:hash -",
+          "  megh hash:make < password.txt\n  printf %s \"$SECRET\" | megh hash:make -",
       );
     }
     value = (await readAll(stdin)).replace(/\r?\n$/, "");
@@ -173,7 +173,7 @@ function balanced(source: string, start: number): string {
 }
 
 // ── scrypt without @meghjs/core ──────────────────────────────────────────────
-// The same format and defaults as core's ScryptDriver, for running make:hash
+// The same format and defaults as core's ScryptDriver, for running hash:make
 // outside a project.
 
 const SCRYPT = { cost: 131072, blockSize: 8, parallelization: 1, saltLength: 16, keyLength: 64 };
@@ -199,7 +199,7 @@ async function makeScrypt(value: string, settings: DriverSettings): Promise<stri
 async function checkScrypt(value: string, hashed: string): Promise<boolean> {
   const parts = hashed.split("$");
   if (parts[0] !== "scrypt") {
-    throw new CliError("Only scrypt hashes can be checked without @meghjs/core. Run make:hash in a Megh project.");
+    throw new CliError("Only scrypt hashes can be checked without @meghjs/core. Run hash:make in a Megh project.");
   }
   let N = 16384;
   let r = 8;

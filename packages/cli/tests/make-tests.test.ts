@@ -105,10 +105,10 @@ describe("generated tests", () => {
     expect(read("src", "listeners", "audit.listener.spec.ts")).toContain("class TestEvent extends MeghEvent");
   });
 
-  it("writes none with notest, from the API or with --notest / -nt", async () => {
+  it("writes none with notest, from the API or with --notest / --no-test", async () => {
     makeService("a", { cwd: tmp, notest: true });
     expect(await runCli(["make:service", "b", "--notest"], { cwd: tmp })).toBe(0);
-    expect(await runCli(["m:c", "c", "-nt"], { cwd: tmp })).toBe(0);
+    expect(await runCli(["m:c", "c", "--no-test"], { cwd: tmp })).toBe(0);
     expect(await runCli(["make:dto", "d", "--no-test"], { cwd: tmp })).toBe(0);
     expect(exists("src", "services", "a.service.ts")).toBe(true);
     for (const spec of ["services/a.service", "services/b.service", "controllers/c.controller", "dtos/d.dto"]) {

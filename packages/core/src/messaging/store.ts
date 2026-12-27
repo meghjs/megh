@@ -81,7 +81,7 @@ export function getMessagingStore(): MessagingStore | undefined {
 export function requireMessagingStore(what: string): MessagingStore {
   if (!current) {
     throw new Error(
-      `[Megh Messaging] ${what} needs Megh ORM: call app.useMeghORM() and create the messaging tables (megh make:messaging).`,
+      `[Megh Messaging] ${what} needs Megh ORM: call app.useMeghORM() and create the messaging tables (megh messaging:table).`,
     );
   }
   return current;

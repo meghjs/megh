@@ -547,7 +547,7 @@ describe("doctor", () => {
   });
 });
 
-describe("make:agents", () => {
+describe("agents:init", () => {
   const app = (pkg: object, files: Record<string, string> = {}) => {
     fs.writeFileSync(path.join(tmp, "package.json"), JSON.stringify(pkg));
     for (const [f, content] of Object.entries(files)) {
@@ -561,7 +561,7 @@ describe("make:agents", () => {
       { name: "legacy", scripts: { test: "vitest run" }, dependencies: { "@meghjs/core": "^0.7.1", "@meghjs/ai": "^0.7.1" } },
       { "pnpm-lock.yaml": "", "src/database/migrations/.gitkeep": "", "views/pages/home.megh.html": "" },
     );
-    expect(await runCli(["make:agents"], { cwd: tmp })).toBe(0);
+    expect(await runCli(["agents:init"], { cwd: tmp })).toBe(0);
     const agents = read("AGENTS.md");
     expect(agents).toMatch(/^# legacy\n/);
     expect(agents).toContain("`pnpm start:dev`");
@@ -574,11 +574,11 @@ describe("make:agents", () => {
 
   it("keeps an existing AGENTS.md unless --force, and never replaces the user's CLAUDE.md", async () => {
     app({ name: "x" }, { "AGENTS.md": "mine\n", "CLAUDE.md": "# My rules\n" });
-    expect(await runCli(["make:agents"], { cwd: tmp })).not.toBe(0);
+    expect(await runCli(["agents:init"], { cwd: tmp })).not.toBe(0);
     expect(read("AGENTS.md")).toBe("mine\n");
 
     const info = vi.spyOn(console, "log");
-    expect(await runCli(["make:agents", "--force"], { cwd: tmp })).toBe(0);
+    expect(await runCli(["agents:init", "--force"], { cwd: tmp })).toBe(0);
     expect(read("AGENTS.md")).toMatch(/^# x\n/);
     expect(read("CLAUDE.md")).toBe("# My rules\n");
     expect(info.mock.calls.flat().join("\n")).toMatch(/add a line `@AGENTS\.md`/);
@@ -603,9 +603,9 @@ describe("runCli", () => {
     expect(e.text()).toMatch(/unknown command/);
   });
 
-  it("supports legacy -rt and aliases", async () => {
+  it("supports --root and aliases", async () => {
     project();
-    expect(await runCli(["m:m", "user", "-rt", "domain"], { cwd: tmp })).toBe(0);
+    expect(await runCli(["m:m", "user", "--root", "domain"], { cwd: tmp })).toBe(0);
     expect(exists("src", "domain", "user.model.ts")).toBe(true);
   });
 

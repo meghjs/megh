@@ -420,11 +420,11 @@ database dedupe store use three tables: `megh_outbox`, `megh_locks` and
 `megh_dedupe`. Create them with a migration:
 
 ```sh
-npx megh make:messaging
+npx megh messaging:table
 npx megh migrate
 ```
 
-`make:messaging` writes:
+`messaging:table` writes:
 
 ```ts [src/database/migrations/20261128100000_create_messaging_tables.ts]
 import { createMessagingTables, defineMigration, dropMessagingTables } from "@meghjs/orm";

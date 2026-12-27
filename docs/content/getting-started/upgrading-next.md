@@ -1,6 +1,6 @@
 ---
 title: Upcoming changes
-description: "Changes since 0.10.3 that will ship in 0.11.0: @MeghWorker is now @AppWorker, consistent names with the old ones kept until 1.0, REDIS_URL and MAIL_* environment variables without the MEGH_ prefix, redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, @Returns() to send only the fields of a DTO, interceptors that run around a route handler, sameSitePath() for redirect targets from the request, @url() for links in views."
+description: "Changes since 0.10.3 that will ship in 0.11.0: @MeghWorker is now @AppWorker, consistent names with the old ones kept until 1.0, REDIS_URL and MAIL_* environment variables without the MEGH_ prefix, renamed CLI commands and short flags, redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, @Returns() to send only the fields of a DTO, interceptors that run around a route handler, sameSitePath() for redirect targets from the request, @url() for links in views."
 ---
 
 # Upcoming changes
@@ -63,6 +63,33 @@ else, and doesn't set the old one:
 `megh upgrade` renames the variables in your `.env` files. It marks code that
 reads an old name but doesn't change it, because the new name also has to be
 set where you deploy.
+
+### Renamed CLI commands and short flags {#cli-names}
+
+`make:*` commands now only write source files. The others are `noun:verb`, like
+`route:list`:
+
+| Old | New |
+| --- | --- |
+| `make:agents` | `agents:init` |
+| `make:hash` | `hash:make` |
+| `make:messaging` | `messaging:table` |
+| `sync:model`, `s:m`, `update:model`, `u:m` | `model:sync` |
+
+A short flag is now one letter and means the same thing in every command:
+
+| Removed | Use |
+| --- | --- |
+| `-rt`, `-nt` | `--root`, `--notest` |
+| `megh new -m` | `--minimal` |
+| `megh build -p` | `--project` |
+| `megh make:agent -p`, `-m`, `-t` | `--provider`, `--model`, `--tags` |
+
+`-m` is still `--model`, `-t` is `--table` and `-p` is `--port`.
+
+**Affects you if** a script, Dockerfile or CI job uses an old name. It exits
+with an error that says what to use instead. `megh upgrade` changes the scripts
+in `package.json`; change the other files yourself.
 
 ### Redirects to other sites need `allowExternal`
 

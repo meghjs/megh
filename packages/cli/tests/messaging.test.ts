@@ -7,7 +7,7 @@ import { makeMessaging } from "../src/generators/make";
 
 const NOW = new Date(Date.UTC(2026, 10, 28, 9, 30, 5));
 
-describe("make:messaging", () => {
+describe("messaging:table", () => {
   let tmp: string;
   beforeEach(() => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "megh-msg-"));
