@@ -228,7 +228,7 @@ export type SyncModelOptions = Pick<MakeBaseOptions, "cwd" | "root"> & {
 };
 
 /**
- * `sync:model user`: sync an existing model's column fields with its table
+ * `model:sync user`: sync an existing model's column fields with its table
  * as the migrations now leave it (after an alter-table migration, say). Only
  * the column declarations change; relations, methods and other code stay.
  */
@@ -244,11 +244,11 @@ export function syncModel(name: string, opts: SyncModelOptions = {}): ModelChang
   }
   const source = fs.readFileSync(file, "utf8");
   if (/@Entity\s*\(/.test(source)) {
-    throw new CliError(`${rel(file)} is a TypeORM entity; sync:model only syncs Megh ORM models.`);
+    throw new CliError(`${rel(file)} is a TypeORM entity; model:sync only syncs Megh ORM models.`);
   }
   if (!/@Table\s*\(/.test(source)) {
     throw new CliError(
-      `${rel(file)} declares its columns without decorators (static table/casts), which sync:model ` +
+      `${rel(file)} declares its columns without decorators (static table/casts), which model:sync ` +
         `can't edit safely. Regenerate it with: megh make:model ${name} --force (then re-add relations and methods).`,
     );
   }

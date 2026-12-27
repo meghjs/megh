@@ -208,7 +208,7 @@ The lock lives in the first of these that is available:
    (`app.useMessaging({ transport: 'redis' })`, or just
    `MEGH_MESSAGING_TRANSPORT=redis` in the environment);
 2. the `megh_locks` table, when Megh ORM is connected and the table exists
-   (`npx megh make:messaging`, then `npx megh migrate`);
+   (`npx megh messaging:table`, then `npx megh migrate`);
 3. memory, which only works within one process. In production Megh logs a
    warning, since every replica then runs every job.
 

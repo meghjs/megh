@@ -90,8 +90,8 @@ const SOURCE_DIRS = ["src", "tests", "test", "config", "scripts"];
 const SKIP_DIRS = new Set(["node_modules", "dist", ".megh", ".git", "coverage"]);
 /** `.env`, `.env.example`, ... */
 const ENV_FILE = /^\.env(\..+)?$/;
-/** Text files the text transforms may change: the `.env` files and `.gitignore`. */
-const TEXT_FILE = /^(\.env(\..+)?|\.gitignore)$/;
+/** Text files the text transforms may change: the `.env` files, `.gitignore` and `package.json`. */
+const TEXT_FILE = /^(\.env(\..+)?|\.gitignore|package\.json)$/;
 
 /** The project's TypeScript sources: the usual source folders plus root-level `.ts` files. */
 export function sourceFiles(root: string): string[] {

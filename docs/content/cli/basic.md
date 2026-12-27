@@ -27,7 +27,7 @@ npm i -g @meghjs/cli
 | `self-update` | | Update the globally installed `megh` CLI |
 | `make:feature <name>` | `m:feat` | Create a feature in `src/features/<name>/` and register it in `src/app.ts` |
 | `make:model <name>` | `m:m` | Create a model: MeghORM model (the default with `@meghjs/orm`), plain class (`--plain`), or TypeORM entity (`--typeorm`) |
-| `sync:model <name>` | `s:m`, `update:model`, `u:m` | Sync a model's columns with its migrations, keeping relations and methods |
+| `model:sync <name>` | | Sync a model's columns with its migrations, keeping relations and methods |
 | `make:resource <name>` | `m:r`, `m:res` | Create a REST resource for a model: DTOs, CRUD service, controller and specs |
 | `make:controller <name>` | `m:c` | Create a controller in `src/controllers/` (or `--feature`) |
 | `make:service <name>` | `m:s` | Create a service in `src/services/` (or `--feature`) |
@@ -49,7 +49,7 @@ npm i -g @meghjs/cli
 | `make:page <name>` | `m:p` | Create an Inertia page (Vue, React or Svelte) in `frontend/pages/` |
 | `make:test <name>` | `m:t`, `m:test` | Create a unit test (`<name>.spec.ts`) for an existing file |
 | `make:migration <name>` | `m:mig` | Create a database migration in `src/database/migrations/` |
-| `make:messaging` | | Create the migration for messaging tables (outbox, scheduler locks, dedupe) |
+| `messaging:table` | | Create the migration for messaging tables (outbox, scheduler locks, dedupe) |
 | `make:seeder <name>` | `m:sd` | Create a database seeder in `src/database/seeders/` |
 | `make:factory <model>` | `m:f` | Create a model factory with Faker values in `src/database/factories/` |
 | `migrate` | | Run pending migrations (`--seed`, `--force`, `--compiled`) |
@@ -71,21 +71,22 @@ npm i -g @meghjs/cli
 | `task:list` | `tasks` | List the scheduled tasks (`@Cron`, `@Interval`, `@Timeout`) (`--json`) |
 | `feature:list` | `features` | List the [features](/core-concept/features) (`--json`) |
 | `agent:list` | `agents` | List the [agents](/ai/agents) (`@meghjs/ai`) (`--json`) |
-| `make:agents` | | Write `AGENTS.md` (and a `CLAUDE.md` importing it) for coding agents (`-f`) |
-| `make:hash [value]` | | Hash a value or verify against a hash (`--verify`) |
+| `agents:init` | | Write `AGENTS.md` (and a `CLAUDE.md` importing it) for coding agents (`-f`) |
+| `hash:make [value]` | | Hash a value or verify against a hash (`--verify`) |
 
 Every `make:*` command that writes files accepts `-f` / `--force` to overwrite
 existing files and `-y` / `--yes` to apply changes without interactive diff
-confirmation. Generators that write tests also accept `--notest` (aliases:
-`-nt`, `--no-test`). Other flag shorthands accepted across commands: `-rt`
-(`--root`) and `--rest` (`--resource`).
+confirmation. Generators that write tests also accept `--notest` (or
+`--no-test`), and `--rest` is the same as `--resource`. A short flag means the
+same thing in every command: `-m` is `--model`, `-t` is `--table` and `-p` is
+`--port`.
 
 ## Pages
 
 | Page | Commands |
 |---|---|
-| [Generators](/cli/generators) | `make:feature`, `make:resource`, `make:controller`, `make:service`, `make:model`, `sync:model`, `make:middleware`, `make:config`, `make:mail`, `make:view`, `make:page`, `make:event`, `make:listener`, `make:queue`, `make:worker`, `make:task`, `make:agent`, `make:dto`, `make:class`, `make:test` |
-| [Database Commands](/cli/database) | `make:migration`, `make:messaging`, `migrate*`, `make:seeder`, `db:seed`, `make:factory` |
+| [Generators](/cli/generators) | `make:feature`, `make:resource`, `make:controller`, `make:service`, `make:model`, `model:sync`, `make:middleware`, `make:config`, `make:mail`, `make:view`, `make:page`, `make:event`, `make:listener`, `make:queue`, `make:worker`, `make:task`, `make:agent`, `make:dto`, `make:class`, `make:test` |
+| [Database Commands](/cli/database) | `make:migration`, `messaging:table`, `migrate*`, `make:seeder`, `db:seed`, `make:factory` |
 | [Messaging](/advanced/messaging#retries-and-dead-letters) | `messaging:failed` |
 | [Monitoring](/advanced/monitoring) | `monit` |
 | [Scaffold](/cli/scaffold/) | `--template`, `--fields`, `scaffold:domain`, `scaffold:auth`, `scaffold:rbac`, `template:list` |
@@ -143,7 +144,7 @@ the summary.
 
 | Option | Description |
 | --- | --- |
-| `-m, --minimal` | Minimal app: a single inline route, no controllers, services or tests |
+| `--minimal` | Minimal app: a single inline route, no controllers, services or tests |
 | `--mvc` | Server-rendered Megh Template views in `views/`, with HTML form method override |
 | `--inertia [framework]` | Inertia.js app (`vue` default, `react`, or `svelte`) in `frontend/pages/`, built by Vite |
 | `-y, --yes` | Skip prompts and the confirmation, and use defaults (`npm`, `commonjs`, `openapi`; `sqlite` when `orm` is selected) |
@@ -186,7 +187,7 @@ npx @meghjs/cli new myapp --inertia react
   `frontend/css/app.css`, `frontend/tsconfig.json`, and `vite.config.mts`.
   Cannot be combined with `--minimal` or `--mvc`.
 - Every new project also gets `AGENTS.md` and `CLAUDE.md` (`@AGENTS.md`) for
-  coding agents (regenerate anytime with `npx megh make:agents [-f]`).
+  coding agents (regenerate anytime with `npx megh agents:init [-f]`).
 
 ## Add to a project (`megh add`) {#add-to-a-project}
 
@@ -247,7 +248,7 @@ npx megh start
 
 - **`megh build`** deletes `outDir` (usually `dist/`), compiles using
   `tsconfig.build.json` (falling back to `tsconfig.json`), and copies non-TS
-  assets from `rootDir` into `outDir`. Pass `-p, --project <file>` to use a
+  assets from `rootDir` into `outDir`. Pass `--project <file>` to use a
   specific tsconfig.
 - **`megh start`** runs the compiled entry with Node's `--enable-source-maps`
   and sets `NODE_ENV=production` unless already set. Forwards `SIGINT` and
@@ -378,14 +379,14 @@ megh self-update --tag next
 Updates a globally installed `megh` using the package manager that installed it
 (`npm`, `pnpm`, `yarn`, or `bun`).
 
-## Hashing a value (`megh make:hash`) {#hashing-a-value}
+## Hashing a value (`megh hash:make`) {#hashing-a-value}
 
 <span id="hashing-a-value-megh-make-hash"></span>
 
 ```sh
-megh make:hash < password.txt
-printf %s "$ADMIN_PASSWORD" | megh make:hash -
-megh make:hash --verify '$argon2id$v=19$m=19456,t=2,p=1$...' < password.txt
+megh hash:make < password.txt
+printf %s "$ADMIN_PASSWORD" | megh hash:make -
+megh hash:make --verify '$argon2id$v=19$m=19456,t=2,p=1$...' < password.txt
 ```
 
 Uses the project's `@meghjs/core` `Hash` driver (read from

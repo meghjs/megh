@@ -83,7 +83,7 @@ function makeUserModel() {
   fs.writeFileSync(modelFile(), handWritten);
 }
 
-describe("sync:model", () => {
+describe("model:sync", () => {
   it("adds, removes and rewrites columns after an alter migration, keeping hand-written code", async () => {
     makeUserModel();
     migration(
@@ -94,7 +94,7 @@ describe("sync:model", () => {
       table.renameColumn("name", "full_name");`),
     );
 
-    expect(await runCli(["sync:model", "user"], { cwd: tmp })).toBe(0);
+    expect(await runCli(["model:sync", "user"], { cwd: tmp })).toBe(0);
     const model = readModel();
 
     expect(model).toContain("@Column()\n  full_name!: string;");
@@ -191,7 +191,7 @@ describe("sync:model", () => {
     makeUserModel();
     const before = readModel();
     migration("20260102000000_alter_users_table.ts", alter(`table.string("phone").nullable();`));
-    expect(await runCli(["s:m", "user", "--dry-run"], { cwd: tmp })).toBe(0);
+    expect(await runCli(["model:sync", "user", "--dry-run"], { cwd: tmp })).toBe(0);
     expect(readModel()).toBe(before);
     const out = logs.join("\n");
     expect(out).toMatch(/~ changed\s+src\/models\/user\.model\.ts/);
@@ -210,7 +210,7 @@ describe("sync:model", () => {
     expect(logs.join("\n")).toMatch(/user\.dto\.ts may be out of date: rerun with --dto/);
 
     migration("20260103000000_alter_users_table.ts", alter(`table.dropColumn("age");`));
-    expect(await runCli(["update:model", "user", "--dto"], { cwd: tmp })).toBe(0);
+    expect(await runCli(["model:sync", "user", "--dto"], { cwd: tmp })).toBe(0);
     const written = fs.readFileSync(dto, "utf8");
     expect(written).toContain("phone");
     expect(written).not.toMatch(/\bage\b/);

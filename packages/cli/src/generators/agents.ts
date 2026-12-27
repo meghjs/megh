@@ -180,7 +180,7 @@ export function detectProfile(root: string): AgentsProfile {
 export type MakeAgentsOptions = { cwd?: string; force?: boolean };
 
 /**
- * `megh make:agents`: write AGENTS.md, and a CLAUDE.md that imports it.
+ * `megh agents:init`: write AGENTS.md, and a CLAUDE.md that imports it.
  * Existing files are kept unless `force`; a CLAUDE.md of the user's own is
  * never replaced, only reported.
  */

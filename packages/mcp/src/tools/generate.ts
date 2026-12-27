@@ -85,7 +85,7 @@ export function registerGenerateTools({ server, project, readOnly }: ToolContext
     {
       title: "Sync model with migrations",
       description:
-        "Run megh sync:model after an alter-table migration: adds new columns to the model, removes dropped ones and updates the ones still as make:model wrote them. Customized fields are kept and reported. Use dryRun to see the changes first.",
+        "Run megh model:sync after an alter-table migration: adds new columns to the model, removes dropped ones and updates the ones still as make:model wrote them. Customized fields are kept and reported. Use dryRun to see the changes first.",
       inputSchema: {
         cwd: cwdArg,
         name: z.string().min(1).describe("Model name, optionally nested, e.g. User or admin/User."),
@@ -96,7 +96,7 @@ export function registerGenerateTools({ server, project, readOnly }: ToolContext
       annotations: writes,
     },
     safe(async ({ cwd, name, table, dto, dryRun }) => {
-      const args = ["sync:model", name, "--yes"];
+      const args = ["model:sync", name, "--yes"];
       if (table) args.push("--table", table);
       if (dto) args.push("--dto");
       if (dryRun) args.push("--dry-run");

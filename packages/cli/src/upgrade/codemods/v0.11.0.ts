@@ -12,6 +12,7 @@ import {
 } from "../ast";
 import type { CoreImports } from "../ast";
 import type { Codemod } from "../codemod";
+import { RENAMED_COMMANDS } from "../../renamed";
 
 /**
  * Codemods for 0.11.0. Each one follows a section of the upgrade guide
@@ -321,6 +322,27 @@ const envNames: Codemod = {
   },
 };
 
+/** `megh <command>` or `npx @meghjs/cli <command>` in a package.json script. */
+const MEGH_COMMAND = /((?<![\w-])(?:megh|@meghjs\/cli(?:@[\w.-]+)?)\s+)([a-z]+:[a-z]+)(?![\w:-])/g;
+const BUILD_PROJECT = /((?<![\w-])(?:megh|@meghjs\/cli(?:@[\w.-]+)?)\s+build\s+)-p(?=\s)/g;
+
+/** The old command names are gone, so scripts that call them must change. */
+const cliNames: Codemod = {
+  id: "cli-names",
+  version: "0.11.0",
+  title: "CLI commands: make:hash is hash:make, sync:model is model:sync, ...",
+  guide: `${GUIDE_0110}#cli-names`,
+  text: {
+    match: (rel) => rel === "package.json",
+    transform: (text) =>
+      text
+        .replace(MEGH_COMMAND, (all, megh: string, name: string) =>
+          Object.hasOwn(RENAMED_COMMANDS, name) ? megh + RENAMED_COMMANDS[name] : all,
+        )
+        .replace(BUILD_PROJECT, "$1--project"),
+  },
+};
+
 const MAIL_TRANSPORTS = ["Smtp", "Log", "Array", "Failover", "SendGrid", "Mailgun", "Postmark", "Resend"];
 
 export const codemods0110: Codemod[] = [
@@ -331,6 +353,7 @@ export const codemods0110: Codemod[] = [
   listenerHandle,
   httpResponse,
   envNames,
+  cliNames,
   rename("UseMiddleware", "UseMiddlewares"),
   rename("Injectable", "AppService"),
   rename("Queue", "AppQueue"),

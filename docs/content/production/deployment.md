@@ -17,7 +17,7 @@ npx megh build      # or: npm run build in a scaffolded app
 `megh build` compiles the project with the project's own `tsc`:
 
 - It uses `tsconfig.build.json`, else `tsconfig.json` (with a warning), or
-  the file passed with `-p, --project <file>`.
+  the file passed with `--project <file>`.
 - It deletes the output folder (`outDir`, default `dist`) first.
 - It copies every non-TypeScript file under `src/` (JSON, templates, images…)
   into the output folder. Dotfiles are skipped.
@@ -256,7 +256,7 @@ Every replica that calls `useScheduler` runs the scheduler, but a `@Cron` or
 `@Interval` job runs once per tick across all of them. The replicas agree
 through a lock in Redis (with the redis [messaging](/advanced/messaging)
 transport) or in the `megh_locks` table (with Megh ORM and
-`npx megh make:messaging`). Set up one of the two before scaling out: without
+`npx megh messaging:table`). Set up one of the two before scaling out: without
 either, each replica runs every job and Megh logs a warning.
 
 For work that must happen exactly once, enqueue a job from the task and let a

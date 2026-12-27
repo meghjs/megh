@@ -223,6 +223,36 @@ describe("0.11.0: environment variables", () => {
   });
 });
 
+describe("0.11.0: CLI names", () => {
+  const mods = CODEMODS.filter((m) => m.id === "cli-names");
+
+  it("renames commands in package.json scripts, and nothing else", async () => {
+    project("0.10.3");
+    const scripts = (s: Record<string, string>) => JSON.stringify({ name: "sync:model", scripts: s }, null, 2) + "\n";
+    write(
+      "package.json",
+      scripts({
+        sync: "megh sync:model user --yes && npx megh u:m role",
+        hash: "npx @meghjs/cli@next make:hash",
+        build: "megh build -p tsconfig.prod.json",
+        keep: "megh make:agent helper && megh monit -p 5000 && tsc -p . && npm run make:hash && megh route:list",
+      }),
+    );
+    const { changes, manual } = await runCodemods(tmp, mods);
+    expect(manual).toEqual([]);
+    expect(changes.map((ch) => ch.after)).toEqual([
+      scripts({
+        sync: "megh model:sync user --yes && npx megh model:sync role",
+        hash: "npx @meghjs/cli@next hash:make",
+        build: "megh build --project tsconfig.prod.json",
+        keep: "megh make:agent helper && megh monit -p 5000 && tsc -p . && npm run make:hash && megh route:list",
+      }),
+    ]);
+    write("package.json", changes[0].after);
+    expect((await runCodemods(tmp, mods)).changes).toEqual([]);
+  });
+});
+
 describe("0.10.0: the ORM package and the driver peers", () => {
   it("notes the driver each messaging transport needs", async () => {
     project("0.9.0");

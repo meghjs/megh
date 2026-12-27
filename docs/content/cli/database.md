@@ -12,7 +12,7 @@ These commands create and run migrations, seeders and factories.
 | Command | Alias | Options | What it does |
 | --- | --- | --- | --- |
 | `make:migration <name>` | `m:mig` | `--create <table>`, `--table <table>`, `-f`, `-y` | Write a migration in `src/database/migrations/<timestamp>_<name>.ts` |
-| `make:messaging` | | `-f`, `-y` | Write the migration for `megh_outbox`, `megh_locks`, and `megh_dedupe` |
+| `messaging:table` | | `-f`, `-y` | Write the migration for `megh_outbox`, `megh_locks`, and `megh_dedupe` |
 | `make:seeder <name>` | `m:sd` | `-f`, `-y` | Write a seeder in `src/database/seeders/<name>.seeder.ts` |
 | `make:factory <model>` | `m:f` | `-f`, `-y` | Write a Faker factory in `src/database/factories/<name>.factory.ts` |
 | `migrate` | | `--seed`, `--force`, `--compiled` | Run pending migrations |
@@ -76,11 +76,11 @@ npx megh migrate --compiled
 ## Messaging tables
 
 ```sh
-npx megh make:messaging
+npx megh messaging:table
 npx megh migrate
 ```
 
-`make:messaging` writes a migration, `<timestamp>_create_messaging_tables.ts`,
+`messaging:table` writes a migration, `<timestamp>_create_messaging_tables.ts`,
 that creates the tables Megh's [messaging](/advanced/messaging) uses:
 `megh_outbox` for the [outbox](/advanced/messaging#outbox), `megh_locks` for
 [scheduler locks](/advanced/scheduler#multiple-replicas), and `megh_dedupe`

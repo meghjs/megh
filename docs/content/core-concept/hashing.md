@@ -171,13 +171,13 @@ outside tests.
 
 ## From the command line
 
-`megh make:hash` prints a hash, for example for a seeder, or checks a value
+`megh hash:make` prints a hash, for example for a seeder, or checks a value
 against one:
 
 ```sh
-megh make:hash < password.txt
-megh make:hash --bcrypt --rounds 10 < password.txt
-megh make:hash --verify '$2b$12$...' < password.txt   # prints match or no match
+megh hash:make < password.txt
+megh hash:make --bcrypt --rounds 10 < password.txt
+megh hash:make --verify '$2b$12$...' < password.txt   # prints match or no match
 ```
 
 See [CLI: Hashing a value](/cli/basic#hashing-a-value).

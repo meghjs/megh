@@ -92,7 +92,7 @@ export async function resolveLockStore(): Promise<LockStore> {
   if (isProduction()) {
     logger.warn(
       "[Megh Scheduler] No shared lock store: with several replicas, every replica runs each @Cron/@Interval job. " +
-        "Use the redis messaging transport, or create the messaging tables (megh make:messaging) with Megh ORM.",
+        "Use the redis messaging transport, or create the messaging tables (megh messaging:table) with Megh ORM.",
     );
   }
   return new MemoryLockStore();

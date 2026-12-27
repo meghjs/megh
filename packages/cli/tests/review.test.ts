@@ -81,12 +81,12 @@ export class UserService {
 }
 
 describe("reviewing changes to existing files", () => {
-  it("sync:model shows the diff and what it affects, and keeps nothing when declined", async () => {
+  it("model:sync shows the diff and what it affects, and keeps nothing when declined", async () => {
     await project();
     const before = read("src/models/user.model.ts");
     const confirm = vi.fn(async () => false);
 
-    expect(await runCli(["sync:model", "user"], { cwd: tmp, confirm })).toBe(0);
+    expect(await runCli(["model:sync", "user"], { cwd: tmp, confirm })).toBe(0);
 
     expect(confirm).toHaveBeenCalledWith(
       "Apply these changes to 1 existing file?",
@@ -107,7 +107,7 @@ describe("reviewing changes to existing files", () => {
   it("applies the changes when confirmed", async () => {
     await project();
     expect(
-      await runCli(["s:m", "user"], { cwd: tmp, confirm: async () => true }),
+      await runCli(["model:sync", "user"], { cwd: tmp, confirm: async () => true }),
     ).toBe(0);
     const model = read("src/models/user.model.ts");
     expect(model).toContain("phone!: string | null;");
@@ -119,15 +119,9 @@ describe("reviewing changes to existing files", () => {
     await project();
     const confirm = vi.fn(async () => false);
     expect(
-      await runCli(["sync:model", "user", "--yes"], { cwd: tmp, confirm }),
+      await runCli(["model:sync", "user", "--yes"], { cwd: tmp, confirm }),
     ).toBe(0);
     expect(confirm).not.toHaveBeenCalled();
-    expect(read("src/models/user.model.ts")).toContain("phone");
-  });
-
-  it("keeps the old update:model name working", async () => {
-    await project();
-    expect(await runCli(["update:model", "user", "-y"], { cwd: tmp })).toBe(0);
     expect(read("src/models/user.model.ts")).toContain("phone");
   });
 

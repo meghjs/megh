@@ -2,7 +2,7 @@
  * Locks and dedupe kept in the app's database (through the registered
  * `MessagingStore`, which Megh ORM provides), plus Redis and in-memory locks.
  *
- * The tables come from a migration; `megh make:messaging` writes it:
+ * The tables come from a migration; `megh messaging:table` writes it:
  *
  * ```ts
  * import { defineMigration, createMessagingTables, dropMessagingTables } from "@meghjs/core";

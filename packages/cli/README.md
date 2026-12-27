@@ -21,9 +21,9 @@ npm run start:dev
 
 | Command | Alias | Options | Description |
 |---------|-------|---------|-------------|
-| `new <name>` | | `-m`, `-f`, `-y`, `--pm <npm\|yarn\|pnpm>`, `--features <list>`, `--skip-install`, `--skip-git` | Create a new application |
+| `new <name>` | | `--minimal`, `-f`, `-y`, `--pm <npm\|yarn\|pnpm>`, `--features <list>`, `--skip-install`, `--skip-git` | Create a new application |
 | `serve` | | `--entry <file>`, `--no-type-check`, `--debounce <ms>` | Dev server: SWC compile, run, reload on change |
-| `build` | | `-p <tsconfig>` | Compile with `tsconfig.build.json` and copy assets |
+| `build` | | `--project <tsconfig>` | Compile with `tsconfig.build.json` and copy assets |
 | `start` | | `--entry <file>` | Run the compiled app with `NODE_ENV=production` |
 | `doctor` | | | Check Node.js, `@meghjs/core`, `reflect-metadata` and decorator settings |
 | `upgrade [version]` | | `--tag <tag>`, `--dry-run`, `-f`, `--from <version>`, `-y` | Move the project to a new Megh version: bump the packages, run the codemods, list manual steps |
@@ -31,7 +31,7 @@ npm run start:dev
 | `route:list` | `routes` | `--json`, `--static` | List the app's routes |
 | `make:model` | `m:m` | `-f`, `--orm`, `--typeorm`, `--root <dir>`, `--template [ref]`, `--fields <list>`, `--factory` | Create a plain class, a Megh ORM model (`--orm`) or a TypeORM entity (`--typeorm`); with `--template` / `--fields`, also its migration |
 | `make:resource` | `m:r` | `-f`, `-t <table>`, `--template [ref]`, `--fields <list>`, `--factory`, `--notest` | Create a model's DTOs, CRUD service and controller, with their tests |
-| `sync:model` | `s:m`, `update:model` | `-t <table>`, `--dto`, `--dry-run`, `-y`, `--root <dir>` | Sync a model's columns with its migrations, keeping relations and methods |
+| `model:sync` | | `-t <table>`, `--dto`, `--dry-run`, `-y`, `--root <dir>` | Sync a model's columns with its migrations, keeping relations and methods |
 | `make:controller` | `m:c` | `-f`, `-r`, `-m <model>`, `--typeorm`, `--root <dir>`, `--base-path` | Create a controller |
 | `make:service` | `m:s` | `-f`, `-r`, `-m <model>`, `--typeorm`, `--root <dir>` | Create a service |
 | `make:config` | `m:cnf` | `-f`, `--root <dir>` | Create an `@AppConfig` class |
@@ -55,12 +55,12 @@ npm run start:dev
 
 `-f` / `--force` overwrites an existing file, after showing a diff, the files
 that import it, and asking (`-y` skips the question). `-r` / `--resource` generates a
-full REST skeleton. `--root <dir>` (also `-rt`) writes under `src/<dir>`
+full REST skeleton. `--root <dir>` writes under `src/<dir>`
 instead of the default folder. Names may be nested, e.g. `admin/User`: the folder goes inside the type
 folder, so `make:model admin/User` writes `src/models/admin/user.model.ts`.
 `--feature <name>` writes into `src/features/<name>/` instead.
 Every generator except `make:model` and the database ones also writes a
-`<name>.spec.ts` unit test next to the file; `--notest` (or `-nt`) skips it.
+`<name>.spec.ts` unit test next to the file; `--notest` skips it.
 `megh -v` prints the version, and `megh --info` (or `-i`) prints the logo with
 the CLI, Node.js, OS and project package versions.
 Run `megh <command> --help` for details.

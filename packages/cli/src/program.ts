@@ -44,6 +44,7 @@ import { listTemplates, makeFromTemplate, scaffoldDomain } from "./generators/sc
 import { makeFeature } from "./generators/feature";
 import { AUTH_STRATEGIES, scaffoldAuth, ROLE_MODES, scaffoldRbac, SOCIAL_PROVIDER_NAMES } from "./generators/auth";
 import { parseFieldList } from "./templates/fields";
+import { rejectRenamed } from "./renamed";
 import { info } from "./utils/banner";
 import { log } from "./utils/log";
 import { cliVersion } from "./utils/stubs";
@@ -65,19 +66,16 @@ export type RunOptions = {
    * in a terminal; otherwise the changes are kept.
    */
   confirm?: (message: string) => Promise<boolean>;
-  /** Input for commands that read stdin, e.g. `make:hash`. Defaults to `process.stdin`. */
+  /** Input for commands that read stdin, e.g. `hash:make`. Defaults to `process.stdin`. */
   stdin?: NodeJS.ReadableStream & { isTTY?: boolean };
 };
 
 /**
- * Spellings commander cannot express directly: the multi-letter short flags
- * `-rt` (`--root`) and `-nt` (`--notest`), and second long names (`--rest`
- * for `--resource`, `--no-test` for `--notest`).
+ * Second long names, which commander cannot express directly: `--rest` for
+ * `--resource` and `--no-test` for `--notest`.
  */
 const ARG_ALIASES: Record<string, string> = {
-  "-rt": "--root",
   "--rest": "--resource",
-  "-nt": "--notest",
   "--no-test": "--notest",
 };
 
@@ -144,7 +142,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
   // ── Project ─────────────────────────────────────────────────────────────
   sub("new", "Create a new Megh application")
     .argument("<name>", "Project directory (created if missing); `.` for the current directory")
-    .option("-m, --minimal", "Minimal app: a single functional route, no controllers, services or tests")
+    .option("--minimal", "Minimal app: a single functional route, no controllers, services or tests")
     .option("--mvc", "MVC app: server-rendered .megh.html views in views/, with HTML form support")
     .option(
       "--inertia [framework]",
@@ -205,7 +203,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
     });
 
   sub("build", "Compile with tsc (tsconfig.build.json, else tsconfig.json) and copy assets")
-    .option("-p, --project <file>", "Use this tsconfig instead")
+    .option("--project <file>", "Use this tsconfig instead")
     .action(async (o) => {
       await build({ cwd: cwd(), project: o.project });
     });
@@ -278,13 +276,13 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
       exitCode = await selfUpdate({ tag: o.tag });
     });
 
-  sub("make:agents", "Write AGENTS.md (and a CLAUDE.md that imports it) with this project's commands and Megh's rules for coding agents")
+  sub("agents:init", "Write AGENTS.md (and a CLAUDE.md that imports it) with this project's commands and Megh's rules for coding agents")
     .option("-f, --force", "Replace an existing AGENTS.md")
     .action((o) => {
       makeAgents({ cwd: cwd(), force: o.force });
     });
 
-  sub("make:hash", "Print a value's hash (e.g. a password for a seeder), or check a value against a hash")
+  sub("hash:make", "Print a value's hash (e.g. a password for a seeder), or check a value against a hash")
     .argument("[value]", "The value to hash; `-` or none to read it from stdin")
     .option("--scrypt", "Hash with scrypt")
     .option("--bcrypt", "Hash with bcrypt (needs bcrypt or bcryptjs)")
@@ -301,8 +299,8 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
         "outside a project only scrypt is available.",
         "",
         "A value on the command line ends up in your shell history. Pipe it in instead:",
-        "  megh make:hash < password.txt",
-        "  megh make:hash --verify '$2b$12$...' < password.txt",
+        "  megh hash:make < password.txt",
+        "  megh hash:make --verify '$2b$12$...' < password.txt",
       ].join("\n"),
     )
     .action(async (value: string | undefined, o) => {
@@ -446,7 +444,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
       await review(o, () => makeMigration(name, { cwd: cwd(), create: o.create, table: o.table, force: o.force }));
     });
 
-  sub("make:messaging", "Create the migration for the messaging tables (outbox, scheduler locks, dedupe)")
+  sub("messaging:table", "Create the migration for the messaging tables (outbox, scheduler locks, dedupe)")
     .option("-f, --force", "Write it even if one exists")
     .option("-y, --yes", "Apply changes to existing files without asking")
     .action(async (o) => {
@@ -509,7 +507,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
       .argument("<name>", "Name, optionally nested (e.g. admin/User)")
       .option("-f, --force", "Overwrite the file if it exists (shows the changes and asks first)")
       .option("-y, --yes", "Don't prompt: apply changes to existing files without asking");
-    if (tests) cmd.option("--notest", "Don't write a <name>.spec.ts unit test next to the file (also -nt)");
+    if (tests) cmd.option("--notest", "Don't write a <name>.spec.ts unit test next to the file");
     return cmd;
   };
 
@@ -518,7 +516,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
     .option("--orm", "Generate a Megh ORM model, with columns read from its migrations (default when @meghjs/orm is in package.json)")
     .option("--typeorm", "Generate a TypeORM entity")
     .option("--plain", "Generate a plain class, also in a project that uses @meghjs/orm")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--template [ref]", "Create the table from a template, e.g. ecommerce/product (no value: pick one)")
     .option("--fields <list>", 'Columns to add or replace, e.g. "title,price:money,status:in(draft|live)"')
     .option("--factory", "With --template/--fields: also write a factory")
@@ -542,14 +540,13 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
       );
     });
 
-  sub("sync:model", "Sync a model's columns with its migrations, keeping relations and methods")
-    .aliases(["s:m", "update:model", "u:m"])
+  sub("model:sync", "Sync a model's columns with its migrations, keeping relations and methods")
     .argument("<name>", "Model name, optionally nested (e.g. admin/User)")
     .option("-t, --table <table>", "Table to read (default: the model's @Table, else the plural snake_case name)")
     .option("--dto", "Also rewrite src/dtos/<name>.dto.ts from the updated columns")
     .option("--dry-run", "Show what would change without writing")
     .option("-y, --yes", "Apply the changes without asking")
-    .option("--root <dir>", "Folder under src/ the model is in (also -rt)")
+    .option("--root <dir>", "Folder under src/ the model is in")
     .addHelpText(
       "after",
       "\nAfter an alter-table migration, e.g. schema.table(\"users\", t => { t.string(\"phone\"); t.dropColumn(\"age\") }):\n" +
@@ -612,7 +609,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
     .option("-m, --model <model>", "Back a REST controller with <model>: also creates its DTOs, service and model (from its migration) if missing")
     .option("--orm", "With -m, back the service with Megh ORM (the default)")
     .option("--typeorm", "With -m, back the service with a TypeORM repository and entity")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .option("--base-path", "Use @Controller without a path prefix")
     .option("--public", "With -m: public routes even when the app has authentication (no @Authorized)")
@@ -627,56 +624,56 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
     .option("-m, --model <model>", "Model for a resource service; creates the model from its migration if missing")
     .option("--orm", "With -m, back the service with Megh ORM (the default)")
     .option("--typeorm", "With -m, back the service with a TypeORM repository and entity")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeService(name, { cwd: cwd(), ...o }));
     });
 
   make("make:config", ["m:cnf", "m:cfg"], "Create an @AppConfig class in src/config/<name>.config.ts")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeConfig(name, { cwd: cwd(), ...o }));
     });
 
   make("make:middleware", ["m:mlwr", "m:mdlr"], "Create a middleware in src/middlewares/<name>.middleware.ts")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeMiddleware(name, { cwd: cwd(), ...o }));
     });
 
   make("make:mail", ["m:mail"], "Create a Mailable in src/mail/<name>.mail.ts")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeMail(name, { cwd: cwd(), ...o }));
     });
 
   make("make:notification", ["m:n"], "Create a notification in src/notifications/<name>.notification.ts")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeNotification(name, { cwd: cwd(), ...o }));
     });
 
   make("make:gate", ["m:g"], "Create a gate (one permission check) in src/gates/<name>.gate.ts")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeGate(name, { cwd: cwd(), ...o }));
     });
 
   make("make:policy", ["m:pol"], "Create a policy (view, create, update and delete gates for a model) in src/policies/<name>.policy.ts")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makePolicy(name, { cwd: cwd(), ...o }));
     });
 
   make("make:event", ["m:ev"], "Create an event in src/events/<name>.event.ts")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeEvent(name, { cwd: cwd(), ...o }));
@@ -684,7 +681,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
 
   make("make:listener", ["m:lsn"], "Create an event listener in src/listeners/<name>.listener.ts")
     .option("-e, --event <event>", "The event it handles, e.g. UserCreated (created in src/events/ if missing)")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeListener(name, { cwd: cwd(), ...o }));
@@ -692,7 +689,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
 
   make("make:queue", ["m:q"], "Create a queue (jobs and their handlers) in src/queues/<name>.queue.ts")
     .option("-q, --queue <name>", "Queue name in Redis (default: kebab-case name)")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeQueue(name, { cwd: cwd(), ...o }));
@@ -700,7 +697,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
 
   make("make:worker", ["m:w"], "Create a worker for a queue filled elsewhere in src/workers/<name>.worker.ts")
     .option("-q, --queue <name>", "Queue it consumes (default: kebab-case name)")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeWorker(name, { cwd: cwd(), ...o }));
@@ -709,18 +706,18 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
   make("make:task", ["m:task", "make:scheduler"], "Create a scheduled task in src/tasks/<name>.task.ts")
     .option("--cron <expression>", 'Cron schedule, e.g. "0 3 * * *" (default: hourly)')
     .option("--interval <ms>", "Run every <ms> milliseconds instead of on a cron")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeTask(name, { cwd: cwd(), ...o }));
     });
 
   make("make:agent", ["m:agent"], "Create an @Agent (an LLM agent run on a queue) in src/agents/<name>.agent.ts")
-    .option("-p, --provider <provider>", "Model provider: anthropic (default) or openai")
-    .option("-m, --model <id>", "Model ID (default for anthropic: claude-sonnet-5-5)")
+    .option("--provider <provider>", "Model provider: anthropic (default) or openai")
+    .option("--model <id>", "Model ID (default for anthropic: claude-sonnet-5-5)")
     .option("-q, --queue <name>", "Queue its steps run on (default: agents)")
-    .option("-t, --tags <tags>", "Tags of the @Tool routes it may call, comma-separated (default: kebab-case name)")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--tags <tags>", "Tags of the @Tool routes it may call, comma-separated (default: kebab-case name)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .action((name: string, o) => {
       makeAgent(name, { cwd: cwd(), ...o });
     });
@@ -742,14 +739,14 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
     });
 
   make("make:dto", ["m:dto"], "Create a DTO in src/dtos/<name>.dto.ts")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeDto(name, { cwd: cwd(), ...o }));
     });
 
   make("make:class", ["m:cls"], "Create a plain class in src/classes/<name>.ts")
-    .option("--root <dir>", "Folder under src/ to write to (also -rt)")
+    .option("--root <dir>", "Folder under src/ to write to")
     .option("--feature <name>", "Write into src/features/<name>/ (a feature made with make:feature)")
     .action(async (name: string, o) => {
       await review(o, () => makeClass(name, { cwd: cwd(), ...o }));
@@ -760,7 +757,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
       "--type <kind>",
       "What to test: service, controller, config, middleware, mail, notification, gate, policy, event, listener, queue, worker, task, dto, model or class (default: from the name)",
     )
-    .option("--root <dir>", "Folder under src/ the file is in (also -rt)")
+    .option("--root <dir>", "Folder under src/ the file is in")
     .addHelpText(
       "after",
       [
@@ -772,7 +769,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
         "other files a test that creates the class, and a todo for each of its methods.",
         "A name that matches no file, e.g. `megh make:test checkout`, gets a starter spec in",
         "src/tests/. The other generators (except make:model and the database ones) write",
-        "their test themselves; pass --notest (or -nt) to skip it.",
+        "their test themselves; pass --notest to skip it.",
       ].join("\n"),
     )
     .action(async (name: string, o) => {
@@ -786,7 +783,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
     .option("--only <list>", "Only these templates, e.g. product,order,order_item", parseList)
     .option("--all", "Every template of the domain, without the checklist")
     .option("--resource", "Generate REST resources (DTOs, service, controller), not just models")
-    .option("--notest", "With --resource: don't write the service and controller tests (also -nt)")
+    .option("--notest", "With --resource: don't write the service and controller tests")
     .option("--migrations-only", "Only write the migrations")
     .option("--factory", "Also write a factory for each model")
     .option("--no-deps", "Don't create the tables foreign keys point to")
@@ -919,6 +916,7 @@ export async function runCli(args: string[], run: RunOptions = {}): Promise<numb
     return 0;
   }
   try {
+    rejectRenamed(args);
     await program.parseAsync(argv, { from: "user" });
     return exitCode();
   } catch (err) {

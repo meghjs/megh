@@ -682,7 +682,7 @@ For models that declare relations as fields instead of decorators.
 | `Migrations` | class | `new Migrations(db, options)`. Runs and rolls back migrations. |
 | `MigrationError` | class | Thrown when a migration fails. Carries the migration name and those completed. |
 | `defineMigration` | function | `defineMigration({ up, down? })`. A migration written with the schema builder. |
-| `createMessagingTables`, `dropMessagingTables` | functions | `(schema: Schema) => Promise<void>`. Create or drop `megh_outbox`, `megh_locks` and `megh_dedupe`. `megh make:messaging` writes a migration that calls them. |
+| `createMessagingTables`, `dropMessagingTables` | functions | `(schema: Schema) => Promise<void>`. Create or drop `megh_outbox`, `megh_locks` and `megh_dedupe`. `megh messaging:table` writes a migration that calls them. |
 | `readMigrationFolder` | function | `readMigrationFolder(folder): Promise<Record<string, Migration>>`. |
 | `Migration` | interface | A migration as the runner calls it. |
 | `SchemaMigration` | interface | A migration written with the schema builder. |

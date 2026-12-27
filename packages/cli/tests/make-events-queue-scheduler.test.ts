@@ -230,9 +230,9 @@ describe("command line", () => {
     expect(await run("make:task", "I", "--cron", "0 3 * * *")).toBe(0);
     expect(await run("m:task", "J", "--interval", "1000")).toBe(0);
     expect(await run("make:scheduler", "K")).toBe(0);
-    expect(await run("make:task", "L", "-rt", "jobs")).toBe(0);
-    expect(await run("make:agent", "M", "-t", "orders")).toBe(0);
-    expect(await run("m:agent", "N", "--provider", "openai", "--model", "gpt-5", "-nt")).toBe(0);
+    expect(await run("make:task", "L", "--root", "jobs")).toBe(0);
+    expect(await run("make:agent", "M", "--tags", "orders")).toBe(0);
+    expect(await run("m:agent", "N", "--provider", "openai", "--model", "gpt-5", "--notest")).toBe(0);
 
     expect(read("src", "listeners", "c.listener.ts")).toContain("MeghEventListener<AEvent>");
     expect(exists("src", "events", "z.event.ts")).toBe(true);
