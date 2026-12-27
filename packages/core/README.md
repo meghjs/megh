@@ -1133,6 +1133,7 @@ class FileController {
 - `overwrite` defaults to `false`.
 - Only common safe extensions are accepted. HTML, SVG and JS are rejected.
 - The default size limit is 50 MB, enforced while streaming.
+- With `allowedMimeTypes`, the file's first bytes must match an allowed type.
 - Every path, including `to`, `download`, `downloadAs`, `getUploadFile` and
   `remove`, is confined to `baseDir`. Missing files give 404.
 
@@ -1140,8 +1141,8 @@ Configure the defaults once, or override them per call:
 
 ```typescript
 storage.configure({
-  baseDir: "public/uploads", // default: <cwd>/public
-  allowedMimeTypes: ["image/*"],
+  baseDir: "storage/files", // default: <cwd>/storage/uploads, which isn't served
+  allowedMimeTypes: ["image/*"], // checks the content too
   maxFileSize: 5_000_000,
 });
 

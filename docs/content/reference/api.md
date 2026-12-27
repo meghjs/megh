@@ -914,13 +914,13 @@ Guide: [File uploads](/advanced/file-uploads).
 
 | Export | Kind | Description |
 | --- | --- | --- |
-| `FileStorage` | class | Saves uploaded files under a root directory (`<cwd>/public` by default) with an upload policy. Injectable. |
-| `UploadFileFromRequest` | function | `UploadFileFromRequest(req: IRequest, options?)`. Save the request's file. Options: `saveAs?`, `dest?`, `preserveFilename?`, `allowedExtensions?`. |
+| `FileStorage` | class | Saves uploaded files under a root directory (`<cwd>/storage/uploads` by default) with an upload policy. Injectable. |
+| `UploadFileFromRequest` | function | `UploadFileFromRequest(req: IRequest, options?)`. Save the request's file. Options: `saveAs?`, `dest?`, `preserveFilename?`, `allowedExtensions?`. `dest` defaults to `<cwd>/storage/uploads`. |
 | `MultipartFile` | type | An uploaded file from `@fastify/multipart`. |
 | `UploadRejectedError` | class | Thrown by `save` / `saveAll` for a file the client has to change. `statusCode` is 415, 413 or 400. |
 | `FileStorageInterface` | interface | `transform`, `save`, `saveAll`, `remove`. |
 | `FileStorageOptions` | interface | `UploadPolicy` plus `baseDir?`. |
-| `UploadPolicy` | interface | `{ allowedExtensions?, allowedMimeTypes?, maxFileSize? }`. `allowedExtensions` defaults to `DEFAULT_ALLOWED_UPLOAD_EXTENSIONS`; `maxFileSize` defaults to 50 MB. |
+| `UploadPolicy` | interface | `{ allowedExtensions?, allowedMimeTypes?, maxFileSize? }`. `allowedExtensions` defaults to `DEFAULT_ALLOWED_UPLOAD_EXTENSIONS`; `allowedMimeTypes` checks the client's type, the extension and the content, and is off by default; `maxFileSize` defaults to 50 MB. |
 | `DEFAULT_ALLOWED_UPLOAD_EXTENSIONS` | const | `readonly string[]`. The file extensions (with the dot) uploads accept by default: common images, documents, archives, audio and video. Spread it to extend the list. |
 | `SaveOptions` | interface | `UploadPolicy` plus `overwrite?`, `to?`, `transform?`. |
 | `SaveOptionsSingle` | interface | `SaveOptions` for `save()`. |

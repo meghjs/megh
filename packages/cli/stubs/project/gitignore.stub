@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .megh/
+/storage/
 .env
 .env.local
 coverage/

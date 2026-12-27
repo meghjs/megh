@@ -16,6 +16,7 @@ import {
 } from "../common/exceptions";
 import {
   DEFAULT_ALLOWED_UPLOAD_EXTENSIONS,
+  defaultUploadDir,
   fileExtension,
   isSafeFilename,
   randomFilename,
@@ -86,7 +87,7 @@ export function UploadFiles(fieldName?: string) {
 type Foptions = {
   /** Filename to save as. Must be a plain filename. */
   saveAs?: string;
-  /** Directory to save into. Defaults to `<cwd>/public`. */
+  /** Directory to save into. Defaults to `<cwd>/storage/uploads`. */
   dest?: string;
   /** Keep the client's filename instead of generating a random one. */
   preserveFilename?: boolean;
@@ -128,9 +129,7 @@ export function UploadFileFromRequest(req: IRequest, options?: Foptions) {
           options?.saveAs || options?.preserveFilename
             ? target
             : randomFilename(ext);
-        const dir = path.resolve(
-          options?.dest ?? path.join(process.cwd(), "public"),
-        );
+        const dir = path.resolve(options?.dest ?? defaultUploadDir());
         const fname = resolveWithin(dir, name);
         if (!fname) {
           f.file.resume?.();

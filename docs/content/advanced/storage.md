@@ -330,7 +330,7 @@ Where a save goes when it names no disk:
 1. `disk` set with `fileStorage.configure({ disk })`.
 2. The default disk, once `app.useStorage()` was called, unless
    `configure({ baseDir })` was.
-3. Otherwise `baseDir` (`<cwd>/public`), as before.
+3. Otherwise `baseDir` (`<cwd>/storage/uploads`).
 
 Saving to a local disk uses the same code as `baseDir`, including the symlink
 checks.
