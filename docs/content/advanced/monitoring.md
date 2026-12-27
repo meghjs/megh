@@ -152,6 +152,9 @@ token, and serve the app over HTTPS when you watch it remotely.
 | `logRequests` | `true` | Add one log line per request |
 | `traces` | `200` | Recent requests kept as traces; `0` turns traces off |
 
+The dashboard shows the app as `APP_NAME` when it is set, else as the name in
+`package.json`.
+
 `megh monit`:
 
 | Flag | Default | Description |

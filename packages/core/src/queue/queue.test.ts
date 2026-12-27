@@ -465,9 +465,9 @@ describe("MeghQueue", () => {
       setQueueTransport(undefined);
       vi.stubEnv("NODE_ENV", "production");
       vi.stubEnv("MEGH_QUEUE_TRANSPORT", "redis");
-      vi.stubEnv("MEGH_REDIS_URL", "redis://cache.internal:6379");
+      vi.stubEnv("REDIS_URL", "redis://cache.internal:6379");
       expect(() => new PlainQueue("emails")).toThrow(/Refusing a non-TLS/);
-      vi.stubEnv("MEGH_REDIS_URL", "rediss://cache.internal:6380");
+      vi.stubEnv("REDIS_URL", "rediss://cache.internal:6380");
       expect(new PlainQueue("emails").transport).toBe("redis");
     });
 

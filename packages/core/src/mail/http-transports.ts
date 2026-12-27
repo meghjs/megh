@@ -136,7 +136,7 @@ export class SendGridMailTransport implements MailTransport {
   async send(message: MailMessage): Promise<MailTransportResult> {
     const apiKey = requireSetting(
       this.config.apiKey,
-      "The sendgrid mailer's API key (MEGH_MAIL_SENDGRID_API_KEY)",
+      "The sendgrid mailer's API key (MAIL_SENDGRID_API_KEY)",
     );
     const person = (list: MailAddress[]) =>
       list.map((a) =>
@@ -214,11 +214,11 @@ export class MailgunMailTransport implements MailTransport {
   async send(message: MailMessage): Promise<MailTransportResult> {
     const apiKey = requireSetting(
       this.config.apiKey,
-      "The mailgun mailer's API key (MEGH_MAIL_MAILGUN_API_KEY)",
+      "The mailgun mailer's API key (MAIL_MAILGUN_API_KEY)",
     );
     const domain = requireSetting(
       this.config.domain,
-      "The mailgun mailer's domain (MEGH_MAIL_MAILGUN_DOMAIN)",
+      "The mailgun mailer's domain (MAIL_MAILGUN_DOMAIN)",
     );
     const form = new FormData();
     form.append("from", formatAddress(message.from));
@@ -269,7 +269,7 @@ export class PostmarkMailTransport implements MailTransport {
   async send(message: MailMessage): Promise<MailTransportResult> {
     const token = requireSetting(
       this.config.token,
-      "The postmark mailer's server token (MEGH_MAIL_POSTMARK_TOKEN)",
+      "The postmark mailer's server token (MAIL_POSTMARK_TOKEN)",
     );
     const list = (addresses: MailAddress[]) =>
       addresses.map(formatAddress).join(", ");
@@ -341,7 +341,7 @@ export class ResendMailTransport implements MailTransport {
   async send(message: MailMessage): Promise<MailTransportResult> {
     const apiKey = requireSetting(
       this.config.apiKey,
-      "The resend mailer's API key (MEGH_MAIL_RESEND_API_KEY)",
+      "The resend mailer's API key (MAIL_RESEND_API_KEY)",
     );
     const body: Record<string, unknown> = {
       from: formatAddress(message.from),

@@ -64,16 +64,16 @@ afterEach(async () => {
 });
 
 describe("mail config", () => {
-  it("reads MEGH_MAIL_* variables", () => {
+  it("reads MAIL_* variables", () => {
     const config = env({
-      MEGH_MAIL_MAILER: "smtp",
-      MEGH_MAIL_HOST: "smtp.x.io",
-      MEGH_MAIL_PORT: "2525",
-      MEGH_MAIL_ENCRYPTION: "TLS",
-      MEGH_MAIL_USERNAME: "user",
-      MEGH_MAIL_PASSWORD: "secret",
-      MEGH_MAIL_FROM_ADDRESS: "hello@x.io",
-      MEGH_MAIL_FROM_NAME: "X",
+      MAIL_TRANSPORT: "smtp",
+      MAIL_HOST: "smtp.x.io",
+      MAIL_PORT: "2525",
+      MAIL_ENCRYPTION: "TLS",
+      MAIL_USERNAME: "user",
+      MAIL_PASSWORD: "secret",
+      MAIL_FROM_ADDRESS: "hello@x.io",
+      MAIL_FROM_NAME: "X",
     });
     expect(config.default).toBe("smtp");
     expect(config.from).toEqual({ address: "hello@x.io", name: "X" });
@@ -88,18 +88,18 @@ describe("mail config", () => {
   });
 
   it("rejects a bad encryption or port", () => {
-    expect(() => env({ MEGH_MAIL_ENCRYPTION: "starttls" })).toThrow(
-      /MEGH_MAIL_ENCRYPTION must be one of ssl, tls, none/,
+    expect(() => env({ MAIL_ENCRYPTION: "starttls" })).toThrow(
+      /MAIL_ENCRYPTION must be one of ssl, tls, none/,
     );
-    expect(() => env({ MEGH_MAIL_PORT: "abc" })).toThrow(
-      /MEGH_MAIL_PORT must be a number/,
+    expect(() => env({ MAIL_PORT: "abc" })).toThrow(
+      /MAIL_PORT must be a number/,
     );
   });
 
   it("defaults to smtp when a host is set, else log in development and array in tests", () => {
-    expect(
-      resolveMailConfig({}, env({ MEGH_MAIL_HOST: "smtp.x.io" })).default,
-    ).toBe("smtp");
+    expect(resolveMailConfig({}, env({ MAIL_HOST: "smtp.x.io" })).default).toBe(
+      "smtp",
+    );
     vi.stubEnv("NODE_ENV", "development");
     expect(resolveMailConfig({}, env({})).default).toBe("log");
     vi.stubEnv("NODE_ENV", "test");
@@ -115,7 +115,7 @@ describe("mail config", () => {
   it("lets options override the environment, and checks the default exists", () => {
     const config = resolveMailConfig(
       { from: "a@x.io", mailers: { audit: new ArrayMailTransport() } },
-      env({ MEGH_MAIL_MAILER: "audit", MEGH_MAIL_FROM_ADDRESS: "b@x.io" }),
+      env({ MAIL_TRANSPORT: "audit", MAIL_FROM_ADDRESS: "b@x.io" }),
     );
     expect(config.default).toBe("audit");
     expect(config.from).toBe("a@x.io");
@@ -381,8 +381,8 @@ describe("Mailer", () => {
   });
 
   it("reads the environment when configure() was not called", async () => {
-    vi.stubEnv("MEGH_MAIL_FROM_ADDRESS", "env@x.io");
-    vi.stubEnv("MEGH_MAIL_MAILER", "array");
+    vi.stubEnv("MAIL_FROM_ADDRESS", "env@x.io");
+    vi.stubEnv("MAIL_TRANSPORT", "array");
     const sent = await new Mailer().to("a@x.io").send(new WelcomeMail());
     expect(sent.mailer).toBe("array");
     expect(sent.message.from).toEqual({ address: "env@x.io" });
@@ -648,7 +648,7 @@ describe("Mailer.fake without a sender", () => {
   afterEach(() => Mailer.restore());
 
   it("records mail when no from address is configured", async () => {
-    vi.stubEnv("MEGH_MAIL_FROM_ADDRESS", "");
+    vi.stubEnv("MAIL_FROM_ADDRESS", "");
     Mailer.configure({ default: "array" });
     class Alert extends Mailable {
       content() {

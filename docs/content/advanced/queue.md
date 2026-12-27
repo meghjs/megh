@@ -57,11 +57,11 @@ Megh picks a transport in this order:
 
 ```sh [.env]
 MEGH_QUEUE_TRANSPORT=redis
-MEGH_REDIS_URL=rediss://default:secret@redis.internal:6379
+REDIS_URL=rediss://default:secret@redis.internal:6379
 ```
 
 With `redis`, the connection comes from the `redis` option, then
-`MEGH_REDIS_URL`, then `MEGH_MESSAGING_URL` when messaging also runs on
+`REDIS_URL`, then `MEGH_MESSAGING_URL` when messaging also runs on
 Redis, then `127.0.0.1:6379`.
 
 The `rabbitmq` transport sends jobs through the messaging bus, so configure

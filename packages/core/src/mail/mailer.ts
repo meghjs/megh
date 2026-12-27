@@ -42,7 +42,7 @@ type AddressInput = MailAddressLike | MailAddressLike[];
 
 /**
  * Sends {@link Mailable}s. Inject it like any service; every instance shares
- * the configuration set by `app.useMail()` (or read from `MEGH_MAIL_*` when
+ * the configuration set by `app.useMail()` (or read from `MAIL_*` when
  * `useMail()` was not called).
  *
  * @example
@@ -63,7 +63,7 @@ export class Mailer {
   private mailerName: string | undefined;
 
   /**
-   * Set the mail configuration, merged over `MEGH_MAIL_*`. Called by
+   * Set the mail configuration, merged over `MAIL_*`. Called by
    * `app.useMail()`; call it yourself outside a Megh app.
    *
    * With `queue` set, this also starts the worker that sends queued mail
@@ -386,7 +386,7 @@ export async function buildMessage(
   const fromInput = envelope.from ?? defaultFrom;
   if (!fromInput) {
     throw new MailError(
-      `${label} has no sender. Set MEGH_MAIL_FROM_ADDRESS in .env, pass from to app.useMail(), or return from in envelope().`,
+      `${label} has no sender. Set MAIL_FROM_ADDRESS in .env, pass from to app.useMail(), or return from in envelope().`,
     );
   }
   const message: MailMessage = {

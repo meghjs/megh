@@ -831,7 +831,7 @@ export function makeMail(name: string, opts: MakeBaseOptions = {}): string {
   write(file, renderStub("mail/mail.stub", { ClassName: n.className, Title: titleOf(n.base) }), opts.force, "Mail", projectRoot);
   writeTest(file, () => renderSpec("mail", file, { ClassName: n.className, Title: titleOf(n.base) }), opts, projectRoot);
   if (!usesMail(projectRoot)) {
-    log.info("  Turn mail on in src/app.ts with app.useMail(), and set MEGH_MAIL_* in .env.");
+    log.info("  Turn mail on in src/app.ts with app.useMail(), and set MAIL_* in .env.");
   }
   return file;
 }
@@ -845,7 +845,7 @@ export function makeNotification(name: string, opts: MakeBaseOptions = {}): stri
   write(file, renderStub("notifications/notification.stub", vars), opts.force, "Notification", projectRoot);
   writeTest(file, () => renderSpec("notification", file, vars), opts, projectRoot);
   if (!usesMail(projectRoot)) {
-    log.info("  Turn mail on in src/app.ts with app.useMail(), and set MEGH_MAIL_* in .env.");
+    log.info("  Turn mail on in src/app.ts with app.useMail(), and set MAIL_* in .env.");
   }
   return file;
 }

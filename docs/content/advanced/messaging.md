@@ -441,7 +441,7 @@ export default defineMigration({
   or plain-text Kafka broker to a host other than `localhost`, `127.0.0.1` or
   `::1` is refused at startup, whether it comes from `url`, `redis.url`,
   `rabbitmq.url`, `kafka.brokers`, a `redis.host` without `tls: true`, or the
-  queue's `MEGH_REDIS_URL`. Use `rediss://`, `amqps://` or `kafkas://` (or
+  queue's `REDIS_URL`. Use `rediss://`, `amqps://` or `kafkas://` (or
   `kafka.ssl: true`). On a private network you trust, set
   `allowInsecure: true` or `MEGH_ALLOW_INSECURE_BROKER=true`.
 - **No memory transport for distributed listeners in production.** A

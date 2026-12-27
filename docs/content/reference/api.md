@@ -85,7 +85,7 @@ calls chain.
 | `useScheduler(tasks: Constructor[] \| { path: string })` | Register `@ScheduledTask` classes, or scan a directory for them. |
 | `useWorkers(workers: Constructor<object>[])` | Register `@AppQueue` and `@AppWorker` classes. They start when the app starts, after the `onInit` hooks, and close on shutdown. |
 | `useMessaging(config?: MessagingConfig)` | Configure the messaging transport over `MEGH_MESSAGING_TRANSPORT` / `MEGH_MESSAGING_URL`, add a `messaging` readiness check, start the outbox relay when `outbox` is set, and close the transport on shutdown. See [Messaging](/advanced/messaging). |
-| `useMail(options?: MailConfig \| Constructor<MeghConfig<MailConfig>>)` | Configure `Mailer` over `MEGH_MAIL_*`, and start the mail queue's worker when `queue` is set. Throws when the default mailer is misconfigured. See [Mail](/advanced/mail). |
+| `useMail(options?: MailConfig \| Constructor<MeghConfig<MailConfig>>)` | Configure `Mailer` over `MAIL_*`, and start the mail queue's worker when `queue` is set. Throws when the default mailer is misconfigured. See [Mail](/advanced/mail). |
 | `useSocketIo(options?: SocketIoOptions)` | Enable Socket.IO through `fastify-socket.io`. |
 | `useGlobal(options: GlobalOptions)` | Call several `use*` methods from one object (`cors`, `openApi`, `controllers`, `middlewares`, `interceptors`, `authorization`, `multipart`, `staticFiles`, `securityHeaders`, `rateLimit`). |
 | `useMeghORM(options?: DatabaseOptions \| MeghConfigClass<DatabaseOptions>)` | Connect Megh ORM. Added by the built-in ORM plugin. See [ORM](/advanced/orm). |
@@ -883,7 +883,7 @@ Guide: [Mail](/advanced/mail).
 | `MailQueue` | class | The `MeghQueue` behind `queue()` and `later()`. |
 | `MailError` | class | A misconfiguration, or a mailable that cannot be built. |
 | `MailTransportError` | class | A provider refused the message: `provider`, `status`, `body`. |
-| `mailConfigFromEnv`, `resolveMailConfig`, `mailerProblem` | functions | Read `MEGH_MAIL_*`, merge options over it, and check a mailer's settings. |
+| `mailConfigFromEnv`, `resolveMailConfig`, `mailerProblem` | functions | Read `MAIL_*`, merge options over it, and check a mailer's settings. |
 
 ## Scheduler
 

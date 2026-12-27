@@ -21,7 +21,7 @@ export type {Base}Payload = {
   // Jobs stay in this process's memory by default. In production, set
   // MEGH_QUEUE_TRANSPORT=redis (or rabbitmq) in .env, or choose it here:
   // transport: 'redis',
-  // redis: { url: process.env.MEGH_REDIS_URL },
+  // redis: { url: process.env.REDIS_URL },
 })
 export class {ClassName} extends MeghQueue<{Base}Payload> {
   constructor() {

@@ -184,6 +184,45 @@ describe("text and project codemods", () => {
   });
 });
 
+describe("0.11.0: environment variables", () => {
+  const mods = CODEMODS.filter((m) => m.id === "env-names");
+
+  it("renames them in .env files, also when commented out, and reminds about deployments once", async () => {
+    project("0.10.3");
+    write(".env", "PORT=3000\r\nMEGH_MAIL_MAILER=smtp # mail\r\nMEGH_MAIL_HOST=x\r\nMEGH_QUEUE_TRANSPORT=memory\r\n");
+    write(".env.example", "# MEGH_MAIL_HOST=\nexport MEGH_REDIS_URL=\"redis://x\"\n");
+    const { changes, manual } = await runCodemods(tmp, mods);
+    expect(changes.map((ch) => ch.after)).toEqual([
+      "PORT=3000\r\nMAIL_TRANSPORT=smtp # mail\r\nMAIL_HOST=x\r\nMEGH_QUEUE_TRANSPORT=memory\r\n",
+      "# MAIL_HOST=\nexport REDIS_URL=\"redis://x\"\n",
+    ]);
+    expect(manual.map((m) => m.line)).toEqual([2, 2]);
+    expect(manual[0].message).toContain("where you deploy");
+
+    write(".env", changes[0].after);
+    write(".env.example", changes[1].after);
+    expect(await runCodemods(tmp, mods)).toEqual({ changes: [], manual: [] });
+  });
+
+  it("leaves a variable alone when its new name is already set", async () => {
+    project("0.10.3");
+    write(".env", "REDIS_URL=redis://cache\nMEGH_REDIS_URL=redis://queues\n");
+    const { changes, manual } = await runCodemods(tmp, mods);
+    expect(changes).toEqual([]);
+    expect(manual).toEqual([expect.objectContaining({ line: 2, message: expect.stringContaining("keep one of them") })]);
+  });
+
+  it("warns when queues would move to the app's REDIS_URL", async () => {
+    project("0.10.3");
+    write(".env", "MEGH_QUEUE_TRANSPORT=redis\nREDIS_URL=redis://cache\n");
+    expect((await runCodemods(tmp, mods)).manual).toEqual([]);
+    write("src/email.queue.ts", 'import { MeghQueue } from "@meghjs/core";\nexport class EmailQueue extends MeghQueue {}\n');
+    expect((await runCodemods(tmp, mods)).manual).toEqual([
+      expect.objectContaining({ message: expect.stringContaining("Queues without a redis option now connect to REDIS_URL") }),
+    ]);
+  });
+});
+
 describe("0.10.0: the ORM package and the driver peers", () => {
   it("notes the driver each messaging transport needs", async () => {
     project("0.9.0");
