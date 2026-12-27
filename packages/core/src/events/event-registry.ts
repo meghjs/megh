@@ -455,7 +455,7 @@ async function handleBroadcast(
   }
   throw new Error(
     `[EventDispatcher] Broadcast transport "${type}" is not implemented in Megh 1.0. ` +
-      'Only { type: "socket" } is supported.',
+      "Only { type: \"socket\" } is supported.",
   );
 }
 

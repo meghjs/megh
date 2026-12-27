@@ -99,7 +99,7 @@ class OpenController {
     return {
       download: true,
       stream: Readable.from(["x"]),
-      filename: 'evil"\r\nSet-Cookie: a=b; résumé.txt',
+      filename: "evil\"\r\nSet-Cookie: a=b; résumé.txt",
     };
   }
 

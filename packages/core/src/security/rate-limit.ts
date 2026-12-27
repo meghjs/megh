@@ -286,7 +286,7 @@ export class RedisRateLimitStore implements RateLimitStore {
   ) {
     if (connection === null || typeof connection !== "object") {
       throw new TypeError(
-        '[Megh] RedisRateLimitStore takes connection options, e.g. new RedisRateLimitStore({ url: "redis://localhost:6379" }).',
+        "[Megh] RedisRateLimitStore takes connection options, e.g. new RedisRateLimitStore({ url: \"redis://localhost:6379\" }).",
       );
     }
     this.redis = new LazyRedis(connection, (err) =>
