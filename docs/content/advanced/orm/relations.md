@@ -28,9 +28,9 @@ class Post extends Model {
   id?: number;
 
   @Column()
-  user_id!: number;
+  userId!: number;
 
-  @BelongsTo(() => User, { foreignKey: 'user_id' })
+  @BelongsTo(() => User, { foreignKey: 'userId' })
   author?: User | null;
 }
 ```
@@ -114,7 +114,7 @@ loads the three latest published posts of every user:
 
 ```ts
 await User.with('posts', (q) =>
-  q.where('published', true).orderBy('created_at', 'desc').limit(3),
+  q.where('published', true).orderBy('createdAt', 'desc').limit(3),
 ).get();
 ```
 
@@ -176,8 +176,8 @@ takes a constraint as its last argument:
 const users = await User.query()
   .withSum('orders', 'total')     // orders_sum_total: number | null
   .withAvg('orders', 'total')     // orders_avg_total
-  .withMin('orders', 'placed_at') // orders_min_placed_at, typed like the column
-  .withMax('orders', 'placed_at')
+  .withMin('orders', 'placedAt') // orders_min_placedAt, typed like the column
+  .withMax('orders', 'placedAt')
   .withExists('subscription')     // subscription_exists: boolean
   .get();
 

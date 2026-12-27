@@ -13,6 +13,7 @@ import {
 import type { CoreImports } from "../ast";
 import type { Codemod } from "../codemod";
 import { RENAMED_COMMANDS } from "../../renamed";
+import { columnNaming } from "./v0.11.0-column-naming";
 
 /**
  * Codemods for 0.11.0. Each one follows a section of the upgrade guide
@@ -354,6 +355,7 @@ export const codemods0110: Codemod[] = [
   httpResponse,
   envNames,
   cliNames,
+  columnNaming(`${GUIDE_0110}#column-names`),
   rename("UseMiddleware", "UseMiddlewares"),
   rename("Injectable", "AppService"),
   rename("Queue", "AppQueue"),

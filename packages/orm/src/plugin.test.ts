@@ -9,7 +9,7 @@ import { MeghContainer as Container } from "@meghjs/core";
 import { ORM_CONNECTION } from "./connection";
 import { assertSameCore, ormPlugin } from "./plugin";
 import { Model } from "./model";
-import { getNamingStrategy, setNamingStrategy } from "./naming";
+import { getColumnNaming, setColumnNaming } from "./naming";
 import type { DatabaseOptions } from "./config";
 
 class Note extends Model {
@@ -91,10 +91,19 @@ describe("app.useMeghORM", () => {
     );
   });
 
-  it("sets the naming strategy", () => {
-    createApp().useMeghORM({ url: "sqlite::memory:", naming: "snake_case" });
-    expect(getNamingStrategy()).toBe("snake_case");
-    setNamingStrategy("preserve");
+  it("sets the column naming, also from the deprecated naming option", () => {
+    const use = (options: object) => {
+      createApp().useMeghORM({ url: "sqlite::memory:", ...options });
+      return getColumnNaming();
+    };
+    expect(use({})).toBe("snake_case");
+    expect(use({ columnNaming: "same" })).toBe("same");
+    expect(use({ naming: "snake_case" })).toBe("snake_case");
+    expect(use({ naming: "preserve" })).toBe("same");
+    expect(use({ naming: "preserve", columnNaming: "snake_case" })).toBe(
+      "snake_case",
+    );
+    setColumnNaming("snake_case");
   });
 
   it("explains how to install a missing driver", () => {

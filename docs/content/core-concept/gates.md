@@ -42,8 +42,8 @@ export function registerGates(app: MeghApplication) {
 
   // Asynchronous gate: works with allowsAsync / deniesAsync / authorizeAsync
   app.defineGate('manage-team', async (user: User, teamId: number) => {
-    const member = await TeamMember.where('user_id', user.id)
-      .where('team_id', teamId)
+    const member = await TeamMember.where('userId', user.id)
+      .where('teamId', teamId)
       .first();
     return member?.role === 'admin';
   });
@@ -194,8 +194,8 @@ one to `src/policies/post.policy.ts`, with a spec:
 export const postPolicy = {
   view: (_user: Actor, _post: PostRecord): boolean => true,
   create: (_user: Actor): boolean => true,
-  update: (user: Actor, post: PostRecord): boolean => user.id === post.user_id,
-  delete: (user: Actor, post: PostRecord): boolean => user.id === post.user_id,
+  update: (user: Actor, post: PostRecord): boolean => user.id === post.userId,
+  delete: (user: Actor, post: PostRecord): boolean => user.id === post.userId,
 };
 
 export function registerPostPolicy(app: MeghApplication): void {

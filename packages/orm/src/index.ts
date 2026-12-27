@@ -133,6 +133,9 @@ export {
 } from "./schema";
 export { DB, TableQuery, WhereClauses, WhereGroup, type Operator } from "./db";
 export {
+  setColumnNaming,
+  getColumnNaming,
+  type ColumnNaming,
   setNamingStrategy,
   getNamingStrategy,
   type NamingStrategy,

@@ -186,7 +186,7 @@ the command:
 
 An owner column is a foreign key to `users` (e.g. `user_id:cascade` in
 `--fields`), or a column named `user_id` or `owner_id`. Pass `--owner` for
-another name, such as `author_id`. For an owned resource:
+another name, such as `author_id` (the property name, `authorId`, works too). For an owned resource:
 
 - The owner column is left out of the create and update DTOs, so a client can't choose or
   change it; sending it is a 400.
@@ -322,13 +322,13 @@ export class User extends Model {
   name!: string | null;
 
   @Column({ type: "boolean" })
-  is_admin?: boolean;
+  isAdmin?: boolean;
 
   @CreatedAt()
-  created_at?: Date;
+  createdAt?: Date;
 
   @UpdatedAt()
-  updated_at?: Date;
+  updatedAt?: Date;
 }
 ```
 
@@ -557,7 +557,7 @@ npx megh make:policy Post      # src/policies/post.policy.ts
 `make:gate` writes one check and a function that defines it. `make:policy`
 writes the checks of one model as four gates: `view-post`, `create-post`,
 `update-post` and `delete-post`. Both start by comparing the user's `id` with
-the record's `user_id`; change that to your rule. The command prints the line
+the record's `userId`; change that to your rule. The command prints the line
 to add to `src/app.ts`:
 
 ```ts

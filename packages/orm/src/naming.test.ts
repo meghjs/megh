@@ -15,7 +15,9 @@ import {
   PrimaryKey,
   Table,
   UpdatedAt,
+  getColumnNaming,
   getNamingStrategy,
+  setColumnNaming,
   setNamingStrategy,
 } from "./index";
 import { columnName, propertyName } from "./naming";
@@ -43,7 +45,7 @@ class Invoice extends Model {
   customer: BelongsTo<Customer>;
 }
 
-// ─── snake_case strategy ─────────────────────────────────────────────────────
+// ─── snake_case naming ─────────────────────────────────────────────────────
 
 @Table("authors")
 class Author extends Model {
@@ -68,6 +70,13 @@ class Book extends Model {
   @DeletedAt() deletedAt?: Date | null;
 
   @BelongsTo(() => Author) author: BelongsTo<Author>; // books.author_id
+}
+
+@Table("snakes")
+class SnakeProperties extends Model {
+  @PrimaryKey() @AutoIncrement() id?: number;
+  @Column() line_2: string;
+  @CreatedAt() created_at?: Date;
 }
 
 @Table("bios")
@@ -105,7 +114,6 @@ beforeAll(async () => {
     await ddl.execute(db);
   }
   Model.useConnection(db);
-  setNamingStrategy("snake_case");
 });
 
 beforeEach(async () => {
@@ -124,7 +132,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  setNamingStrategy("preserve");
+  setColumnNaming("snake_case");
   await db.destroy();
 });
 
@@ -179,13 +187,38 @@ describe("explicit column names", () => {
   });
 });
 
-describe("snake_case naming strategy", () => {
-  it("is set by setNamingStrategy (and useMeghORM({ naming }))", () => {
-    expect(getNamingStrategy()).toBe("snake_case");
+describe("snake_case column naming", () => {
+  it("is the default", () => {
+    expect(getColumnNaming()).toBe("snake_case");
     expect(columnName(Book, "pageCount")).toBe("page_count");
-    expect(() => setNamingStrategy("kebab" as any)).toThrow(
-      /Unknown naming strategy/,
+    expect(() => setColumnNaming("kebab" as any)).toThrow(
+      /Unknown column naming/,
     );
+  });
+
+  it("leaves snake_case properties as they are", () => {
+    expect(columnName(SnakeProperties, "created_at")).toBe("created_at");
+    expect(columnName(SnakeProperties, "line_2")).toBe("line_2");
+  });
+
+  it("is turned off by `same`", () => {
+    setColumnNaming("same");
+    try {
+      expect(columnName(Book, "pageCount")).toBe("pageCount");
+      // An explicit name still wins.
+      expect(columnName(Customer, "email")).toBe("e_mail");
+    } finally {
+      setColumnNaming("snake_case");
+    }
+    expect(columnName(Book, "pageCount")).toBe("page_count");
+  });
+
+  it("the deprecated functions still work, with their old values", () => {
+    setNamingStrategy("preserve");
+    expect(getColumnNaming()).toBe("same");
+    expect(getNamingStrategy()).toBe("preserve");
+    setNamingStrategy("snake_case");
+    expect(getColumnNaming()).toBe("snake_case");
   });
 
   it("maps camelCase properties to snake_case columns", async () => {

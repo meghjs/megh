@@ -57,7 +57,7 @@ npx megh migrate --seed
 | `POST /auth/login` | `{ email, password }` | JWT: `{ token_type: "Bearer", access_token, expires_in, user }`. API keys only: `{ api_key, user }` |
 | `GET /auth/me` | | The signed-in user, with their roles |
 | `GET /auth/api-keys` | | The user's active keys (API keys) |
-| `POST /auth/api-keys` | `{ name, expires_at? }` | The new key, with `key` shown this once (API keys) |
+| `POST /auth/api-keys` | `{ name, expiresAt? }` | The new key, with `key` shown this once (API keys) |
 | `DELETE /auth/api-keys/:id` | | Revokes a key (API keys) |
 
 Send the token as `Authorization: Bearer <access_token>`, or the key as

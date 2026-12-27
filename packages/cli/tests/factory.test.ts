@@ -75,18 +75,18 @@ describe("make:factory", () => {
       "email: faker.internet.email(),",
       'phone: faker.phone.number({ style: "international" }).slice(0, 20),',
       "bio: faker.lorem.paragraph(),",
-      "is_active: faker.datatype.boolean(),",
+      "isActive: faker.datatype.boolean(),",
       "balance: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),",
       "age: faker.number.int({ min: 18, max: 90 }),",
-      "born_on: faker.date.birthdate(),",
+      "bornOn: faker.date.birthdate(),",
       "settings: {},",
-      "team_id: null,",
-      "// role_id: RoleFactory, (create it: megh make:factory role)",
+      "teamId: null,",
+      "// roleId: RoleFactory, (create it: megh make:factory role)",
     ]) {
       expect(source).toContain(line);
     }
     // The generated key and timestamps are left to the database and the ORM.
-    expect(source).not.toMatch(/\bid:|created_at|updated_at/);
+    expect(source).not.toMatch(/\bid:|createdAt|updatedAt/);
     expect(out.join("\n")).toContain("npm install -D @faker-js/faker");
   });
 
@@ -95,7 +95,7 @@ describe("make:factory", () => {
     expect(role).toContain("name: faker.word.noun(),");
     const user = read(makeFactory("user", { cwd: tmp, force: true }));
     expect(user).toContain('import { RoleFactory } from "./role.factory";');
-    expect(user).toContain("role_id: RoleFactory,");
+    expect(user).toContain("roleId: RoleFactory,");
   });
 
   it("explains a missing model and refuses to overwrite", () => {

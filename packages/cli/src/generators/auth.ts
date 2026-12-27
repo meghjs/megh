@@ -6,12 +6,14 @@ import { databasePaths } from "../commands/migrate";
 import { log } from "../utils/log";
 import { syncEnvTypes } from "../utils/env-types";
 import { requireProjectRoot, writeFileSafe } from "../utils/project";
+import { columnForProperty, propertyForColumn, usesCamelCaseProperties } from "../utils/column-naming";
 import { coreRange } from "../utils/stubs";
 import { adaptOrmImports } from "../utils/orm-imports";
 import { formatGeneratedTs, isEsmProject, withJsExtensions } from "../utils/module-format";
 import { firstFreeTimestamp, generatedFiles, makeModel, migrationTimestamp, syncModel } from "./make";
 import { readMigrationSchema } from "./migration-schema";
 import { patchModel, type ModelPatch } from "./patch-model";
+import { declaredProperties } from "./resource";
 import { scaffold, type Target } from "./scaffold";
 import { allDomains, findTemplate, type ModelTemplate } from "../templates";
 import { parseFieldSpec, type FieldDef } from "../templates/fields";
@@ -230,7 +232,9 @@ const hideColumns = (columns: string[]) => ({
 
 function patchModels(projectRoot: string, plan: AuthPlan) {
   const files = (name: string) => generatedFiles(projectRoot, name).model;
-  const hidden = ["password", "remember_token"].filter((c) => plan.userColumns.has(c));
+  const hidden = ["password", "remember_token"]
+    .filter((c) => plan.userColumns.has(c))
+    .map((c) => plan.property("User", c));
   const userMembers: ModelPatch["members"] = [];
   const core: string[] = [];
   const imports: string[] = [];
@@ -261,7 +265,7 @@ function patchModels(projectRoot: string, plan: AuthPlan) {
       ],
     });
   }
-  if (usesApiKeys(plan)) patchModel(projectRoot, files("ApiKey"), { members: [hideColumns(["key_hash"])] });
+  if (usesApiKeys(plan)) patchModel(projectRoot, files("ApiKey"), { members: [hideColumns([plan.property("ApiKey", "key_hash")])] });
 }
 
 /** Register the handlers (and controller) in src/app.ts. */
@@ -478,6 +482,26 @@ function routePrefix(projectRoot: string): string {
   return clean === "/" ? "" : clean;
 }
 
+/** The property each model has for a column, or will have once it's generated. */
+function modelProperties(projectRoot: string): AuthPlan["property"] {
+  const camelCase = usesCamelCaseProperties(projectRoot);
+  const declared = new Map<string, ReturnType<typeof declaredProperties>>();
+  return (model, column) => {
+    let fields = declared.get(model);
+    if (!fields) {
+      const file = generatedFiles(projectRoot, model).model;
+      fields = fs.existsSync(file) ? declaredProperties(fs.readFileSync(file, "utf8")) : [];
+      declared.set(model, fields);
+    }
+    const names = fields.map((f) => f.name);
+    return (
+      names.find((n) => n === column) ??
+      names.find((n) => columnForProperty(n) === column) ??
+      propertyForColumn(column, camelCase)
+    );
+  };
+}
+
 async function generate(projectRoot: string, picked: AuthChoice, opts: AuthOptions) {
   const choice: AuthChoice = usesSocial(picked) ? { ...picked, routePrefix: routePrefix(projectRoot) } : picked;
   const { migrations: migrationsDir, seeders } = databasePaths(projectRoot);
@@ -524,7 +548,8 @@ async function generate(projectRoot: string, picked: AuthChoice, opts: AuthOptio
       : users.fields.filter((f) => f.nullable).map((f) => f.name),
   );
   for (const f of addColumns) expectedNullable.add(f.name);
-  const expected: AuthPlan = { ...choice, userColumns: expectedColumns, nullableUserColumns: expectedNullable };
+  const property = modelProperties(projectRoot);
+  const expected: AuthPlan = { ...choice, property, userColumns: expectedColumns, nullableUserColumns: expectedNullable };
   const renderFor = (rel: string, p: AuthPlan) => formatGeneratedTs(at(rel), files[rel](p), projectRoot);
   const same = (rel: string) => fs.existsSync(at(rel)) && fs.readFileSync(at(rel), "utf8") === renderFor(rel, expected);
   if (!opts.force) {
@@ -567,6 +592,7 @@ async function generate(projectRoot: string, picked: AuthChoice, opts: AuthOptio
   const usersTable = readMigrationSchema(migrationsDir).get("users");
   const plan: AuthPlan = {
     ...choice,
+    property: modelProperties(projectRoot),
     userColumns: new Set(usersTable?.columns.map((c) => c.name) ?? []),
     nullableUserColumns: new Set(usersTable?.columns.filter((c) => !c.notNull).map((c) => c.name) ?? []),
   };

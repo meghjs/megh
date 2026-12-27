@@ -97,16 +97,16 @@ describe("model:sync", () => {
     expect(await runCli(["model:sync", "user"], { cwd: tmp })).toBe(0);
     const model = readModel();
 
-    expect(model).toContain("@Column()\n  full_name!: string;");
+    expect(model).toContain("@Column()\n  fullName!: string;");
     expect(model).toContain('@Column({ nullable: true, type: "string" })\n  phone!: string | null;');
-    expect(model).toContain('@Column({ type: "boolean" })\n  is_active?: boolean;');
+    expect(model).toContain('@Column({ type: "boolean" })\n  isActive?: boolean;');
     expect(model).not.toMatch(/\bage\b/);
     expect(model).not.toMatch(/\bname!:/);
     // Hand-written code is untouched.
     expect(model).toContain("posts = hasMany(() => Post);");
     expect(model).toContain("return this.name ?? this.email;");
     // Columns follow migration order: new ones after the last existing column.
-    const order = ["email", "full_name", "created_at", "updated_at", "phone", "is_active"].map((c) =>
+    const order = ["email", "fullName", "createdAt", "updatedAt", "phone", "isActive"].map((c) =>
       model.indexOf(` ${c}`),
     );
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -175,7 +175,7 @@ describe("model:sync", () => {
     expect(model).toMatch(
       /import \{ AutoIncrement, Column, CreatedAt, DeletedAt, Model, PrimaryKey, Table, UpdatedAt \} from "@meghjs\/orm";/,
     );
-    expect(model).toContain("@DeletedAt()\n  deleted_at?: Date | null;");
+    expect(model).toContain("@DeletedAt()\n  deletedAt?: Date | null;");
   });
 
   it("does nothing when the model already matches", () => {

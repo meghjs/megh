@@ -6,6 +6,7 @@ import { CliError } from "../errors";
 import { meghDir, projectLayout } from "../utils/entry";
 import { loadModuleWorkerSnippet, projectModuleFormat } from "../utils/module-format";
 import { c, log } from "../utils/log";
+import { configuredColumnNaming } from "../utils/column-naming";
 import { readPackageJson, requireProjectRoot } from "../utils/project";
 
 /** Where apps used to export their own Kysely instance. Still used when present. */
@@ -74,7 +75,7 @@ const buildWorker = (isEsm: boolean) => `
 const fs = require("fs");
 const path = require("path");
 ${loadModuleWorkerSnippet(isEsm)}
-const [root, connection, settings, folder, seedersFolder, action, args] = JSON.parse(process.argv[process.argv.length - 1]);
+const [root, connection, settings, folder, seedersFolder, action, args, columnNaming] = JSON.parse(process.argv[process.argv.length - 1]);
 const send = (value) => console.log(${JSON.stringify(MARKER)} + JSON.stringify(value));
 (async () => {
   let db;
@@ -110,6 +111,8 @@ const send = (value) => console.log(${JSON.stringify(MARKER)} + JSON.stringify(v
       }
       // Models in the seeders use the ORM connection.
       if (core.Model && typeof core.Model.useConnection === "function") core.Model.useConnection(db);
+      // src/app.ts isn't loaded, so its column naming is passed in.
+      if (columnNaming && typeof core.setColumnNaming === "function") core.setColumnNaming(columnNaming);
       const seeders = new core.Seeders(db, { folder: seedersFolder });
       send({ ok: true, result: await seeders.run(name || undefined) });
       return;
@@ -228,13 +231,14 @@ function compiled(root: string) {
 /** Run a migration action in a child process and return its result. */
 export function runMigrations(action: MigrateAction, opts: MigrateOptions & SeedOptions = {}): any {
   const root = requireProjectRoot(opts.cwd ?? process.cwd());
-  const files = useBuilt(root, opts) ? builtPaths(root) : compiled(root);
+  const built = useBuilt(root, opts);
+  const files = built ? builtPaths(root) : compiled(root);
   const args =
     action === "rollback" ? [opts.step ?? 1] : action === "seed" ? [opts.seeder ?? null, opts.force === true] : [];
   const format = projectModuleFormat(root);
   const result = spawnSync(
     process.execPath,
-    ["-e", buildWorker(format === "esm"), JSON.stringify([root, files.connection, files.settings, files.migrations, files.seeders, action, args])],
+    ["-e", buildWorker(format === "esm"), JSON.stringify([root, files.connection, files.settings, files.migrations, files.seeders, action, args, action === "seed" ? configuredColumnNaming(root, built) : undefined])],
     {
       cwd: root,
       encoding: "utf8",

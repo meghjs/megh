@@ -220,7 +220,7 @@ describe("make:model --template, make:resource --template, scaffold:domain", () 
     }
     // The user's own resource is not generated, only its model.
     expect(exists("src/controllers/user.controller.ts")).toBe(false);
-    expect(read("src/database/factories/ticket.factory.ts")).toContain("user_id: UserFactory,");
+    expect(read("src/database/factories/ticket.factory.ts")).toContain("userId: UserFactory,");
   });
 
   it("keeps an existing migration and model", async () => {

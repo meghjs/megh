@@ -652,13 +652,15 @@ For models that declare relations as fields instead of decorators.
 | `resolveDatabaseOptions` | function | `resolveDatabaseOptions(options?, env?)`. Apply environment variables and the URL to database options. |
 | `DatabaseConfigError` | class | Thrown for invalid database settings. |
 | `ormPlugin` | const | The ORM as a Megh plugin. Registered automatically. |
-| `setNamingStrategy` | function | `setNamingStrategy("preserve" \| "snake_case")`. |
-| `getNamingStrategy` | function | The current naming strategy. |
+| `setColumnNaming` | function | `setColumnNaming("snake_case" \| "same")`: how a property without a `name` maps to its column. `useMeghORM({ columnNaming })` calls it. |
+| `getColumnNaming` | function | The current column naming. |
+| `setNamingStrategy`, `getNamingStrategy` | function | Deprecated: use `setColumnNaming` and `getColumnNaming`. `"preserve"` is now `"same"`. |
 | `DatabaseOptions` | interface | Settings for `useMeghORM()`. |
 | `ResolvedDatabaseOptions` | interface | Settings after the environment and URL are applied. |
 | `Dialect` | type | `"postgres" \| "mysql" \| "sqlite" \| "mssql"`. |
 | `PoolOptions` | interface | Connection pool settings. |
-| `NamingStrategy` | type | `"preserve" \| "snake_case"`. |
+| `ColumnNaming` | type | `"snake_case" \| "same"`. |
+| `NamingStrategy` | type | Deprecated: use `ColumnNaming`. |
 
 ### Query builder
 

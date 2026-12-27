@@ -1,3 +1,4 @@
+import { columnForProperty } from "../utils/column-naming";
 import type { ResourceField } from "./resource";
 
 /**
@@ -22,7 +23,8 @@ const has = (name: string, pattern: RegExp) => pattern.test(name);
 
 /** A Faker expression for a column, or `undefined` when none fits. */
 export function fakeValue(field: ResourceField, model: string): string | undefined {
-  const name = field.name.toLowerCase();
+  // The patterns below are for snake_case names.
+  const name = columnForProperty(field.name);
   const sql = (field.sqlType ?? "").toLowerCase();
   const length = Number(sql.match(/^n?(?:var)?char\((\d+)\)/)?.[1]) || undefined;
 

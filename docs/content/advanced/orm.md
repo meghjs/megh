@@ -117,7 +117,7 @@ app.useMeghORM({
 | `pool.min`, `pool.max` | `DB_POOL_MIN`, `DB_POOL_MAX` | Pool size. `max` defaults to 10 |
 | `ssl` | | `true` or driver TLS options (Postgres, MySQL). SQL Server encrypts unless `false` |
 | `trustServerCertificate` | | SQL Server: accept a self-signed certificate |
-| `naming` | | `"preserve"` (default) or `"snake_case"`. See [Column names](/advanced/orm/models#column-names) |
+| `columnNaming` | | `"snake_case"` (default) or `"same"`. See [Column names](/advanced/orm/models#column-names) |
 
 Settings passed to `useMeghORM()` override the environment. To build them
 in an `@AppConfig` class ([example](/advanced/database#using-a-config-class)), pass the class:
