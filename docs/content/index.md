@@ -1,10 +1,13 @@
 ---
 layout: home
+title: Megh
+titleTemplate: TypeScript-first full-stack web framework
+description: "A TypeScript-first full-stack web framework built on Fastify: routing, dependency injection, validation, an ORM, auth, queues and Inertia pages, with little boilerplate."
 
 hero:
   name: MEGH
   text: TypeScript-first full-stack web framework built on Fastify
-  tagline: Decorator-based routing, dependency injection, validation, an ORM, social sign-in and OpenAPI docs on the server; server-rendered views or Vue, React and Svelte pages with Inertia in the browser. With minimal boilerplate.
+  tagline: Routing, dependency injection, validation, an ORM, auth and queues on the server. Views, Vue, React or Svelte in the browser. Little boilerplate.
   image:
     src: /megh-logo.svg
     alt: Megh
@@ -21,27 +24,27 @@ hero:
 
 features:
   - title: Routing, DI & validation
-    details: Controllers, inline routes and modular features with built-in DI. Validate input with compiled DTO decorators or any Standard Schema library (Zod, Valibot, ArkType).
+    details: Controllers, inline routes and features with built-in DI. Validate with DTO decorators, or with Zod, Valibot or ArkType.
     link: /core-concept/controller
     linkText: Explore the basics
-  - title: Full-stack with Views & Inertia
-    details: Render Megh Template server views or ship Vue, React and Svelte single-page apps with Inertia.js and Vite hot module replacement.
+  - title: Views & Inertia
+    details: Render views on the server, or build Vue, React and Svelte pages with Inertia.js and Vite.
     link: /advanced/inertia
     linkText: Build full-stack
-  - title: MeghORM & database tooling
-    details: Type-safe decorator models, relations and a query builder for PostgreSQL, MySQL, SQLite and SQL Server, plus migrations, seeders and factories.
+  - title: MeghORM
+    details: Typed models, relations and queries for PostgreSQL, MySQL, SQLite and SQL Server, with migrations and seeders.
     link: /advanced/orm
     linkText: Explore MeghORM
   - title: Queues, messaging & realtime
-    details: Background queues, dedicated workers, distributed events and a transactional outbox over Redis, RabbitMQ or Kafka, alongside cron scheduling, mail, notifications and Socket.IO.
+    details: Background jobs, workers and events over Redis, RabbitMQ or Kafka, plus cron, mail, notifications and Socket.IO.
     link: /advanced/messaging
     linkText: Background work
   - title: Secure & observable
-    details: Deny-by-default authorization, sessions, social sign-in with Google, GitHub, Apple or any OpenID Connect provider, password hashing, OpenTelemetry tracing and live request waterfalls in megh monit.
+    details: Authentication, authorization, sessions and social sign-in, with OpenTelemetry tracing and live requests in megh monit.
     link: /core-concept/authentication
     linkText: Security & operations
   - title: Built for AI & coding agents
-    details: Expose routes as guarded LLM tools with @Tool, run durable @Agent loops on queues, and connect Claude Code, Cursor or VS Code via the Megh MCP server.
+    details: Expose routes as LLM tools, run agents on queues, and connect Claude Code, Cursor or VS Code over MCP.
     link: /ai/mcp
     linkText: Explore AI & MCP
 ---
@@ -70,14 +73,6 @@ cd myapp
 npm run start:dev
 ```
 :::
-
-## The Megh ecosystem
-
-One framework at the centre, plugins you install when you need them, and
-tooling for you and your coding agent. Every package shares one version and
-one DI container.
-
-<MeghEcosystem />
 
 ## See it in code
 
@@ -173,46 +168,9 @@ export class UsersPageController {
 }
 ```
 
-```ts [Social Sign-in]
-import { Controller, Get, MeghSession, Param, Results, Session } from '@meghjs/core';
-import { OAuthManager, github, google } from '@meghjs/oauth';
-import { UsersService } from '../services/users.service';
-
-// app.ts
-app.useSession({ loginPath: '/login' });
-app.useOAuth({ providers: { github: github(), google: google() } });
-
-@Controller('/auth')
-export class AuthController {
-  constructor(
-    private readonly oauth: OAuthManager,
-    private readonly users: UsersService,
-  ) {}
-
-  // <a href="/auth/github">Continue with GitHub</a>
-  @Get('/:provider')
-  signIn(@Param('provider') provider: string) {
-    return this.oauth.redirect(provider);
-  }
-
-  @Get('/:provider/callback')
-  async callback(@Param('provider') provider: string, @Session() session: MeghSession) {
-    const { profile } = await this.oauth.callback(provider); // same shape for every provider
-    const user = await this.users.findOrCreate(profile);
-    session.regenerate().set('userId', user.id);
-    return Results.Redirect('/');
-  }
-}
-```
-
-```ts [Queues & Events]
-import {
-  Queue, MeghQueue, JobHandler, Job, DistributedEvent, MeghEvent, Mailer,
-} from '@meghjs/core';
+```ts [Queues]
+import { Queue, MeghQueue, JobHandler, Job, Mailer } from '@meghjs/core';
 import { WelcomeMail } from '../mail/welcome.mail';
-
-@DistributedEvent('order.placed')
-export class OrderPlaced extends MeghEvent<{ orderId: number; total: number }> {}
 
 @Queue({ name: 'email' }) // memory in dev, Redis or RabbitMQ in production
 export class EmailQueue extends MeghQueue<{ email: string }> {
@@ -255,22 +213,20 @@ export class SupportTriageAgent extends MeghAgent<{ ticketId: string }> {}
 ```
 :::
 
-Want to see a whole app? The [examples](/examples) cover an admin dashboard, an Inertia app with Angular, social sign-in, a blog on MeghORM and a multi-process shop.
-
-Growing beyond a handful of controllers? Group routes, middleware, tasks and health checks into [Features](/core-concept/features) with `Megh.createFeature()`, or scaffold complete domains and auth with the [CLI](/cli/scaffold/).
+See whole apps in the [examples](/examples), or generate a domain or sign-in with the [CLI](/cli/scaffold/).
 
 ## Packages
 
-Install only what your app uses. The ORM and social sign-in are their own packages, and integrations such as OpenAPI, CORS, uploads, Socket.IO, database drivers and the Redis, RabbitMQ and Kafka clients are optional installs.
+Install only what your app uses. Database drivers, message brokers, OpenAPI and other integrations are optional too.
 
 | Package | Purpose | Docs |
 | --- | --- | --- |
-| `@meghjs/core` | The framework: routing, DI, validation, auth, views, Inertia, queues, messaging, mail and monitoring | [Introduction](/getting-started/introduction) |
-| `@meghjs/orm` | MeghORM on [Kysely](https://kysely.dev): models, relations, migrations, seeders and factories | [MeghORM](/advanced/orm) |
-| `@meghjs/oauth` | Social sign-in with OAuth 2.0 and OpenID Connect providers, for server-rendered, single-page and mobile apps | [Social Sign-in](/advanced/oauth) |
-| `@meghjs/cli` | Project creation, dev server, dedicated workers, migrations, generators and scaffolding | [CLI](/cli/basic) |
-| `@meghjs/ai` | Expose routes as guarded LLM `@Tool`s and run durable `@Agent` loops on queues | [LLM Tools](/ai/tools) · [Agents](/ai/agents) |
-| `@meghjs/mcp` | MCP server for Claude Code, Cursor and VS Code with live docs and project tools | [MCP Server](/ai/mcp) |
-| `@meghjs/data` | Optional TypeORM and Knex database integrations | [TypeORM & Knex](/advanced/database) |
+| `@meghjs/core` | The framework: HTTP, DI, auth, views, queues, mail and monitoring | [Introduction](/getting-started/introduction) |
+| `@meghjs/cli` | New projects, dev server, generators, migrations and workers | [CLI](/cli/basic) |
+| `@meghjs/orm` | Models, relations, migrations and seeders, on [Kysely](https://kysely.dev) | [MeghORM](/advanced/orm) |
+| `@meghjs/oauth` | Social sign-in for web, single-page and mobile apps | [Social Sign-in](/advanced/oauth) |
+| `@meghjs/ai` | LLM tools from your routes, and agents that run on queues | [Tools](/ai/tools) · [Agents](/ai/agents) |
+| `@meghjs/mcp` | MCP server that gives coding agents the docs and your project | [MCP Server](/ai/mcp) |
+| `@meghjs/data` | TypeORM and Knex integrations | [TypeORM & Knex](/advanced/database) |
 
 Upgrading from 0.9? Read [Upgrading to 0.10](/getting-started/upgrading-0.10). Coming from Avleon? See [Moving from Avleon](/getting-started/upgrading-megh).
