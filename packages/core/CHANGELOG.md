@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.11.0-next.0](https://github.com/meghjs/megh/compare/v0.10.3...v0.11.0-next.0) (2026-12-27)
+
+- feat(core)!: keep uploads private and check their content ([172afdb](https://github.com/meghjs/megh/commit/172afdbcd946cbc143a5e272f9d26f15b102f178)), closes [#263](https://github.com/meghjs/megh/issues/263)
+- feat(core)!: keep redirects on this site by default ([5015e2f](https://github.com/meghjs/megh/commit/5015e2f3d29e53cf5a3bc3625de63a85b74ff590)), closes [#272](https://github.com/meghjs/megh/issues/272)
+
+### BREAKING CHANGES
+
+- redirects to another site need { allowExternal: true }, and
+  [@url](https://github.com/url) is now a built-in view directive.
+- the default upload folder is storage/uploads, which isn't
+  served, and allowedMimeTypes rejects files whose content doesn't match.
+
 ## [0.10.3](https://github.com/meghjs/megh/compare/v0.10.2...v0.10.3) (2026-12-26)
 
 ### Features
