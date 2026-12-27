@@ -1,6 +1,6 @@
 ---
 title: Upcoming changes
-description: "Changes since 0.10.3 that will ship in 0.11.0: @MeghWorker is now @AppWorker, consistent names with the old ones kept until 1.0, REDIS_URL and MAIL_* environment variables without the MEGH_ prefix, renamed CLI commands and short flags, redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, @Returns() to send only the fields of a DTO, interceptors that run around a route handler, sameSitePath() for redirect targets from the request, @url() for links in views."
+description: "Changes since 0.10.3 that will ship in 0.11.0: @MeghWorker is now @AppWorker, consistent names with the old ones kept until 1.0, REDIS_URL and MAIL_* environment variables without the MEGH_ prefix, renamed CLI commands and short flags, the ORM maps createdAt to created_at by default, redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, @Returns() to send only the fields of a DTO, interceptors that run around a route handler, sameSitePath() for redirect targets from the request, @url() for links in views."
 ---
 
 # Upcoming changes
@@ -90,6 +90,46 @@ A short flag is now one letter and means the same thing in every command:
 **Affects you if** a script, Dockerfile or CI job uses an old name. It exits
 with an error that says what to use instead. `megh upgrade` changes the scripts
 in `package.json`; change the other files yourself.
+
+### The ORM maps `createdAt` to `created_at` {#column-names}
+
+The `naming` option is now `columnNaming`, since it names columns, not
+properties. Its default is `'snake_case'`: a decorated property such as
+`createdAt` is stored in `created_at`. Before, it was stored in `createdAt`.
+
+| Old | New |
+| --- | --- |
+| `naming: 'snake_case'` | `columnNaming: 'snake_case'`, the default |
+| `naming: 'preserve'`, the old default | `columnNaming: 'same'` |
+| `setNamingStrategy()`, `getNamingStrategy()` | `setColumnNaming()`, `getColumnNaming()` |
+
+**Affects you if** a decorated model has a camelCase property without a `name`,
+and you don't set `naming`. Its queries would look for another column. Properties
+already in snake_case, and models without decorators, keep their columns.
+
+`megh upgrade` keeps your columns as they are. It adds `columnNaming: 'same'`
+where the app doesn't set `naming`, and renames the option where it does:
+
+```ts
+app.useMeghORM(); // [!code --]
+app.useMeghORM({ columnNaming: 'same' }); // [!code ++]
+```
+
+It lists the files that call `Model.useConnection()` or `app.useDatabase()`
+without setting the naming. Call `setColumnNaming('same')` from `@meghjs/orm`
+there, before the first query.
+
+Generators now write camelCase properties (`createdAt`, `userId`) for new
+models, along with their DTOs, services, factories and policies, so those
+fields are camelCase in the API's JSON too. With `columnNaming: 'same'` they keep
+writing the column's name. If all your model properties are in snake_case, you can
+remove `columnNaming: 'same'`: your models keep working, and new ones get
+camelCase properties.
+
+`megh db:seed` now uses the app's column naming. It used to ignore `naming`.
+
+The old option, functions and the `NamingStrategy` type work until 1.0, with a
+warning.
 
 ### Redirects to other sites need `allowExternal`
 

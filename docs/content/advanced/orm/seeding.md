@@ -21,7 +21,7 @@ import { User } from '../../models/user.model';
 export default defineSeeder({
   async run() {
     const admin = await Role.findByOrFail('name', 'Admin');
-    await User.create({ name: 'Ann', email: 'ann@example.com', role_id: admin.id! });
+    await User.create({ name: 'Ann', email: 'ann@example.com', roleId: admin.id! });
     await DB.table('settings').insert([{ key: 'theme', value: 'dark' }]);
   },
 });
@@ -75,8 +75,8 @@ import { RoleFactory } from './role.factory';
 export const UserFactory = defineFactory(User, ({ faker, sequence }) => ({
   name: faker.person.fullName(),
   email: `user${sequence}@${faker.internet.domainName()}`,
-  is_active: true,
-  role_id: RoleFactory,
+  isActive: true,
+  roleId: RoleFactory,
 }));
 ```
 
@@ -95,15 +95,15 @@ const body = await UserFactory.raw();              // just the values, e.g. for 
 reuse as constants:
 
 ```ts
-export const InactiveUser = UserFactory.state({ is_active: false });
+export const InactiveUser = UserFactory.state({ isActive: false });
 export const Admin = UserFactory.state(({ sequence }) => ({ name: `Admin ${sequence}` }));
 
 await InactiveUser.createMany(3);
 ```
 
 A value that is another factory creates a related row and uses its primary
-key: `role_id: RoleFactory` gives each user its own role. To share one, pass
-the key: `UserFactory.createMany(5, { role_id: admin.id })`.
+key: `roleId: RoleFactory` gives each user its own role. To share one, pass
+the key: `UserFactory.createMany(5, { roleId: admin.id })`.
 
 Inside a seeder, factories run in its transaction like every other query, so
 a failing seed saves nothing:
@@ -112,7 +112,7 @@ a failing seed saves nothing:
 export default defineSeeder({
   async run() {
     const admin = await RoleFactory.create({ name: 'Admin' });
-    await UserFactory.createMany(20, { role_id: admin.id });
+    await UserFactory.createMany(20, { roleId: admin.id });
   },
 });
 ```

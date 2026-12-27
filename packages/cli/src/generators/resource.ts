@@ -1,5 +1,6 @@
 import type { MigrationColumn, MigrationTable } from "./migration-schema";
 import { fieldType } from "./orm-model";
+import { columnForProperty } from "../utils/column-naming";
 import { renderStub } from "../utils/stubs";
 
 /**
@@ -186,7 +187,7 @@ function bracketDelta(line: string): number {
 export function readModelSchema(source: string, table?: MigrationTable): ResourceSchema {
   const byName = new Map<string, MigrationColumn>((table?.columns ?? []).map((c) => [c.name, c]));
   const withSql = (f: ResourceField): ResourceField => {
-    const column = byName.get(f.name);
+    const column = byName.get(f.name) ?? byName.get(columnForProperty(f.name));
     return {
       ...f,
       ...(column?.type ? { sqlType: column.type } : {}),
@@ -287,7 +288,7 @@ function validators(field: ResourceField): { decorators: string[]; ts: string } 
   const d: string[] = [];
   switch (ts) {
     case "string": {
-      if (/(^|_)email$/i.test(field.name)) d.push("IsEmail()");
+      if (/(^|_)email$/.test(columnForProperty(field.name))) d.push("IsEmail()");
       else if (base === "uuid") d.push("IsUUID()");
       else d.push("IsString()");
       const length = sql.match(/^(?:n?varchar|n?char|character varying|character)\s*\((\d+)\)/)?.[1];
@@ -326,8 +327,11 @@ function renderFields(fields: ResourceField[], allOptional: boolean): string {
     .join("\n\n");
 }
 
-/** Columns that are never put in a generated response DTO. */
+/** Columns that are never put in a generated response DTO, by their snake_case name. */
 const SECRET_NAMES = /passw(or)?d|passphrase|secret|token|api_?key|private_?key|(^|_)(hash|salt|otp|pin)(_|$)/i;
+
+/** `pinCode` is as secret as `pin_code`. */
+const isSecret = (name: string) => SECRET_NAMES.test(name) || SECRET_NAMES.test(columnForProperty(name));
 
 /** OpenAPI type of a nullable column, whose TypeScript type is erased to `Object`. */
 const NULLABLE_SCHEMAS: Record<string, string> = {
@@ -397,9 +401,9 @@ export function renderResourceDto(
   for (const f of fields) {
     for (const d of validators(f).decorators) used.add(d.match(/^\w+/)![0]);
   }
-  const secret = schema.outputFields.filter((f) => SECRET_NAMES.test(f.name));
+  const secret = schema.outputFields.filter((f) => isSecret(f.name));
   const output = schema.outputFields.filter((f) => !secret.includes(f));
-  if (!output.some((f) => f.name === schema.primaryKey) && !SECRET_NAMES.test(schema.primaryKey)) {
+  if (!output.some((f) => f.name === schema.primaryKey) && !isSecret(schema.primaryKey)) {
     output.unshift({ name: schema.primaryKey, ts: schema.primaryKeyType, nullable: false, generated: true });
   }
   const response = renderResponseFields(output);

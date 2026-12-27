@@ -70,8 +70,8 @@ export type ColumnType =
 export interface ColumnOptions {
   /**
    * The column's name in the database, when it differs from the property:
-   * `@Column({ name: "created_at" }) createdAt`. Without it, the naming
-   * strategy decides (`useMeghORM({ naming: "snake_case" })`).
+   * `@Column({ name: "created_at" }) createdAt`. Without it,
+   * `useMeghORM({ columnNaming })` decides: `created_at` by default.
    */
   name?: string;
   /** Column type. When left out, `boolean` and `Date` fields are read from the TypeScript type. */

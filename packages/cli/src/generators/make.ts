@@ -5,6 +5,7 @@ import { log } from "../utils/log";
 import { kebabCase, pascalCase, resolveName, snakeCase, words, type ResolvedName } from "../utils/names";
 import { installedVersion, readPackageJson, requireProjectRoot, writeFileSafe } from "../utils/project";
 import { adaptOrmImports } from "../utils/orm-imports";
+import { columnForProperty, propertyForColumn, usesCamelCaseProperties } from "../utils/column-naming";
 import { trackWrite } from "../utils/changes";
 import { isEsmProject } from "../utils/module-format";
 import { renderStub } from "../utils/stubs";
@@ -206,7 +207,7 @@ export function makeModel(name: string, opts: MakeModelOptions = {}): string {
   }
 
   if (table) {
-    write(file, renderOrmModel(n.base, table), opts.force, "Model", projectRoot);
+    write(file, renderOrmModel(n.base, table, usesCamelCaseProperties(projectRoot)), opts.force, "Model", projectRoot);
     log.info(`  ${table.columns.length} columns of "${table.name}" read from ${rel(migrations)}`);
   } else {
     write(file, renderBlankOrmModel(n.base, candidates[0]), opts.force, "Model", projectRoot);
@@ -266,7 +267,7 @@ export function syncModel(name: string, opts: SyncModelOptions = {}): ModelChang
     );
   }
 
-  const result = syncModelSource(source, table);
+  const result = syncModelSource(source, table, usesCamelCaseProperties(projectRoot));
   const { added, removed, updated, kept } = result.changes;
   const changed = result.source !== source;
   const prefix = opts.dryRun ? "Would sync" : "Model synced";
@@ -367,7 +368,7 @@ function resolveResourceModel(projectRoot: string, model: string, opts: { typeor
         `or a model to fill in by hand: megh make:model ${name.base}`,
     );
   }
-  const create = renderOrmModel(name.base, table);
+  const create = renderOrmModel(name.base, table, usesCamelCaseProperties(projectRoot));
   return { name, file, create, schema: readModelSchema(create, table), typeorm: false };
 }
 
@@ -411,7 +412,7 @@ function resourceAccess(projectRoot: string, model: ResourceModel, opts: AccessO
   if (model.typeorm || !authenticates || opts.owner === false) return { authorized: true };
   const schema = schemaOf(model);
   if (typeof opts.owner === "string") {
-    const owner = schema.inputFields.find((f) => f.name === opts.owner);
+    const owner = schema.inputFields.find((f) => f.name === opts.owner || columnForProperty(f.name) === opts.owner);
     if (!owner) {
       throw new CliError(
         `--owner ${opts.owner}: ${model.name.base} has no writable column named "${opts.owner}". ` +
@@ -867,7 +868,13 @@ function makeGates(kind: "gate" | "policy", suffix: "Gate" | "Policy", name: str
   const projectRoot = requireProjectRoot(opts.cwd ?? process.cwd());
   const n = inFeature(projectRoot, resolveName(name, suffix), opts.feature);
   const file = path.join(targetDir(projectRoot, kind, n, opts.root), `${n.fileBase}.${kind}.ts`);
-  const vars = { Base: n.base, varName: n.varName, name: kebabCase(n.base), Title: titleOf(n.base).toLowerCase() };
+  const vars = {
+    Base: n.base,
+    varName: n.varName,
+    name: kebabCase(n.base),
+    Title: titleOf(n.base).toLowerCase(),
+    owner: propertyForColumn("user_id", usesCamelCaseProperties(projectRoot)),
+  };
   write(file, renderStub(`security/${kind}.stub`, vars), opts.force, suffix, projectRoot);
   writeTest(file, () => renderSpec(kind, file, vars), opts, projectRoot);
   const register = `register${n.base}${suffix}`;
@@ -1613,9 +1620,9 @@ export function makeFactory(name: string, opts: MakeFactoryOptions = {}): string
   const file = path.join(factories, ...n.dirs, `${n.fileBase}.factory.ts`);
   const fields = model.schema!.inputFields;
   const foreignKeys: ForeignKey[] = fields
-    .filter((f) => /_id$/.test(f.name) && (f.ts === "number" || f.ts === "string"))
+    .filter((f) => /_id$/.test(columnForProperty(f.name)) && (f.ts === "number" || f.ts === "string"))
     .map((f) => {
-      const related = resolveName(f.name.replace(/_id$/, ""), "Model");
+      const related = resolveName(columnForProperty(f.name).replace(/_id$/, ""), "Model");
       const factoryFile = path.join(factories, `${related.fileBase}.factory.ts`);
       const exists = fs.existsSync(factoryFile);
       return {

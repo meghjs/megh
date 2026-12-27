@@ -7,6 +7,9 @@
 export type AuthStrategy = "jwt" | "api-key" | "both";
 export type RoleMode = "none" | "single" | "multiple";
 
+/** Models whose columns the generated code reads or writes. */
+export type AuthModel = "User" | "ApiKey" | "SocialAccount";
+
 export interface AuthPlan {
   /** Undefined for `scaffold:rbac` (no sign-in endpoints). */
   strategy?: AuthStrategy;
@@ -16,6 +19,8 @@ export interface AuthPlan {
   social: SocialProvider[];
   /** The app's `setGlobalPrefix()`, e.g. `/api`; `""` without. */
   routePrefix?: string;
+  /** The property a model has for a column: `roleId` for `role_id`, unless the project names them alike. */
+  property: (model: AuthModel, column: string) => string;
   /** Columns of the users table. */
   userColumns: Set<string>;
   /** Columns of the users table that may be NULL. */
@@ -23,7 +28,7 @@ export interface AuthPlan {
 }
 
 /** The choices alone, before the users table is known. */
-export type AuthChoice = Omit<AuthPlan, "userColumns" | "nullableUserColumns">;
+export type AuthChoice = Omit<AuthPlan, "property" | "userColumns" | "nullableUserColumns">;
 
 /** Providers `scaffold:auth --social` knows, with their factory and .env keys. */
 export const SOCIAL_PROVIDERS = {
@@ -159,11 +164,11 @@ export function renderAuthentication(plan: AuthPlan, p: Paths): string {
         ``,
         `    const key = request.headers[API_KEY_HEADER];`,
         `    if (typeof key === "string" && key !== "") {`,
-        `      const record = await ApiKey.findBy("key_hash", hashApiKey(key));`,
-        `      if (!record || record.revoked_at || (record.expires_at && record.expires_at <= new Date())) return null;`,
-        `      record.last_used_at = new Date();`,
+        `      const record = await ApiKey.findBy("${plan.property("ApiKey", "key_hash")}", hashApiKey(key));`,
+        `      if (!record || record.${plan.property("ApiKey", "revoked_at")} || (record.${plan.property("ApiKey", "expires_at")} && record.${plan.property("ApiKey", "expires_at")} <= new Date())) return null;`,
+        `      record.${plan.property("ApiKey", "last_used_at")} = new Date();`,
         `      await record.save();`,
-        `      return this.findUser(record.user_id);`,
+        `      return this.findUser(record.${plan.property("ApiKey", "user_id")});`,
         `    }`,
       ),
     `    return null;`,
@@ -171,7 +176,7 @@ export function renderAuthentication(plan: AuthPlan, p: Paths): string {
     ``,
     `  private async findUser(id: number): Promise<Row<User> | null> {`,
     `    const user = await ${query};`,
-    active ? `    return user && user.is_active !== false ? user : null;` : `    return user ?? null;`,
+    active ? `    return user && user.${plan.property("User", "is_active")} !== false ? user : null;` : `    return user ?? null;`,
     `  }`,
     `}`,
     ``,
@@ -237,8 +242,8 @@ export function renderRbac(plan: AuthPlan, p: Paths): string {
       ? lines(
           `  const loaded: unknown = (user as { role?: unknown }).role;`,
           `  if (loaded && typeof loaded === "object") return [loaded as Row<Role>];`,
-          `  if (user.role_id == null) return [];`,
-          `  const role = await Role.find(user.role_id);`,
+          `  if (user.${plan.property("User", "role_id")} == null) return [];`,
+          `  const role = await Role.find(user.${plan.property("User", "role_id")});`,
           `  return role ? [role] : [];`,
         )
       : lines(
@@ -282,7 +287,7 @@ export function renderRbac(plan: AuthPlan, p: Paths): string {
     `  const role = await Role.findBy("slug", slug);`,
     `  if (!role) return false;`,
     single
-      ? lines(`  user.role_id = role.id!;`, `  await user.save();`)
+      ? lines(`  user.${plan.property("User", "role_id")} = role.id!;`, `  await user.save();`)
       : lines(
           `  const current = await user.related("roles").get();`,
           `  if (!current.some((r) => r.id === role.id)) await user.related("roles").attach(role);`,
@@ -377,7 +382,7 @@ export function renderAuthDto(plan: AuthPlan): string {
         `  @IsOptional()`,
         `  @Type(() => Date)`,
         `  @IsDate()`,
-        `  expires_at?: Date;`,
+        `  ${plan.property("ApiKey", "expires_at")}?: Date;`,
         `}`,
       ),
     ``,
@@ -423,13 +428,13 @@ export function renderAuthService(plan: AuthPlan, p: Paths): string {
     `    const user = await User.findBy("email", input.email);`,
     `    const valid = !!user && !!user.password && (await this.hash.check(input.password, user.password));`,
     cols.has("is_active")
-      ? `    if (!user || !valid || user.is_active === false) throw new UnauthorizedException("Invalid email or password.");`
+      ? `    if (!user || !valid || user.${plan.property("User", "is_active")} === false) throw new UnauthorizedException("Invalid email or password.");`
       : `    if (!user || !valid) throw new UnauthorizedException("Invalid email or password.");`,
     `    // Hashes made with older settings (or another driver) are upgraded at sign-in.`,
     `    const rehash = this.hash.needsRehash(user.password!);`,
     `    if (rehash) user.password = await this.hash.make(input.password);`,
     cols.has("last_login_at")
-      ? lines(`    user.last_login_at = new Date();`, `    await user.save();`)
+      ? lines(`    user.${plan.property("User", "last_login_at")} = new Date();`, `    await user.save();`)
       : `    if (rehash) await user.save();`,
     `    return this.issue(user);`,
     `  }`,
@@ -440,7 +445,7 @@ export function renderAuthService(plan: AuthPlan, p: Paths): string {
         `  async issueFor(userId: number) {`,
         `    const user = await User.find(userId);`,
         cols.has("is_active")
-          ? `    if (!user || user.is_active === false) throw new UnauthorizedException("This account is disabled.");`
+          ? `    if (!user || user.${plan.property("User", "is_active")} === false) throw new UnauthorizedException("This account is disabled.");`
           : `    if (!user) throw new UnauthorizedException("This account no longer exists.");`,
         `    return this.issue(user);`,
         `  }`,
@@ -464,26 +469,26 @@ export function renderAuthService(plan: AuthPlan, p: Paths): string {
       lines(
         ``,
         `  listApiKeys(user: Row<User>) {`,
-        `    return ApiKey.where("user_id", user.id!).whereNull("revoked_at").orderBy("id", "desc").get();`,
+        `    return ApiKey.where("${plan.property("ApiKey", "user_id")}", user.id!).whereNull("${plan.property("ApiKey", "revoked_at")}").orderBy("id", "desc").get();`,
         `  }`,
         ``,
         `  /** A new key. The key itself is only returned here; the database keeps its hash. */`,
         `  async createApiKey(user: Row<User>, input: CreateApiKeyDto) {`,
         `    const { key, prefix, hash } = generateApiKey();`,
         `    const record = await ApiKey.create({`,
-        `      user_id: user.id!,`,
+        `      ${plan.property("ApiKey", "user_id")}: user.id!,`,
         `      name: input.name,`,
         `      prefix,`,
-        `      key_hash: hash,`,
-        `      expires_at: input.expires_at ?? null,`,
+        `      ${plan.property("ApiKey", "key_hash")}: hash,`,
+        `      ${plan.property("ApiKey", "expires_at")}: input.${plan.property("ApiKey", "expires_at")} ?? null,`,
         `    });`,
         `    return { ...record.toJSON(), key };`,
         `  }`,
         ``,
         `  async revokeApiKey(user: Row<User>, id: number) {`,
-        `    const record = await ApiKey.where("user_id", user.id!).where("id", id).first();`,
-        `    if (!record || record.revoked_at) throw new NotFoundException("API key not found.");`,
-        `    record.revoked_at = new Date();`,
+        `    const record = await ApiKey.where("${plan.property("ApiKey", "user_id")}", user.id!).where("id", id).first();`,
+        `    if (!record || record.${plan.property("ApiKey", "revoked_at")}) throw new NotFoundException("API key not found.");`,
+        `    record.${plan.property("ApiKey", "revoked_at")} = new Date();`,
         `    await record.save();`,
         `    return { message: "API key revoked." };`,
         `  }`,
@@ -607,7 +612,7 @@ export function renderSocialService(plan: AuthPlan, p: Paths): string {
     cols.has("name") && "name: profile.name ?? email ?? `${profile.provider} user`",
     "email",
     `password: ${passwordNullable ? "null" : "await this.unusablePassword()"}`,
-    verifiedAt && "email_verified_at: email ? new Date() : null",
+    verifiedAt && `${plan.property("User", "email_verified_at")}: email ? new Date() : null`,
   ].filter(Boolean);
   return lines(
     !passwordNullable && `import { randomBytes } from "crypto";`,
@@ -637,9 +642,9 @@ export function renderSocialService(plan: AuthPlan, p: Paths): string {
     !passwordNullable && ``,
     `  async findOrCreate(profile: OAuthProfile): Promise<Row<User>> {`,
     `    const linked = await SocialAccount.where("provider", profile.provider)`,
-    `      .where("provider_id", profile.id)`,
+    `      .where("${plan.property("SocialAccount", "provider_id")}", profile.id)`,
     `      .first();`,
-    `    if (linked) return this.usable(await User.find(linked.user_id));`,
+    `    if (linked) return this.usable(await User.find(linked.${plan.property("SocialAccount", "user_id")}));`,
     ``,
     `    const email = profile.emailVerified ? profile.email : null;`,
     `    const existing = profile.email ? await User.findBy("email", profile.email) : null;`,
@@ -650,9 +655,9 @@ export function renderSocialService(plan: AuthPlan, p: Paths): string {
     `    }`,
     `    const user = existing ? await this.claim(this.usable(existing)) : await this.create(profile, email);`,
     `    await SocialAccount.create({`,
-    `      user_id: user.id!,`,
+    `      ${plan.property("SocialAccount", "user_id")}: user.id!,`,
     `      provider: profile.provider,`,
-    `      provider_id: profile.id,`,
+    `      ${plan.property("SocialAccount", "provider_id")}: profile.id,`,
     `      email: profile.email,`,
     `    });`,
     `    return user;`,
@@ -660,18 +665,18 @@ export function renderSocialService(plan: AuthPlan, p: Paths): string {
     ``,
     `  private usable(user: Row<User> | null | undefined): Row<User> {`,
     active
-      ? `    if (!user || user.is_active === false) throw new UnauthorizedException("This account is disabled.");`
+      ? `    if (!user || user.${plan.property("User", "is_active")} === false) throw new UnauthorizedException("This account is disabled.");`
       : `    if (!user) throw new UnauthorizedException("This account no longer exists.");`,
     `    return user;`,
     `  }`,
     ``,
     `  /** Link an existing user by a verified email (rule 2). */`,
     `  private async claim(user: Row<User>): Promise<Row<User>> {`,
-    verifiedAt ? `    if (user.email_verified_at) return user;` : `    // There's no email_verified_at column, so the address was never verified here.`,
+    verifiedAt ? `    if (user.${plan.property("User", "email_verified_at")}) return user;` : `    // There's no email_verified_at column, so the address was never verified here.`,
     `    user.password = ${passwordNullable ? "null" : "await this.unusablePassword()"};`,
-    verifiedAt && `    user.email_verified_at = new Date();`,
+    verifiedAt && `    user.${plan.property("User", "email_verified_at")} = new Date();`,
     `    await user.save();`,
-    api && `    await ApiKey.where("user_id", user.id!).whereNull("revoked_at").update({ revoked_at: new Date() });`,
+    api && `    await ApiKey.where("${plan.property("ApiKey", "user_id")}", user.id!).whereNull("${plan.property("ApiKey", "revoked_at")}").update({ ${plan.property("ApiKey", "revoked_at")}: new Date() });`,
     `    return user;`,
     `  }`,
     ``,

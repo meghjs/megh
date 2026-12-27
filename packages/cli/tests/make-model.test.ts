@@ -250,22 +250,22 @@ export class User extends Model {
   name!: string | null;
 
   @Column({ type: "boolean" })
-  is_admin?: boolean;
+  isAdmin?: boolean;
 
   @Column({ nullable: true, type: "json" })
   settings!: Record<string, unknown> | null;
 
   @Column({ nullable: true, type: "date" })
-  born_on!: Date | null;
+  bornOn!: Date | null;
 
   @Column({ cast: "number" })
   balance!: number;
 
   @CreatedAt()
-  created_at?: Date;
+  createdAt?: Date;
 
   @UpdatedAt()
-  updated_at?: Date;
+  updatedAt?: Date;
 }
 `);
   });
@@ -286,7 +286,7 @@ export class User extends Model {
     expect(content).toContain("@PrimaryKey()\n  uuid!: string;");
     // Postgres returns bigint as text: the cast reads it as a number.
     expect(content).toContain('@AutoIncrement()\n  @Column({ cast: "number" })\n  views?: number;');
-    expect(content).toContain("@DeletedAt()\n  deleted_at?: Date | null;");
+    expect(content).toContain("@DeletedAt()\n  deletedAt?: Date | null;");
   });
 
   it("uses an explicit table, or the singular name when that is what exists", () => {

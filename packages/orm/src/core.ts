@@ -42,7 +42,11 @@ export type {
   MessagingTable,
   OutboxRecord,
 } from "@meghjs/core";
-export { SystemUseError, loadUserModule } from "@meghjs/core/internal";
+export {
+  SystemUseError,
+  loadUserModule,
+  warnDeprecated,
+} from "@meghjs/core/internal";
 
 declare module "@meghjs/core" {
   interface MeghApplication {

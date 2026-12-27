@@ -2,7 +2,12 @@
  * Connection settings for `app.useMeghORM()` and `megh migrate`: given
  * directly, read from the environment, or both (given settings win).
  */
-import type { NamingStrategy } from "./naming";
+import { warnDeprecated } from "./core";
+import {
+  fromNamingStrategy,
+  type ColumnNaming,
+  type NamingStrategy,
+} from "./naming";
 
 export type Dialect = "postgres" | "mysql" | "sqlite" | "mssql";
 
@@ -44,9 +49,11 @@ export interface DatabaseOptions {
   trustServerCertificate?: boolean;
   /**
    * How decorated properties map to columns when `@Column` gives no `name`:
-   * `"preserve"` (default) uses the property name, `"snake_case"` maps
-   * `createdAt` to `created_at`.
+   * `"snake_case"` (default) maps `createdAt` to `created_at`, `"same"` uses
+   * the property name.
    */
+  columnNaming?: ColumnNaming;
+  /** @deprecated Use `columnNaming`: `"preserve"` is now `"same"`. Removed in 1.0. */
   naming?: NamingStrategy;
 }
 
@@ -157,8 +164,17 @@ export function resolveDatabaseOptions(
     );
   }
 
+  const { naming, ...settings } = merged;
+  if (naming !== undefined) {
+    warnDeprecated(
+      "The `naming` database option",
+      "`columnNaming` (`preserve` is now `same`)",
+    );
+    settings.columnNaming ??= fromNamingStrategy(naming);
+  }
+
   const resolved: ResolvedDatabaseOptions = {
-    ...merged,
+    ...settings,
     dialect,
     pool: { max: 10, ...merged.pool },
   };

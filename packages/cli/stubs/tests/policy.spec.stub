@@ -7,7 +7,7 @@ describe('{name} policy', () => {
   register{Base}Policy(app);
   const owner = app.gate.forUser({ id: 1 });
   const other = app.gate.forUser({ id: 2 });
-  const record = { user_id: 1 };
+  const record = { {owner}: 1 };
 
   it('lets any signed-in user view and create', () => {
     expect(other.allows('view-{name}', record)).toBe(true);

@@ -17,16 +17,16 @@ const ORM_VALUES = [
   "MorphTo", "ORM_CONNECTION", "PivotRelation", "PrimaryKey", "Schema", "SchemaError", "SeedError",
   "Seeders", "Table", "TableQuery", "UpdatedAt", "WhereClauses", "WhereGroup", "belongsTo",
   "belongsToMany", "createDatabase", "createMessagingTables", "defineFactory", "defineMigration",
-  "defineSeeder", "dropMessagingTables", "getFaker", "getModelMetadata", "getNamingStrategy",
+  "defineSeeder", "dropMessagingTables", "getFaker", "getColumnNaming", "getModelMetadata", "getNamingStrategy",
   "hasMany", "hasManyThrough", "hasOne", "hasOneThrough", "modelSchema", "morphMany", "morphOne",
   "morphTo", "morphTypeOf", "ormPlugin", "readMigrationFolder", "readSeederFolder",
-  "resolveDatabaseOptions", "seederName", "setNamingStrategy", "useFaker",
+  "resolveDatabaseOptions", "seederName", "setColumnNaming", "setNamingStrategy", "useFaker",
 ];
 
 /** Type-only exports of `@meghjs/orm` (0.10). */
 const ORM_TYPES = [
   "Aggregated", "BelongsToManyDecoratorOptions", "BelongsToManyKeys", "BelongsToManyOptions",
-  "BelongsToOptions", "Cast", "ColumnKeys", "ColumnMetadata", "ColumnOptions", "ColumnType",
+  "BelongsToOptions", "Cast", "ColumnKeys", "ColumnMetadata", "ColumnNaming", "ColumnOptions", "ColumnType",
   "Columns", "ComparisonOperator", "Counted", "CreateInput", "CursorPageRequest", "CursorPaginated",
   "CustomCast", "DatabaseOf", "DatabaseOptions", "Dialect", "EagerConstraints", "EagerShape",
   "Existence", "FactoryAttributes", "FactoryContext", "HasOptions", "HasRelationKeys",

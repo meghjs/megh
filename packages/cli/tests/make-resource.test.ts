@@ -85,15 +85,15 @@ describe("make:resource from a migration", () => {
     const dto = read("src", "dtos", "user.dto.ts");
     const create = classBody(dto, "CreateUserDto");
     // Generated key and timestamps are never sent.
-    expect(create).not.toMatch(/\bid[!?]:|created_at|updated_at/);
+    expect(create).not.toMatch(/\bid[!?]:|createdAt|updatedAt/);
     expect(create).toContain("@IsString()\n  name!: string;");
     expect(create).toContain("@IsEmail()\n  @MaxLength(255)\n  email!: string;");
     expect(create).toContain("@IsOptional()\n  @IsString()\n  bio?: string | null;");
     expect(create).toContain("@IsOptional()\n  @IsInt()\n  age?: number | null;");
     expect(create).toContain("@IsOptional()\n  @IsNumber()\n  rating?: number | null;");
     // A column with a default may be left out.
-    expect(create).toContain("@IsOptional()\n  @IsBoolean()\n  is_admin?: boolean;");
-    expect(create).toContain("@Type(() => Date)\n  @IsDate()\n  born_on?: Date | null;");
+    expect(create).toContain("@IsOptional()\n  @IsBoolean()\n  isAdmin?: boolean;");
+    expect(create).toContain("@Type(() => Date)\n  @IsDate()\n  bornOn?: Date | null;");
     expect(create).toContain("@IsObject()\n  settings?: Record<string, unknown> | null;");
 
     const update = classBody(dto, "UpdateUserDto");
@@ -110,9 +110,9 @@ describe("make:resource from a migration", () => {
     expect(dto).toContain("@Expose()\n  email!: string;");
     // A nullable type is erased at runtime, so its schema is written out.
     expect(dto).toContain("@OpenApiProperty({ type: 'string', nullable: true })\n  bio!: string | null;");
-    expect(dto).toContain("@OpenApiProperty({ type: 'string', format: 'date-time', nullable: true })\n  born_on!: Date | null;");
+    expect(dto).toContain("@OpenApiProperty({ type: 'string', format: 'date-time', nullable: true })\n  bornOn!: Date | null;");
     expect(dto).toContain("@Type(() => Object)\n  settings!: Record<string, unknown> | null;");
-    expect(dto).toMatch(/created_at!: Date/);
+    expect(dto).toMatch(/createdAt!: Date/);
   });
 
   it("leaves hidden and secret columns out of the response DTO", () => {
@@ -505,23 +505,23 @@ describe("make:resource access control", () => {
       expect(controller).toContain("this.noteService.create(user.id, body)");
 
       // The client can't choose the owner.
-      expect(classBody(dto, "CreateNoteDto")).not.toContain("user_id");
-      expect(classBody(dto, "UpdateNoteDto")).not.toContain("user_id");
+      expect(classBody(dto, "CreateNoteDto")).not.toContain("userId");
+      expect(classBody(dto, "UpdateNoteDto")).not.toContain("userId");
       expect(dto).toContain("title");
 
       // Every query is limited to the owner's rows; the owner comes from the user.
-      expect(service).toContain("Note.query().where('user_id', ownerId)");
-      expect(service).toContain("{ ...input, user_id: ownerId }");
-      expect(service).toMatch(/key !== 'user_id' && key !== 'id'/);
+      expect(service).toContain("Note.query().where('userId', ownerId)");
+      expect(service).toContain("{ ...input, userId: ownerId }");
+      expect(service).toMatch(/key !== 'userId' && key !== 'id'/);
       expect(service).toContain("throw new NotFoundException('Note not found.')");
-      expect(warnings()).toMatch(/limited to their own rows by "user_id"/);
+      expect(warnings()).toMatch(/limited to their own rows by "userId"/);
     });
 
     it("writes owner-aware tests for the scoped service and controller", () => {
       makeResource("note", { cwd: tmp });
       const serviceSpec = read("src", "services", "note.service.spec.ts");
       const controllerSpec = read("src", "controllers", "note.controller.spec.ts");
-      expect(serviceSpec).toContain("expect(query.where).toHaveBeenCalledWith('user_id', ownerId)");
+      expect(serviceSpec).toContain("expect(query.where).toHaveBeenCalledWith('userId', ownerId)");
       expect(serviceSpec).toContain("update never changes the owner or the id");
       expect(controllerSpec).toContain("const user = { id: 1 }");
       expect(controllerSpec).toContain("toHaveBeenCalledWith(user.id, body)");
@@ -534,8 +534,8 @@ describe("make:resource access control", () => {
         CREATE_NOTES.replace(/notes/g, "posts").replace(/\.references\("users\.id"\)\.onDelete\("cascade"\)/, ""),
       );
       makeResource("post", { cwd: tmp });
-      expect(classBody(read("src", "dtos", "post.dto.ts"), "CreatePostDto")).not.toContain("user_id");
-      expect(read("src", "services", "post.service.ts")).toContain("where('user_id', ownerId)");
+      expect(classBody(read("src", "dtos", "post.dto.ts"), "CreatePostDto")).not.toContain("userId");
+      expect(read("src", "services", "post.service.ts")).toContain("where('userId', ownerId)");
     });
 
     it("takes the owner column from --owner", () => {
@@ -544,8 +544,8 @@ describe("make:resource access control", () => {
         CREATE_NOTES.replace(/notes/g, "posts").replace(/user_id/g, "author_id").replace(/\.references\("users\.id"\)/, ""),
       );
       makeResource("post", { cwd: tmp, owner: "author_id" });
-      expect(classBody(read("src", "dtos", "post.dto.ts"), "CreatePostDto")).not.toContain("author_id");
-      expect(read("src", "services", "post.service.ts")).toContain("where('author_id', ownerId)");
+      expect(classBody(read("src", "dtos", "post.dto.ts"), "CreatePostDto")).not.toContain("authorId");
+      expect(read("src", "services", "post.service.ts")).toContain("where('authorId', ownerId)");
     });
 
     it("fails on an --owner column the model doesn't have, writing nothing", () => {
@@ -557,7 +557,7 @@ describe("make:resource access control", () => {
       makeResource("note", { cwd: tmp, owner: false });
       expect(read("src", "controllers", "note.controller.ts")).toContain("@Authorized()");
       expect(read("src", "controllers", "note.controller.ts")).not.toContain("@AuthUser");
-      expect(read("src", "dtos", "note.dto.ts")).toContain("user_id");
+      expect(read("src", "dtos", "note.dto.ts")).toContain("userId");
     });
 
     it("--public generates public routes without a warning", () => {

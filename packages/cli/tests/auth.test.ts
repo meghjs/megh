@@ -92,7 +92,7 @@ describe("scaffold:auth", () => {
     expect(user).toContain('import { Role } from "./role.model";');
     expect(user).toContain("delete json.password;");
     expect(read("src/models/role.model.ts")).toContain('@BelongsToMany(() => Permission, { table: "role_permissions" })');
-    expect(read("src/models/api-key.model.ts")).toContain("delete json.key_hash;");
+    expect(read("src/models/api-key.model.ts")).toContain("delete json.keyHash;");
 
     // Passwords go through Hash from @meghjs/core; no hashing code of its own.
     expect(exists("src/auth/password.ts")).toBe(false);
@@ -171,7 +171,7 @@ describe("scaffold:auth", () => {
     expect(alter).toContain('table.dropColumn("password", "role_id");');
     expect(read("src/models/user.model.ts")).toMatch(/password!: string \| null;/);
     // Columns the existing table lacks are not used.
-    expect(read("src/services/auth.service.ts")).not.toContain("last_login_at");
+    expect(read("src/services/auth.service.ts")).not.toContain("lastLoginAt");
     expect(read("src/services/auth.service.ts")).toContain("if (rehash) await user.save();");
   });
 
@@ -260,7 +260,7 @@ describe("scaffold:auth --social", () => {
     const service = read("src/services/social-auth.service.ts");
     expect(service).toContain('if (existing && !email) {');
     expect(service).toContain("const email = profile.emailVerified ? profile.email : null;");
-    expect(service).toContain("if (user.email_verified_at) return user;");
+    expect(service).toContain("if (user.emailVerifiedAt) return user;");
     expect(service).toContain("password: null,");
     expect(service).toContain("await assignRole(user, DEFAULT_ROLE);");
     expect(service).not.toContain("ApiKey");
@@ -296,7 +296,7 @@ describe("scaffold:auth --social", () => {
     write(".env.example", "PORT=3000\n");
     expect(await run("scaffold:auth", "--strategy", "api-key", "--social", "apple", "-y")).toBe(0);
     expect(read("src/services/social-auth.service.ts")).toContain(
-      'await ApiKey.where("user_id", user.id!).whereNull("revoked_at").update({ revoked_at: new Date() });',
+      'await ApiKey.where("userId", user.id!).whereNull("revokedAt").update({ revokedAt: new Date() });',
     );
     const example = read(".env.example");
     expect(example).toMatch(/^OAUTH_SECRET=$/m);
@@ -332,7 +332,7 @@ export default defineMigration({
     expect(service).toContain("password: await this.unusablePassword(),");
     expect(service).toContain("if (!email) {");
     // No email_verified_at column: linking by verified email always drops the old password.
-    expect(service).not.toMatch(/user\.email_verified_at|email_verified_at:/);
+    expect(service).not.toMatch(/user\.emailVerifiedAt|emailVerifiedAt:/);
     expect(service).toContain("user.password = await this.unusablePassword();");
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("users.email is NOT NULL"));
   });

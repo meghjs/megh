@@ -1,4 +1,5 @@
 import type { MigrationColumn, MigrationTable } from "./migration-schema";
+import { columnForProperty, propertyForColumn } from "../utils/column-naming";
 import { renderStub } from "../utils/stubs";
 
 /**
@@ -105,11 +106,14 @@ const CAST_TYPES: Partial<Record<Cast, string>> = {
   datetime: "datetime",
 };
 
-/** A model class for `table`, declaring the columns its migrations create. */
-export function renderOrmModel(model: string, table: MigrationTable): string {
+/**
+ * A model class for `table`, declaring the columns its migrations create.
+ * With `camelCase`, `created_at` is the property `createdAt`.
+ */
+export function renderOrmModel(model: string, table: MigrationTable, camelCase: boolean): string {
   const imports = new Set(["Model", "Table"]);
   const fields = table.columns.map((column) => {
-    const { decorators, field } = renderField(column);
+    const { decorators, field } = renderField(column, camelCase);
     for (const d of decorators) imports.add(d.match(/^@(\w+)/)![1]);
     return fieldLines(decorators, field).join("\n  ");
   });
@@ -128,15 +132,24 @@ export function fieldLines(decorators: string[], field: string): string[] {
   return [...decorators, field];
 }
 
-/** The decorators and declaration of one column. */
-export function renderField(column: MigrationColumn): { decorators: string[]; field: string } {
+/**
+ * The decorators and declaration of one column. `property` keeps the name an
+ * existing field has.
+ */
+export function renderField(
+  column: MigrationColumn,
+  camelCase: boolean,
+  property = propertyForColumn(column.name, camelCase),
+): { decorators: string[]; field: string } {
   const { ts, cast } = fieldType(column.type);
-  const name = property(column.name);
+  const name = propertyKey(property);
+  // The ORM would look for another column: say which one it is.
+  const mapped = (camelCase ? columnForProperty(property) : property) === column.name;
 
   const timestamp = TIMESTAMP_DECORATORS[column.name];
   if (timestamp && ts === "Date") {
     const type = timestamp === "DeletedAt" ? "Date | null" : "Date";
-    return { decorators: [`@${timestamp}()`], field: `${name}?: ${type};` };
+    return { decorators: [`@${timestamp}(${mapped ? "" : `{ name: ${q(column.name)} }`})`], field: `${name}?: ${type};` };
   }
 
   const decorators: string[] = [];
@@ -144,6 +157,7 @@ export function renderField(column: MigrationColumn): { decorators: string[]; fi
   if (column.autoIncrement) decorators.push("@AutoIncrement()");
 
   const options: string[] = [];
+  if (!mapped) options.push(`name: ${q(column.name)}`);
   if (!column.notNull) options.push("nullable: true");
   if (cast && CAST_TYPES[cast]) options.push(`type: ${q(CAST_TYPES[cast]!)}`);
   else {
@@ -185,4 +199,4 @@ export function renderBlankOrmModel(model: string, table: string): string {
 const q = (value: string) => JSON.stringify(value);
 
 /** A property key: bare when it is a valid identifier, quoted otherwise. */
-const property = (name: string) => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : q(name));
+const propertyKey = (name: string) => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : q(name));

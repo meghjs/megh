@@ -40,7 +40,7 @@ a paginate method, `update()` or `delete()` is called.
 | `whereNull`, `whereNotNull`, `orWhereNull`, `orWhereNotNull` | |
 | `whereBetween('age', [18, 65])`, `whereNotBetween` | Both ends included |
 | `whereContains('title', term)`, `whereStartsWith`, `orWhereContains`, `orWhereStartsWith` | Search text, taken literally ([below](#search-and-sort-from-a-request)) |
-| `whereColumn('updated_at', '>', 'created_at')` | Compare two columns |
+| `whereColumn('updatedAt', '>', 'createdAt')` | Compare two columns |
 | `whereRaw('lower(email) = ?', [email])`, `orWhereRaw` | SQL with `?` placeholders |
 | `whereExists(query)`, `whereNotExists(query)` | |
 | `whereHas`, `orWhereHas`, `whereDoesntHave` | By relation, see [Relations](/advanced/orm/relations#querying-by-relation) |
@@ -67,7 +67,7 @@ optional filter from a request:
 ```ts
 await Post.query()
   .when(search, (q, term) => q.whereContains('title', term))
-  .when(authorId, (q, id) => q.where('user_id', id))
+  .when(authorId, (q, id) => q.where('userId', id))
   .get();
 ```
 
@@ -88,8 +88,8 @@ await User.query()
 ### Ordering
 
 ```ts
-await Post.query().orderBy('published_on', 'desc').get();
-await Post.query().orderBy('published_on', 'desc', 'last').get(); // NULLs last
+await Post.query().orderBy('publishedOn', 'desc').get();
+await Post.query().orderBy('publishedOn', 'desc', 'last').get(); // NULLs last
 await Post.query().latest().get();   // created_at desc
 await Post.query().oldest('id').get();
 ```
@@ -155,14 +155,14 @@ const name = await User.where('id', 1).value('name');           // string | null
 
 // grouping: results are models holding the selected columns
 const totals = await Post.query()
-  .select('user_id')
+  .select('userId')
   .selectRaw<{ views: number }>('sum(views) as views')
-  .groupBy('user_id')
-  .having('user_id', '<', 100)
+  .groupBy('userId')
+  .having('userId', '<', 100)
   .get();
 
-await Post.query().select('user_id').distinct().count(); // counts the distinct rows
-await Post.query().distinctOn('user_id').orderBy('user_id').get(); // PostgreSQL only
+await Post.query().select('userId').distinct().count(); // counts the distinct rows
+await Post.query().distinctOn('userId').orderBy('userId').get(); // PostgreSQL only
 
 // rows of two queries on the same model
 await User.where('role', 'admin').union(User.where('score', '>', 90)).orderBy('name').get();
@@ -190,8 +190,8 @@ A query with joins can't `update()` or `delete()`. Filter those with
 ```ts
 await Post.count();
 await Post.sum('views');                         // 0 when no rows match
-await Post.where('user_id', 1).avg('views');     // null when no rows match
-await Post.min('published_on');                  // casts apply: a Date here
+await Post.where('userId', 1).avg('views');     // null when no rows match
+await Post.min('publishedOn');                  // casts apply: a Date here
 await Post.max('views');
 ```
 
@@ -204,8 +204,8 @@ A scope is a reusable piece of a query, typed for its model:
 ```ts
 import { type Scope } from '@meghjs/orm';
 
-const published: Scope<Post> = (q) => q.whereNotNull('published_on');
-const byAuthor: Scope<Post, [number]> = (q, userId) => q.where('user_id', userId);
+const published: Scope<Post> = (q) => q.whereNotNull('publishedOn');
+const byAuthor: Scope<Post, [number]> = (q, userId) => q.where('userId', userId);
 
 await Post.scope(published).scope(byAuthor, 1).orderBy('id').get();
 ```
@@ -385,7 +385,7 @@ await bob.save(); // UPDATE users SET name = ? WHERE id = ?
 await bob.delete();
 
 // many rows at once; both return the number of rows affected
-await Post.where('user_id', 1).update({ published: true });
+await Post.where('userId', 1).update({ published: true });
 await Post.where('published', false).delete();
 ```
 
@@ -445,7 +445,7 @@ await post.increment('views');  // the row and the instance
 ```ts
 await Model.transaction(async () => {
   const user = await User.create({ email: 'ann@acme.io' });
-  await Profile.create({ user_id: user.id, bio: '' });
+  await Profile.create({ userId: user.id, bio: '' });
 });
 ```
 
@@ -461,7 +461,7 @@ await Model.transaction(async () => {
   await Order.create({ total: 10 });
   try {
     await Model.transaction(async () => {
-      await Invoice.create({ order_id: 1 });
+      await Invoice.create({ orderId: 1 });
       throw new Error('mailer down');
     });
   } catch {

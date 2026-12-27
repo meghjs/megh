@@ -6,3 +6,4 @@
 export { SystemUseError } from "./common/exceptions/system-exception";
 export { withoutCsrfCheck } from "./security/csrf";
 export { loadUserModule } from "./common/utils/module-loader";
+export { warnDeprecated } from "./common/deprecated";

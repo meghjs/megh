@@ -149,12 +149,12 @@ export const UserFactory = defineFactory(User, ({ faker }) => ({
   name: faker.person.fullName(),
   email: faker.internet.email(),
   phone: faker.phone.number({ style: "international" }).slice(0, 20),
-  is_active: faker.datatype.boolean(),
-  role_id: RoleFactory,
+  isActive: faker.datatype.boolean(),
+  roleId: RoleFactory,
 }));
 ```
 
-A foreign key such as `role_id` uses `RoleFactory` when that factory exists,
+A foreign key such as `roleId` uses `RoleFactory` when that factory exists,
 so create the related model's factory first; otherwise it is left as a
 comment (or `null` for a nullable key). Values are kept within short
 `varchar(n)` columns. The generated key and timestamps are left out. Edit the

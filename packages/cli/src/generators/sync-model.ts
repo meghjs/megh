@@ -1,3 +1,4 @@
+import { columnForProperty, propertyForColumn } from "../utils/column-naming";
 import { snakeCase } from "../utils/names";
 import type { MigrationTable } from "./migration-schema";
 import { fieldLines, renderField } from "./orm-model";
@@ -25,20 +26,28 @@ const COLUMN_DECORATOR = /^(Column|PrimaryKey|AutoIncrement|Identity|CreatedAt|U
 const DECORATOR_IMPORTS = ["AutoIncrement", "Column", "CreatedAt", "DeletedAt", "Identity", "PrimaryKey", "UpdatedAt"];
 /** `@Column({ … })` options `make:model` writes. */
 const GENERATED_OPTIONS = new Set(["nullable", "type", "cast"]);
+/** `name: "address_2",` in a decorator's options. */
+const NAME_OPTION = /\bname\s*:\s*(["'`])([^"'`]+)\1\s*,?\s*/;
 
-/** The column a field maps to: its `name:` option, else the property name. */
-function columnOf(field: Declared): string {
+/** The column a field maps to: its `name:` option, else the property name (in snake_case with `camelCase`). */
+function columnOf(field: Declared, camelCase: boolean): string {
   for (const d of field.decorators) {
-    const name = d.match(/\bname\s*:\s*["'`]([^"'`]+)["'`]/)?.[1];
+    const name = d.match(NAME_OPTION)?.[2];
     if (name) return name;
   }
-  return field.name;
+  return camelCase ? columnForProperty(field.name) : field.name;
 }
 
 /** Whether a field still looks the way `make:model` wrote it. */
-function isGenerated(field: Declared): boolean {
-  if (columnOf(field) !== field.name) return false;
-  return field.decorators.every((d) => {
+function isGenerated(field: Declared, camelCase: boolean): boolean {
+  return field.decorators.every((decorator) => {
+    // A `name` make:model had to write: `address_2` is `address2`, which maps to `address2`.
+    const name = decorator.match(NAME_OPTION)?.[2];
+    const needed =
+      name !== undefined &&
+      field.name === propertyForColumn(name, camelCase) &&
+      (camelCase ? columnForProperty(field.name) : field.name) !== name;
+    const d = needed ? decorator.replace(NAME_OPTION, "").replace(/\{\s*\}/, "") : decorator;
     if (/^(PrimaryKey|AutoIncrement|CreatedAt|UpdatedAt|DeletedAt)\(\s*\)$/.test(d)) return true;
     const column = d.match(/^Column\(\s*(?:\{([^{}]*)\})?\s*\)$/);
     if (!column) return false;
@@ -56,17 +65,17 @@ function commentAbove(lines: string[], line: number): number {
   return start;
 }
 
-export function syncModelSource(source: string, table: MigrationTable): { source: string; changes: ModelChanges } {
+export function syncModelSource(source: string, table: MigrationTable, camelCase: boolean): { source: string; changes: ModelChanges } {
   const eol = source.includes("\r\n") ? "\r\n" : "\n";
   const lines = source.split(/\r?\n/);
   const fields = declaredProperties(source).filter((p) => p.decorators.some((d) => COLUMN_DECORATOR.test(d)));
   const changes: ModelChanges = { added: [], removed: [], updated: [], kept: [] };
 
   const columnNames = new Set(table.columns.map((c) => c.name));
-  const byColumn = new Map(fields.map((f) => [columnOf(f), f]));
-  // A property the naming strategy maps to the column: `firstName` ↔ `first_name`.
+  const byColumn = new Map(fields.map((f) => [columnOf(f, camelCase), f]));
+  // A property that looks like the column, in a project where that isn't the rule: `firstName` ↔ `first_name`.
   const find = (column: string) =>
-    byColumn.get(column) ?? fields.find((f) => !columnNames.has(columnOf(f)) && snakeCase(f.name) === column);
+    byColumn.get(column) ?? fields.find((f) => !columnNames.has(columnOf(f, camelCase)) && snakeCase(f.name) === column);
 
   const classLine = lines.findIndex((l) => /\bclass\s+[\w$]+[^{]*\{/.test(l));
   if (classLine === -1 && fields.length === 0) {
@@ -82,11 +91,12 @@ export function syncModelSource(source: string, table: MigrationTable): { source
   let anchor = fields.length > 0 ? commentAbove(lines, fields[0].startLine) - 1 : classLine;
 
   for (const column of table.columns) {
-    const { decorators, field } = renderField(column);
+    const existing = find(column.name);
+    // A field keeps its property name: other code uses it.
+    const { decorators, field } = renderField(column, camelCase, existing?.name);
     const freshLines = fieldLines(decorators, field);
     const fresh = freshLines.join(" ");
     const block = (pad: string) => freshLines.map((l) => pad + l).join(eol);
-    const existing = find(column.name);
     if (!existing) {
       // A blank line separates it from the field above (or from the class body below).
       const lines = anchor === classLine ? [block(indent), ""] : ["", block(indent)];
@@ -98,7 +108,7 @@ export function syncModelSource(source: string, table: MigrationTable): { source
     anchor = existing.endLine;
     const span = lines.slice(existing.startLine, existing.endLine + 1).join(" ");
     if (normalize(span) === normalize(fresh)) continue;
-    if (!isGenerated(existing)) {
+    if (columnOf(existing, camelCase) !== column.name || !isGenerated(existing, camelCase)) {
       changes.kept.push(column.name);
       continue;
     }
@@ -115,7 +125,7 @@ export function syncModelSource(source: string, table: MigrationTable): { source
     const blank = (i: number) => i >= 0 && i < lines.length && lines[i].trim() === "" && !drop.has(i);
     if (blank(start - 1)) drop.add(start - 1);
     else if (blank(field.endLine + 1)) drop.add(field.endLine + 1);
-    changes.removed.push(columnOf(field));
+    changes.removed.push(columnOf(field, camelCase));
   }
 
   const out: string[] = [];

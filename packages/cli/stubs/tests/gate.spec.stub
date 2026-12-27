@@ -5,7 +5,7 @@ import { register{Base}Gate } from '{import}';
 describe('{name} gate', () => {
   const app = Megh.createApplication();
   register{Base}Gate(app);
-  const resource = { user_id: 1 };
+  const resource = { {owner}: 1 };
 
   it('allows the owner', () => {
     expect(app.gate.forUser({ id: 1 }).allows('{name}', resource)).toBe(true);

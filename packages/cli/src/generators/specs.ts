@@ -1,3 +1,4 @@
+import { columnForProperty } from "../utils/column-naming";
 import fs from "fs";
 import path from "path";
 import { log } from "../utils/log";
@@ -45,9 +46,10 @@ export function sampleValue(field: Pick<ResourceField, "name" | "ts">): string |
   const literal = ts.match(/^(['"])(.*?)\1/);
   if (literal) return `'${literal[2]}'`;
   if (ts === "string") {
-    if (/(^|_)email$/.test(field.name)) return "'user@example.com'";
-    if (/(^|_)(url|link|website)$/.test(field.name)) return "'https://example.com'";
-    return `'${field.name.replace(/_/g, " ")}'`;
+    const column = columnForProperty(field.name);
+    if (/(^|_)email$/.test(column)) return "'user@example.com'";
+    if (/(^|_)(url|link|website)$/.test(column)) return "'https://example.com'";
+    return `'${column.replace(/_/g, " ")}'`;
   }
   if (ts === "number") return "1";
   if (ts === "boolean") return "true";

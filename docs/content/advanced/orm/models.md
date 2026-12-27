@@ -31,10 +31,10 @@ export class User extends Model {
   active!: boolean;
 
   @CreatedAt()
-  created_at?: Date;
+  createdAt?: Date;
 
   @UpdatedAt()
-  updated_at?: Date;
+  updatedAt?: Date;
 
   @HasMany(() => Post)
   posts?: Post[];
@@ -96,10 +96,10 @@ export abstract class BaseModel extends Model {
   id?: number;
 
   @CreatedAt()
-  created_at?: Date;
+  createdAt?: Date;
 
   @UpdatedAt()
-  updated_at?: Date;
+  updatedAt?: Date;
 }
 
 @Table()
@@ -111,12 +111,9 @@ export class Tag extends BaseModel {
 
 ### Column names
 
-By default a property is stored in the column with the same name. To use
-camelCase properties with snake_case columns, set the naming strategy once:
+A property is stored in the column with its snake_case name:
 
 ```ts
-app.useMeghORM({ naming: 'snake_case' });
-
 @Table()
 class Post extends Model {
   @PrimaryKey()
@@ -134,7 +131,18 @@ class Post extends Model {
 }
 ```
 
-Or name a column explicitly, which works with either strategy:
+If your columns are named exactly like your properties (a `createdAt` column),
+turn that off:
+
+```ts
+app.useMeghORM({ columnNaming: 'same' });
+```
+
+Generated models follow the setting: `createdAt` by default, and the column's
+own name with `'same'`. `megh db:seed` reads it from `src/` too, so write it as
+a literal value.
+
+To name one column explicitly, whatever the setting:
 
 ```ts
 @Table('legacy_customers')
@@ -159,11 +167,12 @@ property.
 
 Code that writes SQL itself uses column names: the [query builder](/advanced/orm/query-builder),
 [raw queries](/advanced/orm/query-builder#raw-queries), `where((eb) => …)` expressions and migrations.
-In scripts and tests without an app, call `setNamingStrategy('snake_case')`
-before querying.
+In scripts and tests without an app, `'snake_case'` applies too. Call
+`setColumnNaming('same')` before querying if your app uses that.
 
 ::: details Models without decorators
-Models written before decorators keep working: every field is a column except
+Models written before decorators keep working: every field is a column of the
+same name (`columnNaming` doesn't apply), except
 relations (declared with `hasMany()` and the others), methods and getters, and
 settings are static fields (`static readonly table = 'users'`, `primaryKey`,
 `generated`, `timestamps`, `softDeletes`, `casts`). Decorators set the same
@@ -183,17 +192,17 @@ class Post extends Model {
   title!: string;
 
   @CreatedAt()
-  created_at?: Date;
+  createdAt?: Date;
 
   @UpdatedAt()
-  updated_at?: Date;
+  updatedAt?: Date;
 }
 ```
 
 The `@CreatedAt` column is set on insert, and the `@UpdatedAt` column on every
 insert and update: `create()`, `save()`, query `update()`, and soft deletes and
-restores. Both are read back as `Date`. Use either one on its own, and name
-the fields after your columns.
+restores. Both are read back as `Date`. Use either one on its own. Their
+columns are `created_at` and `updated_at` ([column names](#column-names)).
 
 ## Soft deletes
 
@@ -205,7 +214,7 @@ class Post extends Model {
   id?: number;
 
   @DeletedAt()
-  deleted_at?: Date | null;
+  deletedAt?: Date | null;
 }
 ```
 
@@ -220,7 +229,7 @@ await Post.withTrashed().find(post.id);        // still there
 await Post.onlyTrashed().get();                // only deleted rows
 
 await post.restore();
-await Post.onlyTrashed().where('user_id', 1).restore();
+await Post.onlyTrashed().where('userId', 1).restore();
 
 await post.forceDelete();                      // really delete
 await Post.onlyTrashed().forceDelete();
@@ -240,13 +249,13 @@ class Member extends Model {
   id?: number;
 
   @Column()
-  is_admin!: boolean; // boolean, from the TypeScript type
+  isAdmin!: boolean; // boolean, from the TypeScript type
 
   @Column({ type: 'json', nullable: true })
   settings!: { theme: string } | null;
 
   @Column({ type: 'date', nullable: true })
-  born_on!: Date | null;
+  bornOn!: Date | null;
 
   @Column({ type: 'decimal', cast: 'number' })
   balance!: number;
