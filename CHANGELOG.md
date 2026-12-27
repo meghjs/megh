@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.11.0-next.1](https://github.com/meghjs/megh/compare/v0.11.0-next.0...v0.11.0-next.1) (2026-12-27)
+
+### Features
+
+* **core:** filter responses with `@Returns(Dto)` ([3482a28](https://github.com/meghjs/megh/commit/3482a2847312fa673448837cc1773d6487245a00)), closes [#293](https://github.com/meghjs/megh/issues/293)
+* **core:** wrap route handlers with interceptors ([61662c6](https://github.com/meghjs/megh/commit/61662c6a4ef714646f889d1eaaf1e89ee60fa49f)), closes [#294](https://github.com/meghjs/megh/issues/294)
+
+
 # [0.11.0-next.0](https://github.com/meghjs/megh/compare/v0.10.3...v0.11.0-next.0) (2026-12-27)
 
 * feat(core)!: keep uploads private and check their content ([172afdb](https://github.com/meghjs/megh/commit/172afdbcd946cbc143a5e272f9d26f15b102f178)), closes [#263](https://github.com/meghjs/megh/issues/263)

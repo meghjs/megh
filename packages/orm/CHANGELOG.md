@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.11.0-next.1](https://github.com/meghjs/megh/compare/v0.11.0-next.0...v0.11.0-next.1) (2026-12-27)
+
+### Features
+
+* **core:** filter responses with `@Returns(Dto)` ([3482a28](https://github.com/meghjs/megh/commit/3482a2847312fa673448837cc1773d6487245a00)), closes [#293](https://github.com/meghjs/megh/issues/293)
+
+
 # [0.11.0-next.0](https://github.com/meghjs/megh/compare/v0.10.3...v0.11.0-next.0) (2026-12-27)
 
 **Note:** Version bump only for package @meghjs/orm
