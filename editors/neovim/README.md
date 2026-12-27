@@ -27,6 +27,9 @@ feature does.
   templates, and `megh-controller`, `megh-service`, `megh-queue` and more in
   TypeScript files of projects that use Megh. See
   [the list](https://github.com/meghjs/megh/tree/main/editors/vscode#features).
+  They use the names in Megh 0.11: on 0.10, `megh-middleware`,
+  `megh-interceptor`, `megh-listener` and `megh-queue` insert names your
+  version doesn't have.
 - **Hover** (`K`): directive docs, where a variable comes from, HTML docs.
 - **Formatting**: `:lua vim.lsp.buf.format()`.
 - **Diagnostics**: unclosed `{{`, unbalanced `@if` / `@endif`, HTML problems.
