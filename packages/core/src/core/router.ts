@@ -78,6 +78,11 @@ import { MeghMiddleware } from "../http/middleware";
 import type { FeatureRouteOptions } from "./feature";
 import { REQUEST_METADATA_KEY } from "../http/controller";
 import { HTTP_CODE_META_KEY } from "../http/route-methods";
+import {
+  buildInterceptorChain,
+  declaredInterceptors,
+  type InterceptorLike,
+} from "../http/interceptor";
 import { compileReturns, declaredReturns } from "../http/returns";
 import {
   FileResult,
@@ -401,6 +406,7 @@ export class MeghRouter {
   private authenticationHandlers: Constructor<any>[] = [];
   private authenticationHandlerMap = new Map<string, Constructor<any>>();
   private postAuthGlobalMiddlewares: Constructor<MeghMiddleware>[] = [];
+  private globalInterceptors: InterceptorLike[] = [];
   /** Set by `useAuthorization(handler, { default })`. */
   private authorizationDefault?: AuthorizationDefault;
 
@@ -553,6 +559,11 @@ export class MeghRouter {
   /** Register global middleware that runs after `useAuthentication()`. */
   addPostAuthGlobalMiddlewares(middlewares: Constructor<MeghMiddleware>[]) {
     this.postAuthGlobalMiddlewares.push(...middlewares);
+  }
+
+  /** Register interceptors that run around every route. */
+  addGlobalInterceptors(interceptors: InterceptorLike[]) {
+    this.globalInterceptors.push(...interceptors);
   }
 
   private _resolveAuthenticators(schemes?: string[]): Constructor<any>[] {
@@ -1003,6 +1014,16 @@ export class MeghRouter {
         method,
       );
 
+      // Outermost first: app, feature, controller, route.
+      const _intercept = buildInterceptorChain(
+        [
+          ...this.globalInterceptors,
+          ...(feature?.interceptors ?? []),
+          ...declaredInterceptors(ctrl.constructor, method),
+        ],
+        `${ctrl.constructor.name}.${method}`,
+      );
+
       // @Returns on the route: filter what the handler returns.
       const _returns = declaredReturns(prototype, method);
       const _filter =
@@ -1184,6 +1205,7 @@ export class MeghRouter {
         methodAuth: _mthdAuthInst
           ? { inst: _mthdAuthInst, options: authClsMethodMeata.options }
           : null,
+        interceptors: _intercept,
         httpCode: _httpCode,
         redirect: _redirect,
         responseHeaders: _responseHeaders,
@@ -1373,7 +1395,11 @@ export class MeghRouter {
                 }
               }
 
-              const result = await prototype[method].apply(ctrl, args);
+              const result = await (_intercept
+                ? _intercept(reqClone, () =>
+                    prototype[method].apply(ctrl, args),
+                  )
+                : prototype[method].apply(ctrl, args));
 
               if (_responseHeaders) {
                 for (const [name, value] of Object.entries(_responseHeaders)) {
@@ -1571,6 +1597,14 @@ export class MeghRouter {
         return route;
       },
 
+      /** Run interceptors (classes or instances) around the handler, outermost first. */
+      useInterceptors: (interceptors: InterceptorLike | InterceptorLike[]) => {
+        (entry().interceptors ??= []).push(
+          ...(Array.isArray(interceptors) ? interceptors : [interceptors]),
+        );
+        return route;
+      },
+
       /** Choose which named authentication handler(s) run on this route. */
       authenticate: (schemes: string | string[]) => {
         entry().authenticate = Array.isArray(schemes)
@@ -1674,6 +1708,10 @@ export class MeghRouter {
       ].map((mw: any) =>
         typeof mw === "function" ? Container.get<MeghMiddleware>(mw) : mw,
       );
+      const intercept = buildInterceptorChain(
+        [...this.globalInterceptors, ...(value.interceptors ?? [])],
+        `${m} ${r}`,
+      );
       const authns = skipAuth
         ? []
         : this._resolveAuthenticators(value.authenticate).map(
@@ -1705,7 +1743,8 @@ export class MeghRouter {
           },
         }),
         // Same order as controller routes: beforeAuth middleware →
-        // authentication → post-auth middleware → authorization → handler.
+        // authentication → post-auth middleware → authorization →
+        // interceptors → handler.
         handler: async (req, res) => {
           let request = req as unknown as IRequest;
           for (const mw of beforeAuthMiddlewares) {
@@ -1736,7 +1775,9 @@ export class MeghRouter {
             if (res.sent) return;
             if (allowed !== true) throw new ForbiddenException("Forbidden");
           }
-          const result = await value.handler(request, res);
+          const result = await (intercept
+            ? intercept(request, () => value.handler(request, res))
+            : value.handler(request, res));
           if (res.sent) return;
           return sendResult(res, result);
         },

@@ -22,6 +22,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Controllers', link: '/core-concept/controller' },
       { text: 'Features', link: '/core-concept/features' },
       { text: 'Middleware', link: '/core-concept/middleware' },
+      { text: 'Interceptors', link: '/core-concept/interceptors' },
       { text: 'Validation (Class-based)', link: '/core-concept/validation' },
       { text: 'Validation (Schema-based)', link: '/core-concept/schema-validation' },
       { text: 'Error Handling', link: '/core-concept/error-handling' },

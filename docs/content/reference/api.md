@@ -72,6 +72,7 @@ calls chain.
 | `useEnvSchema(schema: Constructor)` | Validate environment variables against a DTO class at boot. |
 | `useOpenApi(options?: OpenApiUiOptions \| Constructor<MeghConfig<OpenApiUiOptions>>)` | Generate the OpenAPI document and serve the docs page. |
 | `useMiddlewares(middlewares: Constructor<MeghMiddleware>[], options?: GlobalMiddlewareOptions)` | Register global middleware (`{ afterAuth: true }` to run after authentication). |
+| `useInterceptors(interceptors: InterceptorLike[])` | Run interceptors around every controller and inline route. |
 | `useAuthentication(authentication: AuthenticationHandlers)` | Register one or more authentication handlers (single class, chain array, or named map) that populate `request.user`. |
 | `useAuthorization(authorization: AuthorizationHandlers, options?: UseAuthorizationOptions)` | Register one authorization handler, or several by name. `{ default }` protects every route without `@Authorized` or `@Public`. See [Deny by default](/core-concept/authorization#deny-by-default). |
 | `defineGate(name: string, check: GateCheck)` | Register an app-scoped sync or async permission check on `app.gate`. See [Gates](/core-concept/gates). |
@@ -86,7 +87,7 @@ calls chain.
 | `useMessaging(config?: MessagingConfig)` | Configure the messaging transport over `MEGH_MESSAGING_TRANSPORT` / `MEGH_MESSAGING_URL`, add a `messaging` readiness check, start the outbox relay when `outbox` is set, and close the transport on shutdown. See [Messaging](/advanced/messaging). |
 | `useMail(options?: MailConfig \| Constructor<MeghConfig<MailConfig>>)` | Configure `Mailer` over `MEGH_MAIL_*`, and start the mail queue's worker when `queue` is set. Throws when the default mailer is misconfigured. See [Mail](/advanced/mail). |
 | `useSocketIo(options?: SocketIoOptions)` | Enable Socket.IO through `fastify-socket.io`. |
-| `useGlobal(options: GlobalOptions)` | Call several `use*` methods from one object (`cors`, `openApi`, `controllers`, `middlewares`, `authorization`, `multipart`, `staticFiles`, `securityHeaders`, `rateLimit`). |
+| `useGlobal(options: GlobalOptions)` | Call several `use*` methods from one object (`cors`, `openApi`, `controllers`, `middlewares`, `interceptors`, `authorization`, `multipart`, `staticFiles`, `securityHeaders`, `rateLimit`). |
 | `useMeghORM(options?: DatabaseOptions \| MeghConfigClass<DatabaseOptions>)` | Connect Megh ORM. Added by the built-in ORM plugin. See [ORM](/advanced/orm). |
 | `useDatabase(db: Kysely<any>)` | Deprecated. Use an existing Kysely instance as the ORM connection. Use `useMeghORM()` instead. |
 
@@ -100,8 +101,8 @@ calls chain.
 | `mapPatch(path: string, fn)` | Register a `PATCH` route handled by a function. |
 | `mapDelete(path: string, fn)` | Register a `DELETE` route handled by a function. |
 
-Each `map*` method returns a route builder with three chainable methods:
-`useMiddleware(middleware | middleware[])`, `authorized(options?: string | { name?: string })`
+Each `map*` method returns a route builder with chainable methods, among them
+`useMiddleware(middleware | middleware[])`, `useInterceptors(interceptor | interceptor[])`, `authorized(options?: string | { name?: string })`
 and `useOpenApi(options: OpenApiOptions)`.
 
 #### Lifecycle
@@ -510,6 +511,17 @@ Guide: [Middleware](/core-concept/middleware).
 | `UseMiddleware` | decorator | `@UseMiddleware(middleware \| middleware[])`. Apply middleware classes or instances to a controller or route. |
 
 Global middleware is registered with `app.useMiddlewares([...])`.
+
+## Interceptors
+
+Guide: [Interceptors](/core-concept/interceptors).
+
+| Export | Kind | Signature / description |
+| --- | --- | --- |
+| `MeghInterceptor` | abstract class | `intercept(req: IRequest, next: () => Promise<unknown>): Promise<unknown>`. Runs around a route handler. |
+| `AppInterceptor` | decorator | `@AppInterceptor`. Register an interceptor class for DI. Throws if it has no `intercept` method. |
+| `UseInterceptors` | decorator | `@UseInterceptors(...interceptors: InterceptorLike[])`. Apply interceptors to a controller or route, outermost first. |
+| `InterceptorLike` | type | An interceptor class or instance. |
 
 ## Authentication and authorization
 

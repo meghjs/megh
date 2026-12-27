@@ -83,6 +83,7 @@ billingFeature.useControllers({ auto: true, path: 'src/modules/billing' });
 | `useAuthentication(schemes)` | named authentication handler(s) for the feature's routes |
 | `useAuthorization(options?)` | protects every route in the feature unless overridden by `@Public()` |
 | `useMiddlewares([...], options?)` | the feature's routes only (runs after auth by default; `{ beforeAuth: true }` to run before) |
+| `useInterceptors([...])` | the feature's routes only, around the handler |
 | `useVersion(version)` | the feature's routes, unless `@Version()` sets one |
 | `useExceptionFilters(...)` | the feature's routes only |
 | `useControllers([...])` / `({ auto, path? })` | the feature's controllers |
@@ -96,6 +97,8 @@ The order for a route in a feature:
 - **Path:** global prefix → version (URI versioning) → feature prefix →
   controller path → route path.
 - **Middleware:** global → feature → controller (`@UseMiddleware`) → route.
+- **[Interceptors](/core-concept/interceptors):** global → feature → controller → route,
+  and back in reverse.
 - **Exception filters:** route → controller → feature → global.
 
 ## Rules

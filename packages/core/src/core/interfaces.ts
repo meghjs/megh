@@ -11,6 +11,7 @@ import {
   type GlobalMiddlewareOptions,
   type UseAuthorizationOptions,
 } from "../http/middleware";
+import type { InterceptorLike } from "../http/interceptor";
 import type { StaticFileOptions } from "./types";
 import type { MeghRouter } from "./router";
 import { MeghConfig } from "../config/config";
@@ -65,6 +66,8 @@ export type GlobalOptions = {
   openApi?: OpenApiUiOptions;
   controllers?: Constructor[] | AutoControllerOptions;
   middlewares?: Constructor<MeghMiddleware>[];
+  /** Interceptors around every route, for `useInterceptors()`. */
+  interceptors?: InterceptorLike[];
   authorization?: AuthorizationHandlers;
   multipart?: MultipartOptions;
   staticFiles?: StaticFileOptions;
@@ -220,6 +223,8 @@ export interface IMeghApplication {
     middlewares: Constructor<MeghMiddleware>[],
     options?: GlobalMiddlewareOptions,
   ) => this;
+  /** Run interceptors around every controller and inline route. */
+  useInterceptors: (interceptors: InterceptorLike[]) => this;
   /** Register one or more authentication handlers that populate `request.user`. */
   useAuthentication: (authentication: AuthenticationHandlers) => this;
   useAuthorization: (

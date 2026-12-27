@@ -25,6 +25,7 @@ import type {
   MeghMiddleware,
   UseMiddlewareOptions,
 } from "../http/middleware";
+import type { InterceptorLike } from "../http/interceptor";
 import type { ExceptionFilterLike } from "../errors";
 import type { HealthCheck } from "../observability/health";
 import type { LifecycleHook } from "./interfaces";
@@ -40,6 +41,7 @@ export interface FeatureRouteOptions {
   prefix: string;
   beforeAuthMiddlewares: FeatureMiddleware[];
   middlewares: FeatureMiddleware[];
+  interceptors: InterceptorLike[];
   authentication?: string[];
   authorization?: { name?: string; [key: string]: any };
   version?: string | string[];
@@ -54,6 +56,7 @@ export class MeghFeature {
   /** @internal */ prefix = "";
   /** @internal */ beforeAuthMiddlewares: FeatureMiddleware[] = [];
   /** @internal */ middlewares: FeatureMiddleware[] = [];
+  /** @internal */ interceptors: InterceptorLike[] = [];
   /** @internal */ authentication?: string[];
   /** @internal */ authorization?: { name?: string; [key: string]: any };
   /** @internal */ version: string | string[] | undefined;
@@ -104,6 +107,16 @@ export class MeghFeature {
     } else {
       this.middlewares.push(...middlewares);
     }
+    return this;
+  }
+
+  /**
+   * Interceptors around the feature's routes only, inside the app's and
+   * outside `@UseInterceptors` on the controller and route.
+   */
+  useInterceptors(interceptors: InterceptorLike[]) {
+    this.assertNotInstalled("useInterceptors");
+    this.interceptors.push(...interceptors);
     return this;
   }
 
@@ -217,6 +230,7 @@ export class MeghFeature {
       prefix: this.prefix,
       beforeAuthMiddlewares: this.beforeAuthMiddlewares,
       middlewares: this.middlewares,
+      interceptors: this.interceptors,
       authentication: this.authentication,
       authorization: this.authorization,
       version: this.version,
