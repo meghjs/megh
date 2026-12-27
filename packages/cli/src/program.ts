@@ -569,7 +569,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
       "\nThe model in src/models/<name>.model.ts is reused if it exists; otherwise it is\n" +
         "generated from the migration that creates its table (and the command fails if\n" +
         "there is none). Then src/dtos/<name>.dto.ts, src/services/<name>.service.ts and\n" +
-        "src/controllers/<name>.controller.ts are written, e.g. for `make:resource user`:\n" +
+        "src/controllers/<plural name>.controller.ts are written, e.g. for `make:resource user`:\n" +
         "  GET /users?page=&perPage=   POST /users   GET|PUT|DELETE /users/:id\n" +
         "The service and controller each get a .spec.ts testing every method, with the\n" +
         "model and service replaced by spies (no database needed). Skip them with --notest.",
@@ -604,7 +604,7 @@ export function createProgram(run: RunOptions = {}): { program: Command; exitCod
       await review(o, () => makeFeature(name, { cwd: cwd(), force: o.force, notest: o.notest, register: o.register }), false);
     });
 
-  make("make:controller", ["m:c"], "Create a controller in src/controllers/<name>.controller.ts")
+  make("make:controller", ["m:c"], "Create a controller, named in the plural like its route: src/controllers/<names>.controller.ts")
     .option("-r, --resource", "Generate a REST skeleton (also --rest)")
     .option("-m, --model <model>", "Back a REST controller with <model>: also creates its DTOs, service and model (from its migration) if missing")
     .option("--orm", "With -m, back the service with Megh ORM (the default)")

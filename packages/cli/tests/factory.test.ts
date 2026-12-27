@@ -67,13 +67,13 @@ describe("make:factory", () => {
     const file = makeFactory("user", { cwd: tmp });
     expect(path.relative(tmp, file).split(path.sep).join("/")).toBe("src/database/factories/user.factory.ts");
     const source = read(file);
-    expect(source).toContain('import { defineFactory } from "@meghjs/orm";');
-    expect(source).toContain('import { User } from "../../models/user.model";');
+    expect(source).toContain("import { defineFactory } from '@meghjs/orm';");
+    expect(source).toContain("import { User } from '../../models/user.model';");
     expect(source).toContain("export const UserFactory = defineFactory(User, ({ faker }) => ({");
     for (const line of [
       "name: faker.person.fullName(),",
       "email: faker.internet.email(),",
-      'phone: faker.phone.number({ style: "international" }).slice(0, 20),',
+      "phone: faker.phone.number({ style: 'international' }).slice(0, 20),",
       "bio: faker.lorem.paragraph(),",
       "isActive: faker.datatype.boolean(),",
       "balance: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),",
@@ -94,7 +94,7 @@ describe("make:factory", () => {
     const role = read(makeFactory("RoleFactory", { cwd: tmp }));
     expect(role).toContain("name: faker.word.noun(),");
     const user = read(makeFactory("user", { cwd: tmp, force: true }));
-    expect(user).toContain('import { RoleFactory } from "./role.factory";');
+    expect(user).toContain("import { RoleFactory } from './role.factory';");
     expect(user).toContain("roleId: RoleFactory,");
   });
 

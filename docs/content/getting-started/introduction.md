@@ -10,13 +10,13 @@ It runs on [Fastify](https://fastify.dev) and gives you decorators,
 dependency injection, validation, an ORM and OpenAPI docs, with less
 boilerplate than most structured frameworks.
 
-```ts [controllers/user.controller.ts]
+```ts [controllers/users.controller.ts]
 import { Controller, Get, Post, Param, Body } from '@meghjs/core';
 import { UserService } from '../services/user.service';
 import { CreateUserDto } from '../dtos/create-user.dto';
 
 @Controller('/users')
-export class UserController {
+export class UsersController {
   constructor(private readonly users: UserService) {}
 
   @Get('/:id')
@@ -33,10 +33,10 @@ export class UserController {
 
 ```ts [app.ts]
 import { Megh } from '@meghjs/core';
-import { UserController } from './controllers/user.controller';
+import { UsersController } from './controllers/users.controller';
 
 const app = Megh.createApplication();
-app.useControllers([UserController]);
+app.useControllers([UsersController]);
 app.run();
 ```
 

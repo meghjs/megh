@@ -9,6 +9,7 @@ import { requireProjectRoot, writeFileSafe } from "../utils/project";
 import { columnForProperty, propertyForColumn, usesCamelCaseProperties } from "../utils/column-naming";
 import { coreRange } from "../utils/stubs";
 import { adaptOrmImports } from "../utils/orm-imports";
+import { matchQuotes } from "../utils/quotes";
 import { formatGeneratedTs, isEsmProject, withJsExtensions } from "../utils/module-format";
 import { firstFreeTimestamp, generatedFiles, makeModel, migrationTimestamp, syncModel } from "./make";
 import { readMigrationSchema } from "./migration-schema";
@@ -446,9 +447,9 @@ function patchEntrySeeder(projectRoot: string, seedersDir: string) {
   const empty = /async\s+run\s*\(\s*\)\s*\{(?:\s*\/\/[^\n]*)*\s*\}/;
   const callLine = lines.findIndex((l) => isCode(l) && /await\s+call\(/.test(l));
   let next: string | undefined;
-  if (empty.test(source)) next = source.replace(empty, `async run({ call }) {\n    await call("roles");\n  }`);
+  if (empty.test(source)) next = source.replace(empty, matchQuotes(`async run({ call }) {\n    await call("roles");\n  }`, source));
   else if (callLine !== -1) {
-    lines[callLine] = lines[callLine].replace(/await\s+call\(/, `await call("roles", `);
+    lines[callLine] = lines[callLine].replace(/await\s+call\(/, matchQuotes(`await call("roles", `, source));
     next = lines.join("\n");
   }
   if (!next) {
@@ -666,7 +667,7 @@ export async function scaffoldAuth(opts: AuthOptions = {}): Promise<AuthPlan> {
   const choice = await ask(opts, true, "none");
   const plan = await generate(projectRoot, choice, opts);
   await installPackages(projectRoot, patchPackageJson(projectRoot, plan), opts);
-  const signedIn = usesJwt(plan) ? "{ access_token, ... }" : "{ api_key, ... }";
+  const signedIn = usesJwt(plan) ? "{ accessToken, ... }" : "{ apiKey, ... }";
 
   log.info(
     [

@@ -1,4 +1,4 @@
-import { AutoIncrement, Column, Model, PrimaryKey, Table } from "@meghjs/core";
+import { AutoIncrement, Column, Model, PrimaryKey, Table } from '@meghjs/core';
 
 @Table({table})
 export class {Model} extends Model {

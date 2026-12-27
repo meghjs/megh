@@ -32,11 +32,11 @@ describe("make:migration", () => {
 
   it("create_<table>_table gives a create-table migration", () => {
     const content = read(makeMigration("create_blog_posts_table", { cwd: tmp, now: NOW }));
-    expect(content).toContain('import { defineMigration } from "@meghjs/orm";');
-    expect(content).toContain('await schema.create("blog_posts", (table) => {');
+    expect(content).toContain("import { defineMigration } from '@meghjs/orm';");
+    expect(content).toContain("await schema.create('blog_posts', (table) => {");
     expect(content).toContain("table.id();");
     expect(content).toContain("table.timestamps();");
-    expect(content).toContain('await schema.drop("blog_posts");');
+    expect(content).toContain("await schema.drop('blog_posts');");
   });
 
   it("writes the same create-table migration for every database", () => {
@@ -48,18 +48,18 @@ describe("make:migration", () => {
 
   it("add_x_to_<table>_table gives an alter-table migration", () => {
     const content = read(makeMigration("add_role_to_users_table", { cwd: tmp, now: NOW }));
-    expect(content).toContain('schema.table("users"');
+    expect(content).toContain("schema.table('users'");
     expect(content).not.toContain("schema.create");
   });
 
   it("--create / --table override the guess; other names are blank", () => {
-    expect(read(makeMigration("users", { cwd: tmp, now: NOW, create: "people" }))).toContain('schema.create("people"');
+    expect(read(makeMigration("users", { cwd: tmp, now: NOW, create: "people" }))).toContain("schema.create('people'");
     expect(read(makeMigration("add_index", { cwd: tmp, now: new Date(Date.UTC(2026, 10, 1, 9, 31)), table: "users" }))).toContain(
-      'schema.table("users"',
+      "schema.table('users'",
     );
     const blank = read(makeMigration("seed_roles", { cwd: tmp, now: NOW }));
     expect(blank).toContain("export default defineMigration({");
-    expect(blank).not.toMatch(/schema\.(create|table)\("/);
+    expect(blank).not.toMatch(/schema\.(create|table)\('/);
   });
 
   it("honours megh.migrations and refuses to overwrite", () => {

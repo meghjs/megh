@@ -36,7 +36,7 @@ const CreateUser = z.object({
 type CreateUser = z.infer<typeof CreateUser>;
 
 @Controller('/users')
-export class UserController {
+export class UsersController {
   @Post('/')
   create(@Body(CreateUser) body: CreateUser) {
     return body;

@@ -359,7 +359,7 @@ SPA ──▶ GET  /auth/github?returnTo=https://app.example.com/auth/done&codeC
      ◀── 302 github.com … (the visitor signs in) … GET /auth/github/callback
      ◀── 302 https://app.example.com/auth/done?code=Xy7…
 SPA ──▶ POST /auth/social/exchange { code, codeVerifier }
-     ◀── { access_token, … }
+     ◀── { accessToken, … }
 ```
 
 ```ts [src/app.ts]
@@ -427,7 +427,7 @@ export async function finishSignIn() {
   });
   sessionStorage.removeItem("pkce_verifier");
   if (!res.ok) throw new Error((await res.json()).message);
-  return res.json(); // { access_token, user, ... }
+  return res.json(); // { accessToken, user, ... }
 }
 ```
 

@@ -200,7 +200,7 @@ import { Megh } from "@meghjs/core";
 const app = Megh.createApplication();
 
 app.useCors({ origin: "*" }); // requires @fastify/cors
-app.useControllers([UserController]);
+app.useControllers([UsersController]);
 // Auto-discover controllers from a directory:
 // app.useControllers({ auto: true, path: 'src/controllers' });
 
@@ -218,7 +218,7 @@ app.run(4000);
 import { Controller, Get, Post, Put, Delete } from '@meghjs/core';
 
 @Controller('/users')
-class UserController {
+class UsersController {
   @Get('/')
   getAll() { ... }
 
@@ -337,11 +337,11 @@ resolved through DI, so they can use constructor injection. Instances work too:
 // Apply to entire controller
 @UseMiddlewares(LoggingMiddleware)
 @Controller('/users')
-class UserController { ... }
+class UsersController { ... }
 
 // Or apply to a specific route
 @Controller('/users')
-class UserController {
+class UsersController {
   @UseMiddlewares([LoggingMiddleware, new RateLimitMiddleware(100)])
   @Get('/')
   getAll() { ... }
@@ -1250,13 +1250,13 @@ Resolve a controller directly, with its dependencies injected:
 
 ```typescript
 import { MeghTest } from "@meghjs/core";
-import { UserController } from "./user.controller";
+import { UsersController } from "./users.controller";
 
-describe("UserController", () => {
-  let controller: UserController;
+describe("UsersController", () => {
+  let controller: UsersController;
 
   beforeAll(() => {
-    controller = MeghTest.getController(UserController);
+    controller = MeghTest.getController(UsersController);
   });
 
   afterAll(() => MeghTest.clean());
@@ -1271,7 +1271,7 @@ describe("UserController", () => {
 Or exercise real routes without binding a port:
 
 ```typescript
-const app = MeghTest.createTestApplication({ controllers: [UserController] });
+const app = MeghTest.createTestApplication({ controllers: [UsersController] });
 
 const res = await app.get("/users");
 expect(res.statusCode).toBe(200);
@@ -1286,7 +1286,7 @@ taking Fastify's inject options (`payload`, `headers`, `query`, …).
 Pass stub dependencies positionally when a controller needs them:
 
 ```typescript
-const controller = MeghTest.getController(UserController, [mockUserService]);
+const controller = MeghTest.getController(UsersController, [mockUserService]);
 ```
 
 Use the `memory` or `sync` [queue driver](#queues--workers) to test code that

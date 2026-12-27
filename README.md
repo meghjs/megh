@@ -95,7 +95,7 @@ current user with parameter decorators.
 
 ```typescript
 @Controller("/users")
-class UserController {
+class UsersController {
   constructor(private readonly users: UserService) {}
 
   @Get("/:id")
@@ -454,7 +454,7 @@ Resolve a controller with its dependencies, or call real routes without
 binding a port.
 
 ```typescript
-const app = MeghTest.createTestApplication({ controllers: [UserController] });
+const app = MeghTest.createTestApplication({ controllers: [UsersController] });
 
 const res = await app.get("/users");
 expect(res.statusCode).toBe(200);

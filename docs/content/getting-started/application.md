@@ -10,14 +10,14 @@ Every Megh app is one `MeghApplication`. You create it, turn features on with
 
 ```ts [app.ts]
 import { Megh } from '@meghjs/core';
-import { UserController } from './controllers/user.controller';
+import { UsersController } from './controllers/users.controller';
 
 const app = Megh.createApplication();
 
 app
   .useCors({ origin: true })
   .useHealth()
-  .useControllers([UserController]);
+  .useControllers([UsersController]);
 
 app.run(3000);
 ```
@@ -108,7 +108,7 @@ import path from 'path';
 app.useGlobal({
   cors: { origin: ['https://example.com'] },
   openApi: { info: { title: 'My API', version: '1.0.0' } },
-  controllers: [UserController],
+  controllers: [UsersController],
   middlewares: [RequestTimer],
   authorization: AppAuthorization,
   multipart: { limits: { fileSize: 5 * 1024 * 1024 } },

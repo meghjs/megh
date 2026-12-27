@@ -49,7 +49,7 @@ import { Megh } from '@meghjs/core';
 
 const app = Megh.createApplication();
 app.useTracing({ ignore: ['/health', '/ready'] });
-app.useControllers([OrderController]);
+app.useControllers([OrdersController]);
 app.run(4000);
 ```
 

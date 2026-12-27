@@ -114,7 +114,7 @@ describe("generators", () => {
     makeModel("post", { cwd: tmp, orm: true });
     const model = read("src/models/post.model.ts");
     expect(model).toContain("@Column()\n  pageTitle!: string;");
-    expect(model).toContain('@Column({ name: "address_2" })\n  address2!: string;');
+    expect(model).toContain("@Column({ name: 'address_2' })\n  address2!: string;");
     expect(model).toContain("@CreatedAt()\n  createdAt?: Date;");
   });
 
@@ -158,7 +158,7 @@ describe("generators", () => {
     const after = read("src/models/post.model.ts");
     expect(after).toMatch(/page_title!?: string \| null/);
     expect(after).not.toContain("pageTitle");
-    expect(after).toMatch(/@Column\(\{ name: "address_2"[^\n]*\n  address2!?: string \| null/);
+    expect(after).toMatch(/@Column\(\{ name: 'address_2'[^\n]*\n  address2!?: string \| null/);
   });
 });
 

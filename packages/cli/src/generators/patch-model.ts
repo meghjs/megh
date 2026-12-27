@@ -4,6 +4,7 @@ import { trackWrite } from "../utils/changes";
 import { log } from "../utils/log";
 import { isEsmProject, withJsExtensions } from "../utils/module-format";
 import { adaptOrmImports } from "../utils/orm-imports";
+import { matchQuotes } from "../utils/quotes";
 
 export type ModelPatch = {
   /** Names to import from @meghjs/core. */
@@ -33,18 +34,18 @@ export function patchModel(projectRoot: string, file: string, patch: ModelPatch)
       for (const n of patch.core) names.add(n);
       source = source.replace(coreImport, `import { ${[...names].sort().join(", ")} } from ${match[2]}@meghjs/core${match[2]};`);
     } else {
-      source = `import { ${patch.core.join(", ")} } from "@meghjs/core";\n` + source;
+      source = matchQuotes(`import { ${patch.core.join(", ")} } from "@meghjs/core";\n`, source) + source;
     }
   }
   const esm = isEsmProject(projectRoot);
   for (const rawLine of patch.imports ?? []) {
-    const line = esm ? withJsExtensions(rawLine) : rawLine;
+    const line = matchQuotes(esm ? withJsExtensions(rawLine) : rawLine, source);
     if (source.includes(line)) continue;
     const at = source.match(coreImport);
     source = at ? source.replace(at[0], `${at[0]}\n${line}`) : `${line}\n${source}`;
   }
   const end = source.lastIndexOf("}");
-  source = `${source.slice(0, end).trimEnd()}\n\n${members.map((m) => m.code).join("\n\n")}\n}\n`;
+  source = `${source.slice(0, end).trimEnd()}\n\n${matchQuotes(members.map((m) => m.code).join("\n\n"), source)}\n}\n`;
   trackWrite(file);
   fs.writeFileSync(file, adaptOrmImports(source, projectRoot), "utf8");
   log.success(`Model updated: ${rel}`);

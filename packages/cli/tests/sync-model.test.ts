@@ -98,8 +98,8 @@ describe("model:sync", () => {
     const model = readModel();
 
     expect(model).toContain("@Column()\n  fullName!: string;");
-    expect(model).toContain('@Column({ nullable: true, type: "string" })\n  phone!: string | null;');
-    expect(model).toContain('@Column({ type: "boolean" })\n  isActive?: boolean;');
+    expect(model).toContain("@Column({ nullable: true, type: 'string' })\n  phone!: string | null;");
+    expect(model).toContain("@Column({ type: 'boolean' })\n  isActive?: boolean;");
     expect(model).not.toMatch(/\bage\b/);
     expect(model).not.toMatch(/\bname!:/);
     // Hand-written code is untouched.
@@ -173,7 +173,7 @@ describe("model:sync", () => {
     syncModel("user", { cwd: tmp });
     const model = readModel();
     expect(model).toMatch(
-      /import \{ AutoIncrement, Column, CreatedAt, DeletedAt, Model, PrimaryKey, Table, UpdatedAt \} from "@meghjs\/orm";/,
+      /import \{ AutoIncrement, Column, CreatedAt, DeletedAt, Model, PrimaryKey, Table, UpdatedAt \} from '@meghjs\/orm';/,
     );
     expect(model).toContain("@DeletedAt()\n  deletedAt?: Date | null;");
   });

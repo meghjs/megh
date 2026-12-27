@@ -234,10 +234,10 @@ describe("make:model", () => {
     migration("20260101000000_create_users_table.ts", CREATE_USERS);
     makeModel("user", { cwd: tmp, orm: true });
     expect(read("src", "models", "user.model.ts"))
-      .toBe(`import { AutoIncrement, Column, CreatedAt, Model, PrimaryKey, Table, UpdatedAt } from "@meghjs/orm";
+      .toBe(`import { AutoIncrement, Column, CreatedAt, Model, PrimaryKey, Table, UpdatedAt } from '@meghjs/orm';
 
 // Columns read from the migrations (the table is created in 20260101000000_create_users_table.ts).
-@Table("users")
+@Table('users')
 export class User extends Model {
   @PrimaryKey()
   @AutoIncrement()
@@ -246,19 +246,19 @@ export class User extends Model {
   @Column()
   email!: string;
 
-  @Column({ nullable: true, type: "text" })
+  @Column({ nullable: true, type: 'text' })
   name!: string | null;
 
-  @Column({ type: "boolean" })
+  @Column({ type: 'boolean' })
   isAdmin?: boolean;
 
-  @Column({ nullable: true, type: "json" })
+  @Column({ nullable: true, type: 'json' })
   settings!: Record<string, unknown> | null;
 
-  @Column({ nullable: true, type: "date" })
+  @Column({ nullable: true, type: 'date' })
   bornOn!: Date | null;
 
-  @Column({ cast: "number" })
+  @Column({ cast: 'number' })
   balance!: number;
 
   @CreatedAt()
@@ -285,7 +285,7 @@ export class User extends Model {
     const content = read("src", "models", "blog-post.model.ts");
     expect(content).toContain("@PrimaryKey()\n  uuid!: string;");
     // Postgres returns bigint as text: the cast reads it as a number.
-    expect(content).toContain('@AutoIncrement()\n  @Column({ cast: "number" })\n  views?: number;');
+    expect(content).toContain("@AutoIncrement()\n  @Column({ cast: 'number' })\n  views?: number;");
     expect(content).toContain("@DeletedAt()\n  deletedAt?: Date | null;");
   });
 
@@ -298,10 +298,10 @@ export class User extends Model {
       }`,
     );
     makeModel("person", { cwd: tmp, orm: true });
-    expect(read("src", "models", "person.model.ts")).toContain('@Table("person")');
+    expect(read("src", "models", "person.model.ts")).toContain("@Table('person')");
     makeModel("account", { cwd: tmp, table: "app_accounts", orm: true });
     const account = read("src", "models", "account.model.ts");
-    expect(account).toContain('@Table("app_accounts")');
+    expect(account).toContain("@Table('app_accounts')");
     // A primary key without auto-increment is not generated: create() requires it.
     expect(account).toContain("@PrimaryKey()\n  id!: number;");
   });
@@ -310,7 +310,7 @@ export class User extends Model {
     makeModel("product", { cwd: tmp, orm: true });
     const content = read("src", "models", "product.model.ts");
     expect(content).toContain("export class Product extends Model");
-    expect(content).toContain('@Table("products")');
+    expect(content).toContain("@Table('products')");
     expect(content).toContain("@PrimaryKey()\n  @AutoIncrement()\n  id?: number;");
     expect(content).not.toMatch(/\{(Model|table|statics|fields|source)\}/);
   });

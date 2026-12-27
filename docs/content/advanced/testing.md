@@ -237,7 +237,7 @@ you list, started like `from()`. It takes the same `errorDetails` and
 `scheduler` options:
 
 ```ts
-const http = MeghTest.createTestApplication({ controllers: [UserController] });
+const http = MeghTest.createTestApplication({ controllers: [UsersController] });
 const res = await http.get('/users');
 
 await http.close();

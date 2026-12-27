@@ -67,11 +67,11 @@ describe("make:resource from a migration", () => {
       "src/models/user.model.ts",
       "src/dtos/user.dto.ts",
       "src/services/user.service.ts",
-      "src/controllers/user.controller.ts",
+      "src/controllers/users.controller.ts",
       "src/services/user.service.spec.ts",
-      "src/controllers/user.controller.spec.ts",
+      "src/controllers/users.controller.spec.ts",
     ]);
-    expect(read("src", "models", "user.model.ts")).toContain('@Table("users")');
+    expect(read("src", "models", "user.model.ts")).toContain("@Table('users')");
   });
 
   it("writes no tests with notest", () => {
@@ -149,7 +149,7 @@ describe("make:resource from a migration", () => {
     expect(service).toContain("return user.fill(sent).save();");
     expect(service).toContain("await user.delete();");
 
-    const ctrl = read("src", "controllers", "user.controller.ts");
+    const ctrl = read("src", "controllers", "users.controller.ts");
     expect(ctrl).toContain("@Controller('/users')");
     expect(ctrl).toContain("index(@Query() query: ListUsersQuery)");
     expect(ctrl).toContain("create(@Body() body: CreateUserDto)");
@@ -189,7 +189,7 @@ describe("make:resource from a migration", () => {
     );
     makeResource("admin/Category", { cwd: tmp });
     // The type folder comes first: src/{models,services,controllers,dtos}/admin/.
-    const ctrl = read("src", "controllers", "admin", "category.controller.ts");
+    const ctrl = read("src", "controllers", "admin", "categories.controller.ts");
     expect(ctrl).toContain("@Controller('/admin/categories')");
     expect(ctrl).toContain("from '../../dtos/admin/category.dto'");
     expect(ctrl).toContain("from '../../services/admin/category.service'");
@@ -223,7 +223,7 @@ export class Category extends Model {
 
   it("reads another table with --table", () => {
     makeResource("member", { cwd: tmp, table: "users" });
-    expect(read("src", "models", "member.model.ts")).toContain('@Table("users")');
+    expect(read("src", "models", "member.model.ts")).toContain("@Table('users')");
     expect(read("src", "dtos", "member.dto.ts")).toContain("email!: string;");
   });
 
@@ -299,7 +299,7 @@ export class Token extends Model {
     // A key that is not generated is sent by the client.
     expect(create).toContain("@IsString()\n  uuid!: string;");
     expect(read("src", "services", "token.service.ts")).toContain("orderBy('uuid')");
-    const ctrl = read("src", "controllers", "token.controller.ts");
+    const ctrl = read("src", "controllers", "tokens.controller.ts");
     expect(ctrl).toContain("show(@Param('id') id: string)");
     expect(ctrl).toContain("this.tokenService.findOrFail(id)");
   });
@@ -323,7 +323,7 @@ export class Order {
     );
     makeResource("order", { cwd: tmp });
     expect(read("src", "services", "order.service.ts")).toContain("@InjectRepository(Order)");
-    expect(read("src", "controllers", "order.controller.ts")).toContain("@Controller('/orders')");
+    expect(read("src", "controllers", "orders.controller.ts")).toContain("@Controller('/orders')");
     expect(exists("src", "dtos")).toBe(false);
   });
 });
@@ -397,7 +397,7 @@ describe("make:resource errors and CLI", () => {
     usersMigration();
     expect(await runCli(["make:resource", "user"], { cwd: tmp })).toBe(0);
     expect(await runCli(["m:r", "user", "-f"], { cwd: tmp })).toBe(0);
-    expect(exists("src", "controllers", "user.controller.ts")).toBe(true);
+    expect(exists("src", "controllers", "users.controller.ts")).toBe(true);
   });
 
   it("leaves no unrendered placeholders", () => {
@@ -468,15 +468,15 @@ describe("make:resource access control", () => {
   describe("without authentication in src/app.ts", () => {
     it("generates public routes, says so in the controller, and warns", () => {
       makeResource("note", { cwd: tmp });
-      const controller = read("src", "controllers", "note.controller.ts");
+      const controller = read("src", "controllers", "notes.controller.ts");
       expect(controller).not.toMatch(/^@Authorized/m);
       expect(controller).toContain("PUBLIC: anyone can call these routes");
-      expect(warnings()).toMatch(/note\.controller\.ts is PUBLIC/);
+      expect(warnings()).toMatch(/notes\.controller\.ts is PUBLIC/);
     });
 
     it("refuses --owner, which needs a signed-in user", () => {
       expect(() => makeResource("note", { cwd: tmp, owner: "user_id" })).toThrow(/needs authentication/);
-      expect(exists("src", "controllers", "note.controller.ts")).toBe(false);
+      expect(exists("src", "controllers", "notes.controller.ts")).toBe(false);
     });
   });
 
@@ -485,7 +485,7 @@ describe("make:resource access control", () => {
 
     it("requires a signed-in user on a resource without an owner", () => {
       makeResource("tag", { cwd: tmp });
-      const controller = read("src", "controllers", "tag.controller.ts");
+      const controller = read("src", "controllers", "tags.controller.ts");
       expect(controller).toMatch(/@Authorized\(\)\n@Controller\('\/tags'\)/);
       expect(controller).toMatch(/import \{[^}]*\bAuthorized\b[^}]*\} from '@meghjs\/core'/);
       expect(controller).not.toContain("PUBLIC");
@@ -493,7 +493,7 @@ describe("make:resource access control", () => {
 
     it("scopes a resource with a foreign key to users to the signed-in user", () => {
       makeResource("note", { cwd: tmp });
-      const controller = read("src", "controllers", "note.controller.ts");
+      const controller = read("src", "controllers", "notes.controller.ts");
       const service = read("src", "services", "note.service.ts");
       const dto = read("src", "dtos", "note.dto.ts");
 
@@ -520,7 +520,7 @@ describe("make:resource access control", () => {
     it("writes owner-aware tests for the scoped service and controller", () => {
       makeResource("note", { cwd: tmp });
       const serviceSpec = read("src", "services", "note.service.spec.ts");
-      const controllerSpec = read("src", "controllers", "note.controller.spec.ts");
+      const controllerSpec = read("src", "controllers", "notes.controller.spec.ts");
       expect(serviceSpec).toContain("expect(query.where).toHaveBeenCalledWith('userId', ownerId)");
       expect(serviceSpec).toContain("update never changes the owner or the id");
       expect(controllerSpec).toContain("const user = { id: 1 }");
@@ -550,25 +550,25 @@ describe("make:resource access control", () => {
 
     it("fails on an --owner column the model doesn't have, writing nothing", () => {
       expect(() => makeResource("note", { cwd: tmp, owner: "author_id" })).toThrow(/no writable column named "author_id"/);
-      expect(exists("src", "controllers", "note.controller.ts")).toBe(false);
+      expect(exists("src", "controllers", "notes.controller.ts")).toBe(false);
     });
 
     it("--no-owner only requires a signed-in user", () => {
       makeResource("note", { cwd: tmp, owner: false });
-      expect(read("src", "controllers", "note.controller.ts")).toContain("@Authorized()");
-      expect(read("src", "controllers", "note.controller.ts")).not.toContain("@AuthUser");
+      expect(read("src", "controllers", "notes.controller.ts")).toContain("@Authorized()");
+      expect(read("src", "controllers", "notes.controller.ts")).not.toContain("@AuthUser");
       expect(read("src", "dtos", "note.dto.ts")).toContain("userId");
     });
 
     it("--public generates public routes without a warning", () => {
       makeResource("note", { cwd: tmp, public: true });
-      expect(read("src", "controllers", "note.controller.ts")).not.toMatch(/^@Authorized/m);
+      expect(read("src", "controllers", "notes.controller.ts")).not.toMatch(/^@Authorized/m);
       expect(warnings()).not.toMatch(/is PUBLIC/);
     });
 
     it("runs from the command line with --public", async () => {
       expect(await runCli(["make:resource", "note", "--public"], { cwd: tmp })).toBe(0);
-      expect(read("src", "controllers", "note.controller.ts")).not.toMatch(/^@Authorized/m);
+      expect(read("src", "controllers", "notes.controller.ts")).not.toMatch(/^@Authorized/m);
     });
   });
 });
@@ -587,8 +587,8 @@ describe("make:resource registers its controller in src/app.ts", () => {
     make();
     make();
     const source = read("src/app.ts");
-    expect(source).toContain("app.useControllers([HomeController, UserController]);");
-    expect(source.match(/import \{ UserController \} from '\.\/controllers\/user\.controller';/g)).toHaveLength(1);
+    expect(source).toContain("app.useControllers([HomeController, UsersController]);");
+    expect(source.match(/import \{ UsersController \} from '\.\/controllers\/users\.controller';/g)).toHaveLength(1);
     expect(hinted()).toBe(false);
   });
 
@@ -603,11 +603,11 @@ describe("make:resource registers its controller in src/app.ts", () => {
   it("prints the line when there is no list, or the name is another controller's", () => {
     app("app.mapGet('/', () => 'hi');");
     make();
-    expect(read("src/app.ts")).not.toContain("UserController");
+    expect(read("src/app.ts")).not.toContain("UsersController");
     expect(hinted()).toBe(true);
 
     vi.mocked(console.log).mockClear();
-    app("app.useControllers([UserController]);", "import { UserController } from './controllers/admin/user.controller';\n");
+    app("app.useControllers([UsersController]);", "import { UsersController } from './controllers/admin/users.controller';\n");
     const before = read("src/app.ts");
     make();
     expect(read("src/app.ts")).toBe(before);
