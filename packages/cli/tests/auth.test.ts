@@ -68,6 +68,7 @@ describe("scaffold:auth", () => {
       "create_role_permissions_table.ts",
       "create_user_roles_table.ts",
       "create_api_keys_table.ts",
+      "create_refresh_tokens_table.ts",
     ]);
     for (const f of [
       "src/auth/jwt.ts",
@@ -112,14 +113,14 @@ describe("scaffold:auth", () => {
     expect(app).toContain("app.useControllers([HomeController, AuthController]);");
 
     expect(read(".env")).toMatch(/^JWT_SECRET=[0-9a-f]{96}$/m);
-    expect(read(".env")).toContain("JWT_EXPIRES_IN=1d");
+    expect(read(".env")).toContain("JWT_EXPIRES_IN=15m");
     expect(read("src/config/openapi.config.ts")).toContain("  routePrefix: '/docs',\n  auth: 'bearer',");
     expect(read("src/database/seeders/database.seeder.ts")).toContain('async run({ call }) {\n    await call("roles");');
   });
 
   it("JWT only, no roles: no RBAC files or tables", async () => {
     expect(await run("scaffold:auth", "--strategy", "jwt", "-y")).toBe(0);
-    expect(migrations()).toEqual(["create_users_table.ts"]);
+    expect(migrations()).toEqual(["create_users_table.ts", "create_refresh_tokens_table.ts"]);
     expect(exists("src/auth/rbac.ts")).toBe(false);
     expect(exists("src/auth/api-keys.ts")).toBe(false);
     expect(read("src/auth/authorization.ts")).not.toContain("roles");
@@ -152,6 +153,8 @@ describe("scaffold:auth", () => {
     expect(read("src/services/auth.service.ts")).toContain("return { api_key: key, user };");
     expect(read("src/config/openapi.config.ts")).toContain("auth: 'apiKey'");
     expect(exists("src/auth/jwt.ts")).toBe(false);
+    expect(exists("src/auth/refresh-tokens.ts")).toBe(false);
+    expect(read("src/controllers/auth.controller.ts")).not.toContain("/refresh");
     expect(read(".env")).not.toContain("JWT_SECRET");
   });
 
@@ -356,6 +359,82 @@ export default defineMigration({
     expect(await run("scaffold:auth", "--social", "myspace", "-y")).toBe(1);
     expect(await run("scaffold:auth", "--social", ",", "-y")).toBe(1);
     expect(exists("src/auth/social.ts")).toBe(false);
+  });
+});
+
+describe("scaffold:auth refresh tokens", () => {
+  it("adds refresh, logout and logout-all, with refresh rate-limited", async () => {
+    expect(await run("scaffold:auth", "--strategy", "jwt", "-y")).toBe(0);
+    const controller = read("src/controllers/auth.controller.ts");
+    expect(controller).toMatch(/@Post\("\/refresh"\)\n\s*@RateLimit\(/);
+    expect(controller).toMatch(/@Post\("\/logout"\)\n\s*@RateLimit\(/);
+    expect(controller).toMatch(/@Authorized\(\)\n\s*@Post\("\/logout-all"\)/);
+    expect(read("src/models/refresh-token.model.ts")).toContain("delete json.token_hash;");
+    expect(read("src/auth/refresh-tokens.ts")).toContain('createHash("sha256")');
+    // Nothing for mails unless asked for.
+    expect(exists("src/services/account.service.ts")).toBe(false);
+    expect(read("src/app.ts")).not.toContain("useMail");
+  });
+
+  it("signs out everywhere when a social sign-in claims an account", async () => {
+    expect(await run("scaffold:auth", "--strategy", "jwt", "--social", "github", "-y")).toBe(0);
+    expect(read("src/services/social-auth.service.ts")).toContain("await revokeAllSignIns(user.id!);");
+  });
+
+  it("writes a test only when the app has route tests", async () => {
+    await run("scaffold:auth", "--strategy", "jwt", "-y");
+    expect(exists("test/auth-flows.e2e-spec.ts")).toBe(false);
+    write("vitest.e2e.config.mts", "export default {};\n");
+    expect(await run("scaffold:auth", "--strategy", "jwt", "-y", "-f")).toBe(0);
+    expect(read("test/auth-flows.e2e-spec.ts")).toContain('describe("refresh and logout"');
+    expect(read("test/auth-flows.e2e-spec.ts")).not.toContain("Mailer");
+  });
+});
+
+describe("scaffold:auth --password-reset and --verify-email", () => {
+  it("adds the tables, mails, routes, useMail() and APP_URL", async () => {
+    expect(await run("scaffold:auth", "--strategy", "both", "--password-reset", "--verify-email", "-y")).toBe(0);
+    expect(migrations()).toContain("create_auth_tokens_table.ts");
+    const controller = read("src/controllers/account.controller.ts");
+    for (const route of ["/forgot-password", "/reset-password", "/verify-email"]) {
+      expect(controller).toMatch(new RegExp(`@Post\\("${route}"\\)\\n\\s*@RateLimit\\(`));
+    }
+    expect(controller).toMatch(/@Authorized\(\)\n\s*@Post\("\/verify-email\/resend"\)\n\s*@RateLimit\(/);
+    const service = read("src/services/account.service.ts");
+    // The mail goes to the address on file, after the answer.
+    expect(service).toContain("const to = user.email!;");
+    expect(service).toContain("await revokeAllSignIns(user.id!);");
+    expect(service).toContain("ApiKey.where");
+    expect(read("src/services/auth.service.ts")).toContain("this.account.sendVerification(user);");
+    const links = read("src/auth/links.ts");
+    expect(links).toContain("process.env.APP_URL");
+    expect(links).not.toMatch(/headers|request\./);
+    const app = read("src/app.ts");
+    expect(app).toContain("app.useMail();");
+    expect(app).not.toContain("import { useMail }");
+    expect(app).toContain("[HomeController, AuthController, AccountController]");
+    expect(read(".env")).toContain("APP_URL=http://localhost:4000");
+  });
+
+  it("adds only what was asked for", async () => {
+    expect(await run("scaffold:auth", "--strategy", "jwt", "--password-reset", "-y")).toBe(0);
+    expect(exists("src/mail/reset-password.mail.ts")).toBe(true);
+    expect(exists("src/mail/verify-email.mail.ts")).toBe(false);
+    expect(read("src/controllers/account.controller.ts")).not.toContain("verify-email");
+    expect(read("src/services/auth.service.ts")).not.toContain("AccountService");
+  });
+
+  it("adds email_verified_at to an existing users table", async () => {
+    await run("make:model", "User", "--fields", "name,email:unique,password", "-y");
+    expect(await run("scaffold:auth", "--strategy", "jwt", "--verify-email", "-y")).toBe(0);
+    const alter = fs.readdirSync(path.join(tmp, "src/database/migrations")).find((f) => f.includes("add_auth_columns"))!;
+    expect(read("src/database/migrations", alter)).toContain('table.timestamp("email_verified_at").nullable();');
+  });
+
+  it("explains why API keys alone don't support them", async () => {
+    expect(await run("scaffold:auth", "--strategy", "api-key", "--password-reset", "-y")).toBe(1);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("--password-reset needs --strategy jwt or both"));
+    expect(exists("src/auth")).toBe(false);
   });
 });
 

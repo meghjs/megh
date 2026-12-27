@@ -58,7 +58,7 @@ describe("strict type-checking in new apps", () => {
     makeEvent("SignedUp", { cwd: root });
     makeListener("Welcome", { cwd: root, event: "SignedUp" });
     makeFeature("shop", { cwd: root });
-    await scaffoldAuth({ cwd: root, strategy: "both", roles: "multiple", permissions: true, yes: true } as never);
+    await scaffoldAuth({ cwd: root, strategy: "both", roles: "multiple", permissions: true, passwordReset: true, verifyEmail: true } as never);
     // A real app has @types/jsonwebtoken; `npm run smoke` checks with it.
     fs.writeFileSync(path.join(root, "src", "jwt.d.ts"), "declare module 'jsonwebtoken' {\n  export type SignOptions = { expiresIn?: any };\n  export const sign: any;\n  export const verify: any;\n}\n");
     const good = await typecheck(root);

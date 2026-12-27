@@ -14,6 +14,10 @@ export interface AuthPlan {
   permissions: boolean;
   /** Social sign-in providers (`--social`), in order. Empty without. */
   social: SocialProvider[];
+  /** `--password-reset`: forgot-password and reset-password routes. */
+  passwordReset: boolean;
+  /** `--verify-email`: a mail that confirms a new user's address. */
+  verifyEmail: boolean;
   /** The app's `setGlobalPrefix()`, e.g. `/api`; `""` without. */
   routePrefix?: string;
   /** Columns of the users table. */
@@ -42,6 +46,8 @@ export const usesSocial = (p: AuthChoice) => p.social.length > 0;
 
 export const usesJwt = (p: AuthChoice) => p.strategy === "jwt" || p.strategy === "both";
 export const usesApiKeys = (p: AuthChoice) => p.strategy === "api-key" || p.strategy === "both";
+/** Mails links with single-use tokens. */
+export const usesAccount = (p: AuthChoice) => p.passwordReset || p.verifyEmail;
 export const usesRoles = (p: AuthChoice) => p.roles !== "none";
 
 /** Import paths between the generated files, relative to each file. */
@@ -64,7 +70,8 @@ export function renderJwt(): string {
 
 /**
  * HS256 access tokens signed with JWT_SECRET, valid for JWT_EXPIRES_IN
- * (default "1d"). Both are read from .env.
+ * (default "15m"). Both are read from .env. A token can't be taken back before
+ * it expires, so keep the time short: clients get a new one at /auth/refresh.
  */
 
 function secret(): string {
@@ -76,7 +83,7 @@ function secret(): string {
 }
 
 export function tokenLifetime(): string {
-  return process.env.JWT_EXPIRES_IN || "1d";
+  return process.env.JWT_EXPIRES_IN || "15m";
 }
 
 export function signToken(userId: number): string {
@@ -340,6 +347,7 @@ export function renderRolesSeeder(plan: AuthPlan, p: Paths, seederFile: string):
 export function renderAuthDto(plan: AuthPlan): string {
   const api = usesApiKeys(plan);
   const name = plan.userColumns.has("name");
+  const jwt = usesJwt(plan);
   const validators = ["IsEmail", "IsString", "MaxLength", "MinLength", ...(api ? ["IsDate", "IsOptional", "Type"] : [])].sort();
   return lines(
     `import { ${validators.join(", ")} } from "@meghjs/core";`,
@@ -365,6 +373,16 @@ export function renderAuthDto(plan: AuthPlan): string {
     `  @IsString()`,
     `  password!: string;`,
     `}`,
+    jwt &&
+      lines(
+        ``,
+        `/** \`POST /auth/refresh\` and \`POST /auth/logout\` */`,
+        `export class RefreshTokenDto {`,
+        `  @IsString()`,
+        `  @MaxLength(100)`,
+        `  refresh_token!: string;`,
+        `}`,
+      ),
     api &&
       lines(
         ``,
@@ -391,6 +409,7 @@ export function renderAuthService(plan: AuthPlan, p: Paths): string {
   const cols = plan.userColumns;
   const coreImports = ["AppService", "BadRequestException", "Hash", "UnauthorizedException", ...(api ? ["NotFoundException"] : [])].sort();
   const dtos = ["LoginDto", "RegisterDto", ...(api ? ["CreateApiKeyDto"] : [])].sort();
+  const active = cols.has("is_active");
   const createFields = [cols.has("name") && "name: input.name", "email: input.email", "password: await this.hash.make(input.password)"]
     .filter(Boolean)
     .join(", ");
@@ -400,15 +419,25 @@ export function renderAuthService(plan: AuthPlan, p: Paths): string {
     api && `import { ApiKey } from "${p.rel(file, "src/models/api-key.model.ts")}";`,
     `import { ${dtos.join(", ")} } from "${p.rel(file, "src/dtos/auth.dto.ts")}";`,
     jwt && `import { signToken, tokenLifetime } from "${p.rel(file, "src/auth/jwt.ts")}";`,
+    jwt &&
+      `import { issueRefreshToken, revokeAllSignIns, revokeSignIn, rotateRefreshToken } from "${p.rel(file, "src/auth/refresh-tokens.ts")}";`,
     api && `import { generateApiKey } from "${p.rel(file, "src/auth/api-keys.ts")}";`,
     usesRoles(plan) && `import { assignRole } from "${p.rel(file, "src/auth/rbac.ts")}";`,
+    plan.verifyEmail && `import { AccountService } from "${p.rel(file, "src/services/account.service.ts")}";`,
     ``,
     usesRoles(plan) && `/** Role given to users who register (created by the roles seeder). */`,
     usesRoles(plan) && `const DEFAULT_ROLE = "user";`,
     usesRoles(plan) && ``,
     `@AppService`,
     `export class AuthService {`,
-    `  constructor(private readonly hash: Hash) {}`,
+    plan.verifyEmail
+      ? lines(
+          `  constructor(`,
+          `    private readonly hash: Hash,`,
+          `    private readonly account: AccountService,`,
+          `  ) {}`,
+        )
+      : `  constructor(private readonly hash: Hash) {}`,
     ``,
     `  async register(input: RegisterDto) {`,
     `    if (await User.findBy("email", input.email)) {`,
@@ -416,6 +445,7 @@ export function renderAuthService(plan: AuthPlan, p: Paths): string {
     `    }`,
     `    const user = await User.create({ ${createFields} });`,
     usesRoles(plan) && `    await assignRole(user, DEFAULT_ROLE);`,
+    plan.verifyEmail && `    this.account.sendVerification(user);`,
     `    return this.issue(user);`,
     `  }`,
     ``,
@@ -448,9 +478,41 @@ export function renderAuthService(plan: AuthPlan, p: Paths): string {
       ),
     jwt
       ? lines(
-          `  /** A signed-in response: an access token for the Authorization header. */`,
+          `  /** A new access token for a refresh token, which works once: the answer has the next one. */`,
+          `  async refresh(refreshToken: string) {`,
+          `    const next = await rotateRefreshToken(refreshToken);`,
+          `    const user = next && (await User.find(next.userId));`,
+          `    if (!next || !user${active ? " || user.is_active === false" : ""}) {`,
+          `      throw new UnauthorizedException("Your session has ended. Sign in again.");`,
+          `    }`,
+          `    return this.respond(user, next.token);`,
+          `  }`,
+          ``,
+          `  /** End the sign-in a refresh token belongs to. Its access token works until it expires. */`,
+          `  async logout(refreshToken: string) {`,
+          `    await revokeSignIn(refreshToken);`,
+          `    return { message: "Signed out." };`,
+          `  }`,
+          ``,
+          `  /** End every sign-in of the user, on all devices. */`,
+          `  async logoutAll(user: Row<User>) {`,
+          `    await revokeAllSignIns(user.id!);`,
+          `    return { message: "Signed out everywhere." };`,
+          `  }`,
+          ``,
+          `  /** Sign the user in: an access token for the Authorization header, and a refresh token. */`,
           `  ${usesSocial(plan) ? "" : "private "}async issue(user: Row<User>) {`,
-          `    return { token_type: "Bearer", access_token: signToken(user.id!), expires_in: tokenLifetime(), user };`,
+          `    return this.respond(user, await issueRefreshToken(user.id!));`,
+          `  }`,
+          ``,
+          `  private respond(user: Row<User>, refreshToken: string) {`,
+          `    return {`,
+          `      token_type: "Bearer",`,
+          `      access_token: signToken(user.id!),`,
+          `      expires_in: tokenLifetime(),`,
+          `      refresh_token: refreshToken,`,
+          `      user,`,
+          `    };`,
           `  }`,
         )
       : lines(
@@ -497,7 +559,8 @@ export function renderAuthController(plan: AuthPlan, p: Paths): string {
   const file = "src/controllers/auth.controller.ts";
   const api = usesApiKeys(plan);
   const core = ["Controller", "AuthUser", "Authorized", "Body", "Get", "Post", "RateLimit", ...(api ? ["Delete", "Param"] : [])].sort();
-  const dtos = ["LoginDto", "RegisterDto", ...(api ? ["CreateApiKeyDto"] : [])].sort();
+  const jwt = usesJwt(plan);
+  const dtos = ["LoginDto", "RegisterDto", ...(jwt ? ["RefreshTokenDto"] : []), ...(api ? ["CreateApiKeyDto"] : [])].sort();
   return lines(
     `import { ${core.join(", ")}, type Row } from "@meghjs/core";`,
     `import { ${dtos.join(", ")} } from "${p.rel(file, "src/dtos/auth.dto.ts")}";`,
@@ -525,6 +588,28 @@ export function renderAuthController(plan: AuthPlan, p: Paths): string {
     `  login(@Body() body: LoginDto) {`,
     `    return this.authService.login(body);`,
     `  }`,
+    jwt &&
+      lines(
+        ``,
+        `  @Post("/refresh")`,
+        `  @RateLimit({ max: 30, window: "1m" })`,
+        `  refresh(@Body() body: RefreshTokenDto) {`,
+        `    return this.authService.refresh(body.refresh_token);`,
+        `  }`,
+        ``,
+        `  /** Needs no access token, since that may have expired. */`,
+        `  @Post("/logout")`,
+        `  @RateLimit({ max: 30, window: "1m" })`,
+        `  logout(@Body() body: RefreshTokenDto) {`,
+        `    return this.authService.logout(body.refresh_token);`,
+        `  }`,
+        ``,
+        `  @Authorized()`,
+        `  @Post("/logout-all")`,
+        `  logoutAll(@AuthUser() user: Row<User>) {`,
+        `    return this.authService.logoutAll(user);`,
+        `  }`,
+      ),
     ``,
     `  @Authorized()`,
     `  @Get("/me")`,
@@ -602,6 +687,7 @@ export function renderSocialService(plan: AuthPlan, p: Paths): string {
   const verifiedAt = cols.has("email_verified_at");
   const roles = usesRoles(plan);
   const api = usesApiKeys(plan);
+  const jwt = usesJwt(plan);
   const core = ["AppService", "UnauthorizedException", ...(passwordNullable ? [] : ["Hash"])].sort();
   const createFields = [
     cols.has("name") && "name: profile.name ?? email ?? `${profile.provider} user`",
@@ -617,6 +703,7 @@ export function renderSocialService(plan: AuthPlan, p: Paths): string {
     `import { SocialAccount } from "${p.rel(file, "src/models/social-account.model.ts")}";`,
     `import { User } from "${p.rel(file, "src/models/user.model.ts")}";`,
     roles && `import { assignRole } from "${p.rel(file, "src/auth/rbac.ts")}";`,
+    jwt && `import { revokeAllSignIns } from "${p.rel(file, "src/auth/refresh-tokens.ts")}";`,
     ``,
     roles && `/** Role given to users who sign up with a provider (created by the roles seeder). */`,
     roles && `const DEFAULT_ROLE = "user";`,
@@ -625,7 +712,7 @@ export function renderSocialService(plan: AuthPlan, p: Paths): string {
     ` * The user behind a social sign-in:`,
     ` * 1. An account already linked (provider + provider_id): its user.`,
     ` * 2. An email the provider has verified, of an existing user: linked to that user.`,
-    ` *    If that user's own email was never verified, its password${api ? " and API keys" : ""} stop`,
+    ` *    If that user's own email was never verified, its password, sign-ins${api ? " and API keys" : ""} stop`,
     ` *    working: someone could have registered the address before its owner did.`,
     ` * 3. An email the provider has NOT verified, of an existing user: refused. Linking`,
     ` *    it would let anyone who adds that address at the provider take the account.`,
@@ -672,6 +759,7 @@ export function renderSocialService(plan: AuthPlan, p: Paths): string {
     verifiedAt && `    user.email_verified_at = new Date();`,
     `    await user.save();`,
     api && `    await ApiKey.where("user_id", user.id!).whereNull("revoked_at").update({ revoked_at: new Date() });`,
+    jwt && `    await revokeAllSignIns(user.id!);`,
     `    return user;`,
     `  }`,
     ``,
