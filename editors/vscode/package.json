@@ -2,7 +2,7 @@
   "name": "megh-view",
   "displayName": "MeghJs",
   "description": "Highlighting, completion (HTML, components, view variables), hover, formatting and validation for Megh view templates (.megh.html).",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "TareqHossain",
   "author": "Tareq Hossain",
   "license": "MIT",

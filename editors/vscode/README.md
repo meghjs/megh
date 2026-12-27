@@ -57,7 +57,8 @@ folding for block directives, and snippets (`@ifelse`, `@extends` page,
 `@react` island, `form:method`, `form:upload`, ...).
 
 **TypeScript snippets.** Type `megh-` at the start of a line in a `.ts` file.
-They use the names in Megh 0.11.
+They use the names in Megh 0.11: on 0.10, `megh-middleware`, `megh-interceptor`,
+`megh-listener` and `megh-queue` insert names your version doesn't have.
 
 | Snippets | Insert |
 | --- | --- |
