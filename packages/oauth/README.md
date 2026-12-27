@@ -227,7 +227,7 @@ async callback(@Param("provider") p: string) {
   const { profile, returnTo, codeChallenge } = await this.oauth.callback(p);
   const user = await this.users.findOrCreateFromOAuth(profile);
   const code = await this.oauth.issueCode({ userId: user.id }, { codeChallenge });
-  return Results.Redirect(`${returnTo}?code=${code}`);
+  return Results.Redirect(`${returnTo}?code=${code}`, { allowExternal: true });
 }
 
 // The SPA POSTs { code, codeVerifier }.

@@ -208,7 +208,7 @@ when a part of the path is missing:
 
 ```html
 @isset(user.profile.avatarUrl)
-  <img src="{{ user.profile.avatarUrl }}">
+  <img src="@url(user.profile.avatarUrl)">
 @endisset
 ```
 
@@ -228,7 +228,26 @@ For attributes that are on or off, wrap them in `@if`:
 <button @if(saving) disabled @endif>Save</button>
 ```
 
-Always quote attribute values: escaping is only safe inside quotes.
+Always quote attribute values: escaping is only safe inside quotes. In
+`title={{ name }}`, a name with a space in it can add attributes of its own.
+
+### Links and images {#urls}
+
+Use `@url()` in `href` and `src` when the whole URL comes from data, such as
+a website in a user's profile:
+
+```html
+<a href="@url(user.website)">Website</a>
+<img src="@url(user.avatarUrl)" alt="">
+```
+
+`{{ }}` isn't enough there. Escaping doesn't change `javascript:alert(1)`, so
+a click would run it on your page. `@url()` prints `#` instead of a URL whose
+scheme isn't `http`, `https`, `mailto` or `tel`. Relative URLs pass, and so do
+`data:` URLs of PNG, GIF, JPEG, WebP and AVIF images. The output is escaped.
+
+`@url()` doesn't check which site a link goes to. When your template writes
+the start of the URL, as in `/todos/{{ todo.id }}`, `{{ }}` is fine.
 
 ## Loops
 
@@ -863,8 +882,9 @@ describe('home page', () => {
 - **Templates are code.** `{{ }}` runs JavaScript. Never compile templates
   written by users.
 - **Escaping is for HTML.** `{{ }}` is safe in text and in quoted attributes.
-  It isn't safe in `href` (check for `javascript:` URLs), inside `<script>`
-  (use `@json`), in unquoted attributes or in `style`.
+  It isn't safe for a whole URL in `href` or `src` (use [`@url`](#urls)),
+  inside `<script>` (use `@json`), in unquoted attributes, in `style`, or in
+  attributes that hold code, such as `onclick`.
 
 ## Cheat sheet {#syntax}
 
@@ -883,6 +903,7 @@ describe('home page', () => {
 | `@break` `@continue` / `@break(cond)` `@continue(cond)`                                            | Loop control                                                               |
 | `@js(const x = 1)` / `@js … @endjs`                                                                | Inline JavaScript block                                                    |
 | `@json(value)`                                                                                     | Escaped JSON safe inside `<script>`                                        |
+| `@url(value)`                                                                                      | URL for `href` or `src`; `#` if its scheme could run code                  |
 | `@csrf` `@method('PUT')`                                                                           | Hidden form inputs (`@csrf` needs `useCsrf()`), see [Forms](#forms)        |
 | `@auth` … `@else` … `@endauth` / `@guest` … `@endguest`                                            | Logged in or not, per `useAuthentication()`                                |
 | `@session('status')` … `{{ value }}` … `@endsession`                                               | Flashed or stored session value, only when set                             |

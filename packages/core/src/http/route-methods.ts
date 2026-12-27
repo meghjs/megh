@@ -127,7 +127,8 @@ export const RESPONSE_HEADERS_META_KEY = Symbol.for("megh:response-headers");
 
 /**
  * Redirect to `url` instead of sending the handler's return value. The
- * handler can override both by returning `{ url, statusCode }`.
+ * handler can override both by returning `{ url, statusCode }`; a returned
+ * URL must be on this site, unless `allowExternal: true` is returned with it.
  *
  *   @Get("/docs")
  *   @Redirect("https://docs.example.com", 301)

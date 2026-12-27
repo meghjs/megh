@@ -22,5 +22,6 @@ export type {
 } from "./rate-limit";
 export { CsrfException, SkipCsrf, csrfToken } from "./csrf";
 export type { CsrfOptions } from "./csrf";
+export { sameSitePath } from "./urls";
 export { Gate, gate } from "./gate";
 export type { GateCheck } from "./gate";

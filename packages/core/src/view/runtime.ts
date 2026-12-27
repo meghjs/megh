@@ -4,6 +4,7 @@ import { currentSession } from "../http/session";
 import { nonceAttribute } from "../security/csp-nonce";
 import { gate } from "../security/gate";
 import { currentCsrfToken } from "../security/csrf";
+import { safeUrl } from "../security/urls";
 import { currentVite } from "../vite/vite";
 
 /** Marks a string as already-safe HTML so `{{ }}` does not escape it again. */
@@ -106,6 +107,12 @@ export class RenderContext {
 
   raw(value: unknown) {
     return value == null ? "" : String(value);
+  }
+
+  /** `@url(value)`: a URL for `href` or `src`, without schemes that run code. */
+  url(value: unknown) {
+    // Always escaped, also an HtmlString: its entities would hide a scheme.
+    return escapeHtml(safeUrl(value));
   }
 
   html(value: unknown) {

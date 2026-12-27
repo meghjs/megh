@@ -266,6 +266,8 @@ describe("scaffold:auth --social", () => {
     expect(service).not.toContain("ApiKey");
 
     const controller = read("src/controllers/social-auth.controller.ts");
+    // returnTo may be on OAUTH_RETURN_ORIGINS, another site.
+    expect(controller).toContain('Results.Redirect(withCode(returnTo ?? "/", code), { allowExternal: true })');
     for (const route of ['@Get("/:provider")', '@Get("/:provider/callback")', '@Post("/:provider/callback")', '@Post("/social/exchange")', '@Post("/:provider/token")']) {
       expect(controller).toContain(route);
     }

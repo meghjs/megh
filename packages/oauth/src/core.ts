@@ -14,6 +14,7 @@ export {
   createContextKey,
   definePlugin,
   requestContext,
+  sameSitePath,
 } from "@meghjs/core";
 export type { PluginContext } from "@meghjs/core";
 export { SystemUseError } from "@meghjs/core/internal";

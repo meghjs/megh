@@ -13,6 +13,7 @@ import {
   requestContext,
 } from "../observability/request-context";
 import { parseWindow } from "../security/rate-limit";
+import { sameSitePath } from "../security/urls";
 import type { ErrorContext } from "../errors/exception-filter";
 
 // ─── Options ─────────────────────────────────────────────────────────────────
@@ -289,12 +290,12 @@ export class MeghSession {
       delete this.values[INTENDED_KEY];
       this._dirty = true;
     }
-    return typeof url === "string" && isLocalPath(url) ? url : fallback;
+    return sameSitePath(url) ?? fallback;
   }
 
   /** @internal Remember the URL to come back to after login. */
   rememberIntended(url: string) {
-    if (!isLocalPath(url)) return;
+    if (!sameSitePath(url)) return;
     this.values[INTENDED_KEY] = url;
     this._dirty = true;
   }
@@ -387,11 +388,6 @@ function assertKey(key: string) {
       `[Megh] Invalid session key ${JSON.stringify(key)}. Keys starting with "__" are reserved.`,
     );
   }
-}
-
-/** `/path?query`, not `//host` or `/\host`, which browsers treat as another site. */
-function isLocalPath(url: string) {
-  return /^\/(?![/\\])/.test(url) && !/[\r\n]/.test(url);
 }
 
 function newSessionId() {
@@ -490,7 +486,7 @@ function wantsHtml(request: FastifyRequest) {
  * becomes a redirect to the login page.
  */
 export function loginRedirectFilter(loginPath: string) {
-  if (typeof loginPath !== "string" || !isLocalPath(loginPath)) {
+  if (!sameSitePath(loginPath)) {
     throw new SystemUseError(
       `[Megh] Session loginPath must be a path on this site, such as "/login"; got ${JSON.stringify(loginPath)}.`,
     );

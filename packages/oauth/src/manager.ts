@@ -6,6 +6,7 @@ import {
   SystemUseError,
   createContextKey,
   requestContext,
+  sameSitePath,
   type RedirectResult,
 } from "./core";
 import { codeKey } from "./codes";
@@ -180,7 +181,7 @@ export class OAuthManager {
         },
       ),
     );
-    return Results.Redirect(url.toString(), 302);
+    return Results.Redirect(url.toString(), { allowExternal: true });
   }
 
   /**
@@ -735,15 +736,4 @@ export function returnTarget(
   }
   if (url.username || url.password) return undefined;
   return origins.has(url.origin) ? url.toString() : undefined;
-}
-
-/** `value` if it's a path on this site, else `undefined`. */
-export function sameSitePath(value: unknown): string | undefined {
-  if (typeof value !== "string" || value.length > 2048) return undefined;
-  if (!value.startsWith("/") || value.startsWith("//")) return undefined;
-  // Browsers treat "\" like "/", so "/\evil.com" is another host.
-  if (value.includes("\\")) return undefined;
-  // Control characters (tab, newline) are stripped by browsers too.
-  if (/[\u0000-\u001f\u007f]/.test(value)) return undefined;
-  return value;
 }

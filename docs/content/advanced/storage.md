@@ -345,7 +345,7 @@ private file straight from the bucket:
 @Get('/invoices/:id')
 async download(@Param('id') id: string) {
   const url = await this.storage.disk('s3').temporaryUrl(`invoices/${id}.pdf`, 300);
-  return Results.Redirect(url);
+  return Results.Redirect(url, { allowExternal: true }); // the bucket is another site
 }
 ```
 

@@ -27,7 +27,6 @@ import {
   type OAuthOptions,
 } from "./index";
 import { seal } from "./crypto";
-import { sameSitePath } from "./manager";
 import { FakeProvider } from "./testing/fake-provider";
 
 const SECRET = "x".repeat(32);
@@ -568,24 +567,5 @@ describe("useOAuth", () => {
     const enable = make({});
     enable();
     expect(enable).toThrow(/already on/);
-  });
-});
-
-describe("sameSitePath", () => {
-  it("keeps paths on this site and drops everything else", () => {
-    expect(sameSitePath("/a/b?c=1#d")).toBe("/a/b?c=1#d");
-    for (const bad of [
-      "https://evil.example",
-      "//evil.example",
-      "/\\evil.example",
-      "javascript:alert(1)",
-      "/\tevil",
-      "relative",
-      "",
-      undefined,
-      42,
-    ]) {
-      expect(sameSitePath(bad)).toBeUndefined();
-    }
   });
 });

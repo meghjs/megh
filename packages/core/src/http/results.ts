@@ -7,6 +7,7 @@
 import type { Readable } from "stream";
 import { ViewResult } from "../view/result";
 import { InertiaResult, type InertiaProps } from "../inertia/result";
+import { assertSameSite } from "../security/urls";
 
 /**
  * Non-enumerable marker the router reads to pick the response status code for
@@ -236,21 +237,69 @@ export class OkStream extends HttpResult<Readable> {
   }
 }
 
-/** A redirect: `Location: url` with a 3xx status (302 unless given). */
+/** Options of `Results.Redirect`. */
+export type RedirectResultOptions = {
+  /** 301, 302, 303, 307 or 308. Defaults to 302. */
+  statusCode?: number;
+  /**
+   * Allow a URL on another site. Defaults to `false`. Only for URLs your app
+   * chose or checked: with one from the request, a link to your site can send
+   * users to a phishing page.
+   */
+  allowExternal?: boolean;
+};
+
+/**
+ * A redirect: `Location: url` with a 3xx status (302 unless given). Throws
+ * for a URL on another site, unless `allowExternal` is set.
+ */
 export class RedirectResult extends HttpResult<undefined> {
   readonly body = undefined;
+  readonly statusCode: number;
   constructor(
     public readonly url: string,
-    public readonly statusCode: number = 302,
+    options: number | RedirectResultOptions = {},
   ) {
     super();
+    const { statusCode = 302, allowExternal = false } =
+      typeof options === "number" ? { statusCode: options } : options;
+    this.statusCode = statusCode;
     if (!Number.isInteger(statusCode) || statusCode < 300 || statusCode > 399) {
       throw new Error(
         `[Megh] Results.Redirect expects a 3xx status code, got ${statusCode}.`,
       );
     }
+    if (!allowExternal) assertSameSite(url, "Results.Redirect");
     this.headers.location = url;
   }
+}
+
+/**
+ * @internal Where a `@Redirect` route goes: the `{ url, statusCode }` its
+ * handler returned, else the decorator's own. The decorator's URL is written
+ * in the code, so it may be on another site; a returned one may not, unless
+ * the handler also returns `allowExternal: true`.
+ */
+export function redirectTarget(
+  returned: unknown,
+  fallback: { url: string; statusCode: number },
+): { url: string; statusCode: number } {
+  const own = (returned ?? {}) as {
+    url?: unknown;
+    statusCode?: unknown;
+    allowExternal?: unknown;
+  };
+  let url = fallback.url;
+  if (typeof own.url === "string") {
+    if (own.allowExternal !== true) assertSameSite(own.url, "@Redirect");
+    url = own.url;
+  }
+  return {
+    url,
+    statusCode: Number.isInteger(own.statusCode)
+      ? (own.statusCode as number)
+      : fallback.statusCode,
+  };
 }
 
 /**
@@ -270,6 +319,7 @@ export class RedirectResult extends HttpResult<undefined> {
  *   return Results.File("reports/q1.pdf");  // shown inline
  *   return Results.Download(buffer, "export.csv");  // downloaded
  *   return Results.Redirect("/login");  // 302 Location: /login
+ *   return Results.Redirect(url, { allowExternal: true });  // another site
  *   return Results.OkStream(stream, { contentType: "text/csv" });
  *
  * Every one of these takes `.header(name, value)`.
@@ -391,9 +441,16 @@ export class Results {
   static Inertia(component: string, props?: InertiaProps): InertiaResult {
     return new InertiaResult(component, props);
   }
-  /** Redirect to `url`: 302 by default, or `statusCode` (301, 303, 307, 308). */
-  static Redirect(url: string, statusCode = 302): RedirectResult {
-    return new RedirectResult(url, statusCode);
+  /**
+   * Redirect within this site: 302 by default, or the given status code (301,
+   * 303, 307, 308). A URL on another site throws, unless `allowExternal` is
+   * set. For a URL from the request, see `sameSitePath()`.
+   */
+  static Redirect(
+    url: string,
+    options?: number | RedirectResultOptions,
+  ): RedirectResult {
+    return new RedirectResult(url, options);
   }
 }
 

@@ -38,6 +38,7 @@ export const DIRECTIVES: Record<string, DirectiveDoc> = {
   js: { syntax: '@js(const x = 1)\n@js … @endjs', doc: 'Raw JavaScript, run while rendering.' },
   endjs: { syntax: '@endjs', doc: 'Closes `@js`.' },
   json: { syntax: '@json(value)', doc: 'Prints `value` as JSON that is safe inside `<script>`.', args: '${1:value}' },
+  url: { syntax: '@url(value)', doc: 'Prints a URL for `href` or `src`. A scheme that could run code, such as `javascript:`, becomes `#`. Needs @meghjs/core 0.11.', args: '${1:value}' },
   csrf: { syntax: '@csrf', doc: 'Hidden `_token` input, checked by `app.useCsrf()`.' },
   vite: {
     syntax: "@vite('frontend/app.ts')",
