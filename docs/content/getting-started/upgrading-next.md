@@ -1,6 +1,6 @@
 ---
 title: Upcoming changes
-description: "Changes since 0.10.3 that will ship in 0.11.0: redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, sameSitePath() for redirect targets from the request, @url() for links in views."
+description: "Changes since 0.10.3 that will ship in 0.11.0: redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, @Returns() to send only the fields of a DTO, sameSitePath() for redirect targets from the request, @url() for links in views."
 ---
 
 # Upcoming changes
@@ -96,6 +96,14 @@ A directive you registered as `url` still replaces the built-in one.
 
 ## New
 
+- **`@Returns(Dto)`** on a route sends only the fields the DTO declares, also in
+  nested objects, arrays and pages, and documents it in OpenAPI.
+  `@ApiResponse` still only documents. See
+  [Filtering responses](/core-concept/validation#returns).
+- **`make:resource`** and `make:controller --model` write a response DTO
+  (`UserDto`) and use `@Returns` with it. Existing controllers don't change. If
+  you generate a controller for a DTO file from an older version, add `UserDto`
+  to that file first.
 - **`sameSitePath(value)`** returns `value` if it's a path on your site, else
   `undefined`. See
   [Redirects to other sites](/getting-started/usage#redirects-to-other-sites).

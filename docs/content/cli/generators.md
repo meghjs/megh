@@ -133,7 +133,7 @@ Generates a complete REST resource for a [Megh ORM](/advanced/orm) model:
 | File | Contents |
 |------|----------|
 | `src/models/user.model.ts` | Reused if it exists; otherwise built from the migration that creates `users` (as `make:model` does) |
-| `src/dtos/user.dto.ts` | `CreateUserDto`, `UpdateUserDto` (every field optional) and `ListUsersQuery` (`page`, `perPage`) |
+| `src/dtos/user.dto.ts` | `CreateUserDto`, `UpdateUserDto` (every field optional), `UserDto` (the fields a response has) and `ListUsersQuery` (`page`, `perPage`) |
 | `src/services/user.service.ts` | `findAll`, `paginate`, `find`, `findOrFail`, `create`, `update`, `delete` |
 | `src/controllers/user.controller.ts` | `GET /users`, `GET /users/:id`, `POST /users`, `PUT /users/:id`, `DELETE /users/:id` |
 | `src/services/user.service.spec.ts` | A test for each service method, with the model's queries replaced by spies |
@@ -143,6 +143,13 @@ The DTO validators come from the model's fields and the migration's column
 types: `varchar(255)` gets `@MaxLength(255)`, an `email` column `@IsEmail()`,
 nullable columns and columns with a default are optional, and the generated
 primary key and timestamps are left out. A missing row gives a 404.
+
+Routes that return the model use
+[`@Returns(UserDto)`](/core-concept/validation#returns), so only the fields of
+`UserDto` are sent. It lists the model's columns except those in `hidden` and
+those whose name looks secret (`password_hash`, `api_key`, `reset_token`); a
+comment in the file names the ones left out. When you add a column or load a
+relation, add it to `UserDto` too.
 
 If there is neither a model nor a migration for the table, nothing is
 written; create the migration first (`megh make:migration create_users_table`),
@@ -181,7 +188,7 @@ An owner column is a foreign key to `users` (e.g. `user_id:cascade` in
 `--fields`), or a column named `user_id` or `owner_id`. Pass `--owner` for
 another name, such as `author_id`. For an owned resource:
 
-- The owner column is left out of the DTOs, so a client can't choose or
+- The owner column is left out of the create and update DTOs, so a client can't choose or
   change it; sending it is a 400.
 - `create()` stores the signed-in user's id; `update()` never changes the
   owner or the primary key.

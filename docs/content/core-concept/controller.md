@@ -187,9 +187,9 @@ import {
   Post,
   Put,
   Query,
+  Returns,
 } from '@meghjs/core';
-import { User } from '../models/user.model';
-import { CreateUserDto, ListUsersQuery, UpdateUserDto } from '../dtos/user.dto';
+import { CreateUserDto, ListUsersQuery, UpdateUserDto, UserDto } from '../dtos/user.dto';
 import { UserService } from '../services/user.service';
 
 @Controller('/users')
@@ -197,26 +197,26 @@ export class UsersController {
   constructor(private readonly userService: UserService) {}
 
   @Get()
-  @ApiResponse(200, Paginated(User))
+  @Returns(Paginated(UserDto))
   index(@Query() query: ListUsersQuery) {
     return this.userService.paginate(query);
   }
 
   @Get('/:id')
-  @ApiResponse(200, User)
+  @Returns(UserDto)
   @ApiResponse(404)
   show(@Param('id') id: number) {
     return this.userService.findOrFail(id);
   }
 
   @Post()
-  @ApiResponse(200, User)
+  @Returns(UserDto)
   create(@Body() body: CreateUserDto) {
     return this.userService.create(body);
   }
 
   @Put('/:id')
-  @ApiResponse(200, User)
+  @Returns(UserDto)
   @ApiResponse(404)
   update(@Param('id') id: number, @Body() body: UpdateUserDto) {
     return this.userService.update(id, body);

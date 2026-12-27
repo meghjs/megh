@@ -169,6 +169,8 @@ Guide: [Controllers](/core-concept/controller).
 | `All` | decorator | same as `Get` | Handle every HTTP method Fastify supports. |
 | `Route` | decorator | `@Route(method: RouteMethods, pathOrOptions?, options?)` | Generic form of the method decorators above. |
 | `HttpCode` | decorator | `@HttpCode(statusCode: number)` | Status code for a successful response. A returned `Results.*` or `HttpResponse.*` status wins. Throws for codes outside 100–599. |
+| `Returns` | decorator | `@Returns(type: ReturnsType)` | Send only the fields the DTO declares, and document it as the success response. The app doesn't start if the DTO has no declared fields. See [Filtering responses](/core-concept/validation#returns). |
+| `ReturnsType` | type | `Class \| [Class] \| Paginated(Class)` | What `@Returns` accepts. |
 | `Redirect` | decorator | `@Redirect(url: string, statusCode = 302)` | Redirect instead of sending the return value. Returning `{ url, statusCode }` overrides both; a returned URL on another site also needs `allowExternal: true`. Throws for non-3xx codes. |
 | `ResponseHeader` | decorator | `@ResponseHeader(name: string, value: string)` | Set a response header on the route. Stackable. |
 | `Version` | decorator | `@Version(version: string \| string[])` | API version(s) of a controller or route, with `useVersioning()`. |
@@ -286,7 +288,7 @@ class-transformer, if it is installed.
 | Export | Kind | Description |
 | --- | --- | --- |
 | `paginated` | function | `paginated(data: T[], total, page, perPage): Paginated<T>`. Wrap a page of data with its `meta`. |
-| `Paginated` | function and interface | As a type, `{ data: T[]; meta: PaginationMeta }`. As a function, `Paginated(Item)` marks a page of `Item` for OpenAPI: `@ApiResponse(200, Paginated(User))`. |
+| `Paginated` | function and interface | As a type, `{ data: T[]; meta: PaginationMeta }`. As a function, `Paginated(Item)` marks a page of `Item`: `@Returns(Paginated(UserDto))` or `@ApiResponse(200, Paginated(User))`. |
 | `PaginationMeta` | interface | `{ total, page, perPage, lastPage, next, prev }`. |
 | `PageRequest` | interface | `{ page?, perPage? }`, plus the deprecated `limit`, `take` and `skip`. |
 | `normalizePageRequest` | function | Resolve a `PageRequest` into `{ page, perPage, offset }`, with `perPage` capped (default 100) and `page` kept to a safe integer. |
@@ -963,7 +965,7 @@ Guide: [OpenAPI](/microservices/openapi).
 | Export | Kind | Signature / description |
 | --- | --- | --- |
 | `OpenApi` | decorator | `@OpenApi(options: OpenApiOptions)`. Document a controller, route or property. |
-| `ApiResponse` | decorator | `@ApiResponse(status: number, type?: ResponseType \| ApiResponseOptions, description?: string)`. Document a response of a route or every route of a controller. |
+| `ApiResponse` | decorator | `@ApiResponse(status: number, type?: ResponseType \| ApiResponseOptions, description?: string)`. Document a response of a route or every route of a controller. Doesn't change what is sent; `@Returns` does. |
 | `OpenApiProperty` | decorator | `@OpenApiProperty(options?)`. Document a DTO property (`ParamSchema` fields plus `isArray`, `items`, `nullable`, `readOnly`, …). |
 | `OpenApiSchema` | decorator | `@OpenApiSchema()`. Add the class to `components.schemas`. |
 | `OpenApiResponse` | function | Deprecated. `OpenApiResponse(code, model, description?)`. Documents a `{ code, status, data }` wrapper Megh doesn't send. Use `@ApiResponse`. |

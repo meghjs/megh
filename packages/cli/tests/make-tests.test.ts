@@ -171,17 +171,13 @@ describe("names that clash with a @meghjs/core decorator", () => {
     expect(config).toContain("@MeghAppConfig\nexport class AppConfig extends MeghConfig");
   });
 
-  it("aliases the @Post route decorator for a Post model", () => {
+  it("doesn't import a Post model next to the @Post route decorator", () => {
     write("src/database/migrations/20260101000000_create_posts_table.ts", CREATE_USERS.replace('"users"', '"posts"'));
     makeResource("post", { cwd: tmp });
     const controller = read("src", "controllers", "post.controller.ts");
-    expect(controller).toMatch(/import \{[^}]*\bPost as MeghPost\b[^}]*\} from '@meghjs\/core';/);
-    expect(controller).toContain("import { Post } from '../models/post.model';");
-    expect(controller).toContain("@MeghPost()");
-    expect(controller).toContain("Paginated(Post)");
-    expect(controller).not.toMatch(/@Post\b/);
-    // The other decorators are untouched.
-    expect(controller).toContain("@Get('/:id')");
+    expect(controller).toContain("@Returns(Paginated(PostDto))");
+    expect(controller).toContain("@Post()");
+    expect(controller).not.toContain("models/post.model");
   });
 
   it("leaves files without a clash alone", () => {

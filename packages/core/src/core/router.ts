@@ -78,6 +78,7 @@ import { MeghMiddleware } from "../http/middleware";
 import type { FeatureRouteOptions } from "./feature";
 import { REQUEST_METADATA_KEY } from "../http/controller";
 import { HTTP_CODE_META_KEY } from "../http/route-methods";
+import { compileReturns, declaredReturns } from "../http/returns";
 import {
   FileResult,
   HTTP_STATUS_KEY,
@@ -94,6 +95,7 @@ import {
   buildResponses,
   declaredResponses,
   isResponseType,
+  withReturns,
 } from "../openapi/responses";
 import {
   buildRequestBody,
@@ -994,9 +996,37 @@ export class MeghRouter {
                     typeof b.dataType === "function",
                 )?.dataType;
 
+      // @HttpCode on the route; a returned result's own status wins.
+      const _httpCode: number | undefined = Reflect.getMetadata(
+        HTTP_CODE_META_KEY,
+        prototype,
+        method,
+      );
+
+      // @Returns on the route: filter what the handler returns.
+      const _returns = declaredReturns(prototype, method);
+      const _filter =
+        _returns &&
+        compileReturns(_returns.type, `${ctrl.constructor.name}.${method}`);
+      const _send: typeof sendResult = _filter
+        ? (res, result, httpCode) =>
+            res.sent
+              ? res
+              : sendResult(
+                  res,
+                  _filter(result, httpCode ?? res.statusCode),
+                  httpCode,
+                )
+        : sendResult;
+
       // ✅ Normalize params/query/headers into valid JSON Schema
       const routeSchema = buildRouteSchema(schema, bodyClass, {
-        declared: declaredResponses(ctrl.constructor, method),
+        declared: withReturns(
+          declaredResponses(ctrl.constructor, method),
+          _returns?.type,
+          _httpCode,
+          schema?.response,
+        ),
         validates:
           [...allMeta.body, ...allMeta.query].some((p) => p.validatorClass) ||
           [...allMeta.params, ...allMeta.headers].some(
@@ -1066,13 +1096,6 @@ export class MeghRouter {
       );
       const _resolvedMw: MeghMiddleware[] = postAuthMiddlewares.map((m: any) =>
         typeof m === "function" ? Container.get<MeghMiddleware>(m) : m,
-      );
-
-      // @HttpCode on the route; a returned result's own status wins.
-      const _httpCode: number | undefined = Reflect.getMetadata(
-        HTTP_CODE_META_KEY,
-        prototype,
-        method,
       );
 
       // @UseFilters on the route, then the controller, then the feature's.
@@ -1168,7 +1191,8 @@ export class MeghRouter {
         bodyValidators: _bodyValidators,
         paramValidators: _paramValidators,
         headerValidators: _headerValidators,
-        sendResult,
+        filtersResult: !!_filter,
+        sendResult: _send,
         validationError,
       });
       fastPath.onRoute?.(`${ctrl.constructor.name}.${method}`, !!_fastHandler);
@@ -1364,7 +1388,7 @@ export class MeghRouter {
                   .header("location", to.url)
                   .send();
               }
-              return sendResult(res, result, _httpCode);
+              return _send(res, result, _httpCode);
             }),
         });
     }

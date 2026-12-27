@@ -333,7 +333,9 @@ paths where a body reaches a model without one.
 ## Hiding columns from JSON
 
 `toJSON()`, and so every API response, includes a model's columns, loaded
-relations and counts. Keep secrets out with `hidden`:
+relations and counts, unless the route has
+[`@Returns(Dto)`](/core-concept/validation#returns), which sends only the
+fields you list. Keep secrets out of every response with `hidden`:
 
 ```ts
 class User extends Model {

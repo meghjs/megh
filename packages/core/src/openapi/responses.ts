@@ -68,7 +68,8 @@ interface DeclaredResponse extends ApiResponseOptions {
  *
  * The type may be a DTO or MeghORM model class, `[User]` for an array,
  * `Paginated(User)` for a page, or a JSON schema. It's documentation only:
- * what the handler returns is sent unchanged.
+ * what the handler returns is sent unchanged. Use `@Returns()` to also send
+ * only the fields the type declares.
  */
 export function ApiResponse(
   status: number,
@@ -94,6 +95,29 @@ export function declaredResponses(
   const get = (...args: any[]): DeclaredResponse[] =>
     (Reflect as any).getMetadata(RESPONSES_META, ...args) ?? [];
   return [...get(controller), ...get(controller.prototype, method)];
+}
+
+/**
+ * `declared` with a route's `@Returns` type as the success response, under
+ * the status of `@HttpCode`. A success response documented with a type, in an
+ * `@ApiResponse()` or `@OpenApi({ response })`, describes the route better
+ * (another status, the `{ data }` of `Results.Ok()`) and is kept instead.
+ */
+export function withReturns(
+  declared: DeclaredResponse[],
+  type: ResponseType | undefined,
+  status = 200,
+  response?: object,
+): DeclaredResponse[] {
+  const isSuccess = (code: number) => code >= 200 && code < 300;
+  if (
+    type === undefined ||
+    declared.some((r) => isSuccess(r.status) && r.type !== undefined) ||
+    Object.keys(response ?? {}).some((code) => isSuccess(Number(code)))
+  )
+    return declared;
+  const own = declared.find((r) => r.status === status);
+  return [...declared.filter((r) => r !== own), { ...own, status, type }];
 }
 
 function isOptions(value: unknown): value is ApiResponseOptions {

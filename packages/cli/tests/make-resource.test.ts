@@ -103,6 +103,43 @@ describe("make:resource from a migration", () => {
     expect(dto).toMatch(/import \{ [^}]*IsEmail[^}]*IsObject[^}]* \} from '@meghjs\/core';/);
   });
 
+  it("declares the columns to send in a response DTO", () => {
+    makeResource("user", { cwd: tmp });
+    const dto = classBody(read("src", "dtos", "user.dto.ts"), "UserDto");
+    expect(dto).toContain("@Expose()\n  id!: number;");
+    expect(dto).toContain("@Expose()\n  email!: string;");
+    // A nullable type is erased at runtime, so its schema is written out.
+    expect(dto).toContain("@OpenApiProperty({ type: 'string', nullable: true })\n  bio!: string | null;");
+    expect(dto).toContain("@OpenApiProperty({ type: 'string', format: 'date-time', nullable: true })\n  born_on!: Date | null;");
+    expect(dto).toContain("@Type(() => Object)\n  settings!: Record<string, unknown> | null;");
+    expect(dto).toMatch(/created_at!: Date/);
+  });
+
+  it("leaves hidden and secret columns out of the response DTO", () => {
+    fs.mkdirSync(path.join(tmp, "src", "models"), { recursive: true });
+    fs.writeFileSync(
+      path.join(tmp, "src", "models", "account.model.ts"),
+      [
+        "import { Model } from '@meghjs/orm';",
+        "export class Account extends Model {",
+        "  static readonly table = 'accounts';",
+        "  static readonly hidden = ['notes'];",
+        "  id!: number;",
+        "  email!: string;",
+        "  notes!: string;",
+        "  password_hash!: string;",
+        "  shipping!: string;",
+        "}",
+      ].join("\n"),
+    );
+    makeResource("account", { cwd: tmp });
+    const source = read("src", "dtos", "account.dto.ts");
+    const dto = classBody(source, "AccountDto");
+    expect(dto).toMatch(/id!: number;[\s\S]*email!: string;[\s\S]*shipping!: string;/);
+    expect(dto).not.toMatch(/notes|password_hash/);
+    expect(source).toContain("Left out because they look secret: password_hash.");
+  });
+
   it("writes a Megh ORM service and a typed controller", () => {
     makeResource("user", { cwd: tmp });
     const service = read("src", "services", "user.service.ts");
@@ -117,11 +154,12 @@ describe("make:resource from a migration", () => {
     expect(ctrl).toContain("index(@Query() query: ListUsersQuery)");
     expect(ctrl).toContain("create(@Body() body: CreateUserDto)");
     expect(ctrl).toContain(
-      "@Put('/:id')\n  @ApiResponse(200, User)\n  @ApiResponse(404)\n  update(@Param('id') id: number, @Body() body: UpdateUserDto)",
+      "@Put('/:id')\n  @Returns(UserDto)\n  @ApiResponse(404)\n  update(@Param('id') id: number, @Body() body: UpdateUserDto)",
     );
-    // Responses are documented with the model, a page of it, and findOrFail()'s 404.
-    expect(ctrl).toContain("import { User } from '../models/user.model';");
-    expect(ctrl).toContain("@Get()\n  @ApiResponse(200, Paginated(User))\n  index(");
+    // Responses are filtered by the response DTO, and findOrFail()'s 404 is documented.
+    expect(ctrl).toContain("import { CreateUserDto, ListUsersQuery, UpdateUserDto, UserDto } from '../dtos/user.dto';");
+    expect(ctrl).not.toContain("models/user.model");
+    expect(ctrl).toContain("@Get()\n  @Returns(Paginated(UserDto))\n  index(");
     expect(ctrl).toContain("this.userService.findOrFail(Number(id))");
     expect(ctrl).not.toContain("@Patch");
   });
@@ -467,7 +505,8 @@ describe("make:resource access control", () => {
       expect(controller).toContain("this.noteService.create(user.id, body)");
 
       // The client can't choose the owner.
-      expect(dto).not.toContain("user_id");
+      expect(classBody(dto, "CreateNoteDto")).not.toContain("user_id");
+      expect(classBody(dto, "UpdateNoteDto")).not.toContain("user_id");
       expect(dto).toContain("title");
 
       // Every query is limited to the owner's rows; the owner comes from the user.
@@ -495,7 +534,7 @@ describe("make:resource access control", () => {
         CREATE_NOTES.replace(/notes/g, "posts").replace(/\.references\("users\.id"\)\.onDelete\("cascade"\)/, ""),
       );
       makeResource("post", { cwd: tmp });
-      expect(read("src", "dtos", "post.dto.ts")).not.toContain("user_id");
+      expect(classBody(read("src", "dtos", "post.dto.ts"), "CreatePostDto")).not.toContain("user_id");
       expect(read("src", "services", "post.service.ts")).toContain("where('user_id', ownerId)");
     });
 
@@ -505,7 +544,7 @@ describe("make:resource access control", () => {
         CREATE_NOTES.replace(/notes/g, "posts").replace(/user_id/g, "author_id").replace(/\.references\("users\.id"\)/, ""),
       );
       makeResource("post", { cwd: tmp, owner: "author_id" });
-      expect(read("src", "dtos", "post.dto.ts")).not.toContain("author_id");
+      expect(classBody(read("src", "dtos", "post.dto.ts"), "CreatePostDto")).not.toContain("author_id");
       expect(read("src", "services", "post.service.ts")).toContain("where('author_id', ownerId)");
     });
 
