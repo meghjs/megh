@@ -55,7 +55,7 @@ export interface QueueTransportOptions {
    */
   sync?: boolean;
   /**
-   * Redis connection. Defaults to `MEGH_REDIS_URL`, then (with the redis
+   * Redis connection. Defaults to `REDIS_URL`, then (with the redis
    * messaging transport) `MEGH_MESSAGING_URL`, then localhost:6379.
    */
   redis?: RedisConnectionOptions;

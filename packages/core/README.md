@@ -953,7 +953,7 @@ resetMemoryQueues();
 Send email from **mailable** classes over SMTP ([Nodemailer](https://nodemailer.com)) or the SendGrid, Mailgun, Postmark and Resend APIs, straight away or from a queue.
 
 ```ts
-// app.ts — settings come from MEGH_MAIL_* in .env
+// app.ts — settings come from MAIL_* in .env
 app.useMail({ queue: true });
 
 // mail/welcome.mail.ts — npx megh make:mail Welcome
@@ -979,13 +979,13 @@ await this.mailer.to(user.email).later(60_000, new WelcomeMail(user)); // queued
 ```
 
 ```ini
-MEGH_MAIL_MAILER=smtp            # or sendgrid, mailgun, postmark, resend, failover, log
-MEGH_MAIL_HOST=smtp.example.com
-MEGH_MAIL_FROM_ADDRESS=hello@example.com
+MAIL_TRANSPORT=smtp            # or sendgrid, mailgun, postmark, resend, failover, log
+MAIL_HOST=smtp.example.com
+MAIL_FROM_ADDRESS=hello@example.com
 ```
 
 - With no mailer set, mail goes to the log in development; in production the app refuses to start.
-- `failover` tries mailers in order: `MEGH_MAIL_FAILOVER=sendgrid,smtp`.
+- `failover` tries mailers in order: `MAIL_FAILOVER=sendgrid,smtp`.
 - `Mailer.fake()` records mail in tests: `mail.assertSent(WelcomeMail, (sent) => sent.hasTo(user.email))`.
 
 See the [Mail guide](https://meghjs.github.io/advanced/mail) for every option.

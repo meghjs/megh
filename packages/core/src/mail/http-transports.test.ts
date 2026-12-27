@@ -354,16 +354,16 @@ describe("provider settings", () => {
   const env = (vars: Record<string, string>) =>
     mailConfigFromEnv((k) => vars[k]);
 
-  it("reads the providers' MEGH_MAIL_* variables", () => {
+  it("reads the providers' MAIL_* variables", () => {
     const { mailers } = env({
-      MEGH_MAIL_SENDGRID_API_KEY: "sg",
-      MEGH_MAIL_MAILGUN_API_KEY: "mg",
-      MEGH_MAIL_MAILGUN_DOMAIN: "mg.x.io",
-      MEGH_MAIL_MAILGUN_ENDPOINT: "https://api.eu.mailgun.net",
-      MEGH_MAIL_POSTMARK_TOKEN: "pm",
-      MEGH_MAIL_POSTMARK_MESSAGE_STREAM: "outbound",
-      MEGH_MAIL_RESEND_API_KEY: "re",
-      MEGH_MAIL_FAILOVER: "sendgrid, smtp",
+      MAIL_SENDGRID_API_KEY: "sg",
+      MAIL_MAILGUN_API_KEY: "mg",
+      MAIL_MAILGUN_DOMAIN: "mg.x.io",
+      MAIL_MAILGUN_ENDPOINT: "https://api.eu.mailgun.net",
+      MAIL_POSTMARK_TOKEN: "pm",
+      MAIL_POSTMARK_MESSAGE_STREAM: "outbound",
+      MAIL_RESEND_API_KEY: "re",
+      MAIL_FAILOVER: "sendgrid, smtp",
     });
     expect(mailers).toMatchObject({
       sendgrid: { transport: "sendgrid", apiKey: "sg" },
@@ -385,14 +385,14 @@ describe("provider settings", () => {
 
   it("fails at startup when the default mailer lacks a setting", () => {
     expect(() => resolveMailConfig({ default: "sendgrid" }, env({}))).toThrow(
-      "The default mailer \"sendgrid\" needs an API key: set MEGH_MAIL_SENDGRID_API_KEY or apiKey.",
+      "The default mailer \"sendgrid\" needs an API key: set MAIL_SENDGRID_API_KEY or apiKey.",
     );
     expect(() =>
       resolveMailConfig(
         { default: "mailgun" },
-        env({ MEGH_MAIL_MAILGUN_API_KEY: "k" }),
+        env({ MAIL_MAILGUN_API_KEY: "k" }),
       ),
-    ).toThrow(/needs a domain: set MEGH_MAIL_MAILGUN_DOMAIN/);
+    ).toThrow(/needs a domain: set MAIL_MAILGUN_DOMAIN/);
     expect(() => resolveMailConfig({ default: "smtp" }, env({}))).toThrow(
       /needs a host/,
     );
@@ -423,8 +423,8 @@ describe("provider settings", () => {
         },
       },
       env({
-        MEGH_MAIL_SENDGRID_API_KEY: "sg",
-        MEGH_MAIL_MAILGUN_API_KEY: "mg",
+        MAIL_SENDGRID_API_KEY: "sg",
+        MAIL_MAILGUN_API_KEY: "mg",
       }),
     );
     expect(mailers.sendgrid).toEqual({
@@ -522,10 +522,10 @@ describe("failover", () => {
       warn: vi.fn(),
       info: vi.fn(),
     } as any);
-    vi.stubEnv("MEGH_MAIL_SENDGRID_API_KEY", "sg");
-    vi.stubEnv("MEGH_MAIL_RESEND_API_KEY", "re");
-    vi.stubEnv("MEGH_MAIL_FAILOVER", "sendgrid,resend");
-    vi.stubEnv("MEGH_MAIL_MAILER", "failover");
+    vi.stubEnv("MAIL_SENDGRID_API_KEY", "sg");
+    vi.stubEnv("MAIL_RESEND_API_KEY", "re");
+    vi.stubEnv("MAIL_FAILOVER", "sendgrid,resend");
+    vi.stubEnv("MAIL_TRANSPORT", "failover");
     reply = () =>
       calls.length === 1
         ? new Response("down", { status: 503 })

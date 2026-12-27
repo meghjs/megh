@@ -248,6 +248,79 @@ const httpResponse: Codemod = {
   },
 };
 
+const ENV_GUIDE = `${GUIDE_0110}#environment-variables`;
+
+/** The new name of an environment variable renamed in 0.11, else undefined. */
+export function renamedEnvName(name: string): string | undefined {
+  if (name === "MEGH_REDIS_URL") return "REDIS_URL";
+  if (name === "MEGH_APP_NAME") return "APP_NAME";
+  if (name === "MEGH_MAIL_MAILER") return "MAIL_TRANSPORT";
+  return /^MEGH_MAIL_[A-Z_]+$/.test(name) ? name.slice("MEGH_".length) : undefined;
+}
+
+/** A variable in a `.env` file, set or commented out. */
+const ENV_ASSIGNMENT = /^(\s*(?:#\s*)?(?:export\s+)?)([A-Z][A-Z0-9_]*)(?=\s*=)/;
+
+/**
+ * Renames the variables in `.env` files. Code that reads an old name is only
+ * reported: deployments set these variables outside the repo, and reading a
+ * name that isn't set there yet would, for one, move queues to localhost.
+ */
+const envNames: Codemod = {
+  id: "env-names",
+  version: "0.11.0",
+  title: "MEGH_REDIS_URL, MEGH_MAIL_* and MEGH_APP_NAME lose the prefix",
+  guide: ENV_GUIDE,
+  transform(sf, ctx) {
+    for (const node of [
+      ...sf.getDescendantsOfKind(SyntaxKind.Identifier),
+      ...sf.getDescendantsOfKind(SyntaxKind.StringLiteral),
+    ]) {
+      const name = Node.isStringLiteral(node) ? node.getLiteralValue() : node.getText();
+      const to = renamedEnvName(name);
+      if (to) ctx.manual(node, `${name} is now ${to}. Set ${to} where you deploy, then use it here.`);
+    }
+  },
+  text: {
+    match: (rel) => /^\.env(\..+)?$/.test(rel),
+    transform(text, manual) {
+      const lines = text.split("\n");
+      const set = new Set(lines.filter((l) => !/^\s*#/.test(l)).map((l) => ENV_ASSIGNMENT.exec(l)?.[2]));
+      let reminded = false;
+      return lines
+        .map((line, i) => {
+          const m = ENV_ASSIGNMENT.exec(line);
+          const to = m && renamedEnvName(m[2]);
+          if (!m || !to) return line;
+          const commented = m[1].includes("#");
+          if (set.has(to)) {
+            if (!commented) manual(i + 1, `${m[2]} is now ${to}, which this file sets too: keep one of them, as ${to}.`);
+            return line;
+          }
+          if (!commented && !reminded) {
+            reminded = true;
+            manual(i + 1, "Renamed the MEGH_ variables in this file. Rename them where you deploy too: the old names stop working in 1.0.");
+          }
+          return m[1] + to + line.slice(m[0].length);
+        })
+        .join("\n");
+    },
+  },
+  project({ sources, envFiles, manual }) {
+    const env = [...envFiles.values()];
+    const sets = (name: string) => env.some((t) => new RegExp(`^\\s*(?:export\\s+)?${name}\\s*=\\s*\\S`, "m").test(t));
+    const usesRedisQueues =
+      env.some((t) => /^\s*(?:export\s+)?MEGH_(QUEUE|MESSAGING)_TRANSPORT\s*=\s*["']?redis\b/m.test(t)) &&
+      [...sources.values()].some((t) => /\bMegh(Queue|Worker)\b/.test(t));
+    if (usesRedisQueues && sets("REDIS_URL")) {
+      manual(
+        "Queues without a redis option now connect to REDIS_URL. If that is another Redis server than your queues used, " +
+          "set MEGH_REDIS_URL to the queues' server, or pass redis: { url } to @AppQueue and @AppWorker.",
+      );
+    }
+  },
+};
+
 const MAIL_TRANSPORTS = ["Smtp", "Log", "Array", "Failover", "SendGrid", "Mailgun", "Postmark", "Resend"];
 
 export const codemods0110: Codemod[] = [
@@ -257,6 +330,7 @@ export const codemods0110: Codemod[] = [
   testApplication,
   listenerHandle,
   httpResponse,
+  envNames,
   rename("UseMiddleware", "UseMiddlewares"),
   rename("Injectable", "AppService"),
   rename("Queue", "AppQueue"),

@@ -23,7 +23,7 @@ export function smtpTransportOptions(
 ): Record<string, unknown> {
   if (!config.host && !config.options) {
     throw new MailError(
-      "The smtp mailer has no host. Set MEGH_MAIL_HOST in .env, or pass mailers.smtp.host to app.useMail().",
+      "The smtp mailer has no host. Set MAIL_HOST in .env, or pass mailers.smtp.host to app.useMail().",
     );
   }
   const secure = config.encryption

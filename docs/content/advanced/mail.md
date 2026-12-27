@@ -26,17 +26,17 @@ Node's built-in `fetch`, so they need no extra package.
 app.useMail();
 ```
 
-`useMail()` reads its settings from `MEGH_MAIL_*` variables in `.env`:
+`useMail()` reads its settings from `MAIL_*` variables in `.env`:
 
 ```ini [.env]
-MEGH_MAIL_MAILER=smtp
-MEGH_MAIL_HOST=smtp.example.com
-MEGH_MAIL_PORT=587
-MEGH_MAIL_USERNAME=apikey
-MEGH_MAIL_PASSWORD=secret
-MEGH_MAIL_ENCRYPTION=tls
-MEGH_MAIL_FROM_ADDRESS=hello@example.com
-MEGH_MAIL_FROM_NAME="Example"
+MAIL_TRANSPORT=smtp
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_USERNAME=apikey
+MAIL_PASSWORD=secret
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=hello@example.com
+MAIL_FROM_NAME="Example"
 ```
 
 Anything passed to `useMail()` overrides `.env`, either as an object or as an
@@ -51,12 +51,12 @@ app.useMail(MailSettings); // @AppConfig class MailSettings extends MeghConfig<M
 
 ### Which mailer is used
 
-`MEGH_MAIL_MAILER` (or `default` in `useMail()`) names the mailer. When it is
+`MAIL_TRANSPORT` (or `default` in `useMail()`) names the mailer. When it is
 not set:
 
 | Situation | Mailer |
 | --- | --- |
-| `MEGH_MAIL_HOST` is set | `smtp` |
+| `MAIL_HOST` is set | `smtp` |
 | `NODE_ENV=development` | `log`: messages are written to the log, not sent |
 | `NODE_ENV=test` | `array`: messages are kept in memory |
 | Otherwise (production) | none. `useMail()` throws at startup |
@@ -68,7 +68,7 @@ The default mailer is also checked at startup. A missing host, API key or
 domain fails `useMail()` with the setting to fix, for example:
 
 ```
-[Megh Mail] The default mailer "sendgrid" needs an API key: set MEGH_MAIL_SENDGRID_API_KEY or apiKey.
+[Megh Mail] The default mailer "sendgrid" needs an API key: set MAIL_SENDGRID_API_KEY or apiKey.
 ```
 
 Other mailers are checked the first time they are used.
@@ -112,7 +112,7 @@ export class OrderShippedMail extends Mailable {
 
 | Method | Returns | Notes |
 | --- | --- | --- |
-| `envelope()` | `{ subject?, from?, replyTo?, to?, cc?, bcc?, headers? }` | All optional. The subject defaults to the class name as words (`OrderShippedMail` → "Order Shipped Mail"). `from` overrides `MEGH_MAIL_FROM_*`. |
+| `envelope()` | `{ subject?, from?, replyTo?, to?, cc?, bcc?, headers? }` | All optional. The subject defaults to the class name as words (`OrderShippedMail` → "Order Shipped Mail"). `from` overrides `MAIL_FROM_*`. |
 | `content()` | `{ html?, text? }` | Required. Give `html`, `text` or both. |
 | `attachments()` | `MailAttachment[]` | Optional. Each is `{ filename?, content?, path?, contentType?, cid? }`. `path` is a file, a `data:` URI, or an `http(s)` URL when `allowUrlAccess` is on. See [Attachment paths](#attachment-paths). |
 
@@ -212,18 +212,18 @@ await this.mailer.mailer('postmark').to(user.email).send(new ReceiptMail(user));
 
 | Mailer | Settings in `.env` | `useMail({ mailers })` options |
 | --- | --- | --- |
-| `smtp` | `MEGH_MAIL_HOST`, `MEGH_MAIL_PORT`, `MEGH_MAIL_USERNAME`, `MEGH_MAIL_PASSWORD`, `MEGH_MAIL_ENCRYPTION` | `host`, `port`, `username`, `password`, `encryption`, `options` |
-| `sendgrid` | `MEGH_MAIL_SENDGRID_API_KEY` | `apiKey`, `endpoint`, `timeout` |
-| `mailgun` | `MEGH_MAIL_MAILGUN_API_KEY`, `MEGH_MAIL_MAILGUN_DOMAIN`, `MEGH_MAIL_MAILGUN_ENDPOINT` | `apiKey`, `domain`, `endpoint`, `timeout` |
-| `postmark` | `MEGH_MAIL_POSTMARK_TOKEN`, `MEGH_MAIL_POSTMARK_MESSAGE_STREAM` | `token`, `messageStream`, `endpoint`, `timeout` |
-| `resend` | `MEGH_MAIL_RESEND_API_KEY` | `apiKey`, `endpoint`, `timeout` |
-| `failover` | `MEGH_MAIL_FAILOVER=sendgrid,smtp` | `mailers: string[]` |
+| `smtp` | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION` | `host`, `port`, `username`, `password`, `encryption`, `options` |
+| `sendgrid` | `MAIL_SENDGRID_API_KEY` | `apiKey`, `endpoint`, `timeout` |
+| `mailgun` | `MAIL_MAILGUN_API_KEY`, `MAIL_MAILGUN_DOMAIN`, `MAIL_MAILGUN_ENDPOINT` | `apiKey`, `domain`, `endpoint`, `timeout` |
+| `postmark` | `MAIL_POSTMARK_TOKEN`, `MAIL_POSTMARK_MESSAGE_STREAM` | `token`, `messageStream`, `endpoint`, `timeout` |
+| `resend` | `MAIL_RESEND_API_KEY` | `apiKey`, `endpoint`, `timeout` |
+| `failover` | `MAIL_FAILOVER=sendgrid,smtp` | `mailers: string[]` |
 | `log` | | |
 | `array` | | |
 
 ### SMTP encryption
 
-| `MEGH_MAIL_ENCRYPTION` | Meaning | Usual port |
+| `MAIL_ENCRYPTION` | Meaning | Usual port |
 | --- | --- | --- |
 | `ssl` | TLS from the first byte | 465 |
 | `tls` | STARTTLS, and refuse to send without it | 587 |
@@ -244,7 +244,7 @@ app.useMail({
 EU accounts use a different API host:
 
 ```ini
-MEGH_MAIL_MAILGUN_ENDPOINT=https://api.eu.mailgun.net
+MAIL_MAILGUN_ENDPOINT=https://api.eu.mailgun.net
 ```
 
 ```ts
@@ -254,7 +254,7 @@ app.useMail({
 ```
 
 A mailer passed to `useMail()` is merged over the same mailer from `.env`, so
-this keeps `MEGH_MAIL_SENDGRID_API_KEY`. A mailer with a different `transport`
+this keeps `MAIL_SENDGRID_API_KEY`. A mailer with a different `transport`
 replaces it instead.
 
 ### Failover
@@ -263,8 +263,8 @@ A `failover` mailer tries each mailer in order until one sends. Each failure is
 logged as a warning:
 
 ```ini
-MEGH_MAIL_MAILER=failover
-MEGH_MAIL_FAILOVER=sendgrid,smtp
+MAIL_TRANSPORT=failover
+MAIL_FAILOVER=sendgrid,smtp
 ```
 
 When every mailer fails, the error lists each reason. At startup, a failover
@@ -361,7 +361,7 @@ creating a queue.
 
 `Mailer.fake()` records mail instead of sending it, and gives you assertions.
 The mailable is still built, so a broken one fails the test. A sender isn't
-needed: without `MEGH_MAIL_FROM_ADDRESS` the fake uses `fake@example.com`.
+needed: without `MAIL_FROM_ADDRESS` the fake uses `fake@example.com`.
 
 ```ts
 import { Mailer } from '@meghjs/core';
@@ -415,18 +415,18 @@ Expected WelcomeMail to be sent, but it was not. Nothing was sent. It was queued
 4. Add the mail settings to `.env`:
 
 ```ini [.env]
-# Mail: app.useMail(). With no MEGH_MAIL_MAILER, mail goes to the log in
+# Mail: app.useMail(). With no MAIL_TRANSPORT, mail goes to the log in
 # development, and the app will not start in production until one is set.
-# MEGH_MAIL_MAILER=smtp
-# MEGH_MAIL_HOST=127.0.0.1
-# MEGH_MAIL_PORT=1025
-# MEGH_MAIL_USERNAME=
-# MEGH_MAIL_PASSWORD=
-# MEGH_MAIL_ENCRYPTION=tls
+# MAIL_TRANSPORT=smtp
+# MAIL_HOST=127.0.0.1
+# MAIL_PORT=1025
+# MAIL_USERNAME=
+# MAIL_PASSWORD=
+# MAIL_ENCRYPTION=tls
 # Or an API mailer: sendgrid, mailgun, postmark or resend.
-# MEGH_MAIL_SENDGRID_API_KEY=
-MEGH_MAIL_FROM_ADDRESS=hello@example.com
-MEGH_MAIL_FROM_NAME="Shop"
+# MAIL_SENDGRID_API_KEY=
+MAIL_FROM_ADDRESS=hello@example.com
+MAIL_FROM_NAME="Shop"
 ```
 
 `npm run start:dev` then writes every mail to the console. To see real
@@ -434,8 +434,8 @@ messages during development, run a local mail catcher such as
 [Mailpit](https://mailpit.axllent.org) and point SMTP at it:
 
 ```ini
-MEGH_MAIL_HOST=127.0.0.1
-MEGH_MAIL_PORT=1025
+MAIL_HOST=127.0.0.1
+MAIL_PORT=1025
 ```
 
 Mailpit's inbox is at `http://localhost:8025`.

@@ -41,6 +41,7 @@ import {
 } from "../errors";
 import { SystemUseError } from "../common/exceptions/system-exception";
 import { warnDeprecated } from "../common/deprecated";
+import { renamedEnv } from "../common/renamed-env";
 import { Constructor } from "../common/helpers";
 import { generateSwaggerSchema } from "../openapi/swagger-schema";
 import { applyResponseExtensions } from "../openapi/responses";
@@ -469,7 +470,7 @@ export class MeghApplication implements IMeghApplication {
 
   /**
    * Turn on mail: inject `Mailer` to send `Mailable`s. Settings come from
-   * `MEGH_MAIL_*` in `.env`; anything passed here overrides them.
+   * `MAIL_*` in `.env`; anything passed here overrides them.
    *
    *   app.useMail()
    *   app.useMail({ from: 'hello@x.io', mailers: { audit: myTransport } })
@@ -1138,7 +1139,7 @@ export class MeghApplication implements IMeghApplication {
     const monitor = new Monitor(
       {
         name:
-          process.env.MEGH_APP_NAME ??
+          renamedEnv("APP_NAME", "MEGH_APP_NAME").value ??
           process.env.npm_package_name ??
           require("path").basename(process.cwd()),
         services: () => this.monitorServices(),

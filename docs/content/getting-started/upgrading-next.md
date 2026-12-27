@@ -1,6 +1,6 @@
 ---
 title: Upcoming changes
-description: "Changes since 0.10.3 that will ship in 0.11.0: @MeghWorker is now @AppWorker, consistent names with the old ones kept until 1.0, redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, @Returns() to send only the fields of a DTO, interceptors that run around a route handler, sameSitePath() for redirect targets from the request, @url() for links in views."
+description: "Changes since 0.10.3 that will ship in 0.11.0: @MeghWorker is now @AppWorker, consistent names with the old ones kept until 1.0, REDIS_URL and MAIL_* environment variables without the MEGH_ prefix, redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, @Returns() to send only the fields of a DTO, interceptors that run around a route handler, sameSitePath() for redirect targets from the request, @url() for links in views."
 ---
 
 # Upcoming changes
@@ -34,6 +34,35 @@ export class EmailWorker extends MeghWorker<EmailPayload> { // [!code ++]
 **Affects you if** you use `@MeghWorker`. The name changed meaning, so the old
 code can't keep working: it fails to compile, or with "Class constructor
 MeghWorker cannot be invoked without 'new'". `megh upgrade` rewrites both names.
+
+### Megh reads `REDIS_URL`, `MAIL_*` and `APP_NAME` {#environment-variables}
+
+Settings that many tools share lose the `MEGH_` prefix:
+
+| Old | New |
+| --- | --- |
+| `MEGH_REDIS_URL` | `REDIS_URL` |
+| `MEGH_MAIL_MAILER` | `MAIL_TRANSPORT` |
+| the other `MEGH_MAIL_*` | `MAIL_*`, such as `MAIL_HOST` |
+| `MEGH_APP_NAME` | `APP_NAME` |
+
+The old names still work until 1.0, with a warning. If both are set, Megh uses
+the old one, and warns when the values differ.
+
+**Affects you if** your app already sets one of the new names for something
+else, and doesn't set the old one:
+
+- **`REDIS_URL`:** queues on Redis without a `redis` option now connect to it.
+  Before, they used `MEGH_MESSAGING_URL` when messaging is on Redis, else
+  `127.0.0.1:6379`. To keep them where they are, set `MEGH_REDIS_URL` for now, or
+  pass `redis: { url }` to `@AppQueue` and `@AppWorker`. Otherwise, jobs already
+  waiting on the old server aren't processed.
+- **`MAIL_*`:** `app.useMail()` now uses it. With `MAIL_HOST` set, mail in
+  development is sent through SMTP instead of written to the log.
+
+`megh upgrade` renames the variables in your `.env` files. It marks code that
+reads an old name but doesn't change it, because the new name also has to be
+set where you deploy.
 
 ### Redirects to other sites need `allowExternal`
 

@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { randomUUID } from "node:crypto";
 import type { Queue as BullQueue, Worker as BullWorker } from "bullmq";
+import { renamedEnv } from "../common/renamed-env";
 import { requireOptional } from "../common/utils/optional-peer";
 import { internalLogger } from "../observability/internal-logger";
 import { Messaging } from "../messaging/bus";
@@ -80,7 +81,7 @@ function resolveRedis(
   const env = process.env;
   const resolved: RedisConnectionOptions = options ?? {
     url:
-      env.MEGH_REDIS_URL ||
+      renamedEnv("REDIS_URL", "MEGH_REDIS_URL").value ||
       (env.MEGH_MESSAGING_TRANSPORT === "redis"
         ? env.MEGH_MESSAGING_URL
         : undefined) ||

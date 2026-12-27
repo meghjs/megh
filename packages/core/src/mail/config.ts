@@ -1,3 +1,4 @@
+import { renamedEnv } from "../common/renamed-env";
 import path from "path";
 import { Environment } from "../config/environment-variables";
 import type { JobOptions, QueueTransportOptions } from "../queue/types";
@@ -43,38 +44,38 @@ interface HttpMailerOptions {
 /** Twilio SendGrid. EU subusers use `endpoint: "https://api.eu.sendgrid.com"`. */
 export interface SendGridMailerConfig extends HttpMailerOptions {
   transport: "sendgrid";
-  /** `MEGH_MAIL_SENDGRID_API_KEY`. */
+  /** `MAIL_SENDGRID_API_KEY`. */
   apiKey?: string;
 }
 
 /** Mailgun. EU domains use `endpoint: "https://api.eu.mailgun.net"`. */
 export interface MailgunMailerConfig extends HttpMailerOptions {
   transport: "mailgun";
-  /** `MEGH_MAIL_MAILGUN_API_KEY`. */
+  /** `MAIL_MAILGUN_API_KEY`. */
   apiKey?: string;
-  /** The sending domain, e.g. `mg.example.com`. `MEGH_MAIL_MAILGUN_DOMAIN`. */
+  /** The sending domain, e.g. `mg.example.com`. `MAIL_MAILGUN_DOMAIN`. */
   domain?: string;
 }
 
 /** Postmark. */
 export interface PostmarkMailerConfig extends HttpMailerOptions {
   transport: "postmark";
-  /** The server API token. `MEGH_MAIL_POSTMARK_TOKEN`. */
+  /** The server API token. `MAIL_POSTMARK_TOKEN`. */
   token?: string;
-  /** Defaults to Postmark's transactional stream. `MEGH_MAIL_POSTMARK_MESSAGE_STREAM`. */
+  /** Defaults to Postmark's transactional stream. `MAIL_POSTMARK_MESSAGE_STREAM`. */
   messageStream?: string;
 }
 
 /** Resend. */
 export interface ResendMailerConfig extends HttpMailerOptions {
   transport: "resend";
-  /** `MEGH_MAIL_RESEND_API_KEY`. */
+  /** `MAIL_RESEND_API_KEY`. */
   apiKey?: string;
 }
 
 /**
  * Tries other mailers in order until one sends: `{ transport: "failover",
- * mailers: ["sendgrid", "smtp"] }`. `MEGH_MAIL_FAILOVER=sendgrid,smtp` sets
+ * mailers: ["sendgrid", "smtp"] }`. `MAIL_FAILOVER=sendgrid,smtp` sets
  * up one named `failover`.
  */
 export interface FailoverMailerConfig {
@@ -94,7 +95,7 @@ export type MailerConfig =
   | FailoverMailerConfig
   | MailTransport;
 
-/** Options for `app.useMail()`. Anything left out comes from `MEGH_MAIL_*` in `.env`. */
+/** Options for `app.useMail()`. Anything left out comes from `MAIL_*` in `.env`. */
 export interface MailConfig {
   /** The mailer `send()` uses unless one is named with `mailer(name)`. */
   default?: string;
@@ -175,62 +176,72 @@ export interface ResolvedMailConfig {
 
 const ENCRYPTIONS = ["ssl", "tls", "none"] as const;
 
-/** `MailConfig` from the `MEGH_MAIL_*` variables in `.env` and the process environment. */
+/** `MailConfig` from the `MAIL_*` variables in `.env` and the process environment. */
 export function mailConfigFromEnv(
   get: (key: string) => string | undefined = defaultEnvReader(),
 ): MailConfig {
-  const value = (key: string) => {
-    const v = get(key);
-    return v === undefined || v === "" ? undefined : String(v);
-  };
-  const encryption = value("MEGH_MAIL_ENCRYPTION")?.toLowerCase();
+  // Until 1.0 each variable is also read by the name it had before 0.11.
+  const setting = (key: string) =>
+    renamedEnv(
+      key,
+      key === "MAIL_TRANSPORT" ? "MEGH_MAIL_MAILER" : `MEGH_${key}`,
+      get,
+      {
+        old: "The MEGH_MAIL_* environment variables",
+        replacement: "MAIL_* (MEGH_MAIL_MAILER is MAIL_TRANSPORT)",
+      },
+    );
+  const value = (key: string) => setting(key).value;
+  const encryption = value("MAIL_ENCRYPTION")?.toLowerCase();
   if (encryption && !(ENCRYPTIONS as readonly string[]).includes(encryption)) {
     throw new MailError(
-      `MEGH_MAIL_ENCRYPTION must be one of ${ENCRYPTIONS.join(", ")}, not "${encryption}".`,
+      `${setting("MAIL_ENCRYPTION").name} must be one of ${ENCRYPTIONS.join(", ")}, not "${encryption}".`,
     );
   }
-  const port = value("MEGH_MAIL_PORT");
+  const port = value("MAIL_PORT");
   if (port !== undefined && !/^\d+$/.test(port)) {
-    throw new MailError(`MEGH_MAIL_PORT must be a number, not "${port}".`);
+    throw new MailError(
+      `${setting("MAIL_PORT").name} must be a number, not "${port}".`,
+    );
   }
-  const fromAddress = value("MEGH_MAIL_FROM_ADDRESS");
-  const fromName = value("MEGH_MAIL_FROM_NAME");
-  const failover = value("MEGH_MAIL_FAILOVER")
+  const fromAddress = value("MAIL_FROM_ADDRESS");
+  const fromName = value("MAIL_FROM_NAME");
+  const failover = value("MAIL_FAILOVER")
     ?.split(",")
     .map((m) => m.trim())
     .filter(Boolean);
   return {
-    default: value("MEGH_MAIL_MAILER"),
+    default: value("MAIL_TRANSPORT"),
     from: fromAddress
       ? { address: fromAddress, ...(fromName ? { name: fromName } : {}) }
       : undefined,
     mailers: {
       smtp: {
         transport: "smtp",
-        host: value("MEGH_MAIL_HOST"),
+        host: value("MAIL_HOST"),
         port: port === undefined ? undefined : Number(port),
         encryption: encryption as SmtpMailerConfig["encryption"],
-        username: value("MEGH_MAIL_USERNAME"),
-        password: value("MEGH_MAIL_PASSWORD"),
+        username: value("MAIL_USERNAME"),
+        password: value("MAIL_PASSWORD"),
       },
       sendgrid: {
         transport: "sendgrid",
-        apiKey: value("MEGH_MAIL_SENDGRID_API_KEY"),
+        apiKey: value("MAIL_SENDGRID_API_KEY"),
       },
       mailgun: {
         transport: "mailgun",
-        apiKey: value("MEGH_MAIL_MAILGUN_API_KEY"),
-        domain: value("MEGH_MAIL_MAILGUN_DOMAIN"),
-        endpoint: value("MEGH_MAIL_MAILGUN_ENDPOINT"),
+        apiKey: value("MAIL_MAILGUN_API_KEY"),
+        domain: value("MAIL_MAILGUN_DOMAIN"),
+        endpoint: value("MAIL_MAILGUN_ENDPOINT"),
       },
       postmark: {
         transport: "postmark",
-        token: value("MEGH_MAIL_POSTMARK_TOKEN"),
-        messageStream: value("MEGH_MAIL_POSTMARK_MESSAGE_STREAM"),
+        token: value("MAIL_POSTMARK_TOKEN"),
+        messageStream: value("MAIL_POSTMARK_MESSAGE_STREAM"),
       },
       resend: {
         transport: "resend",
-        apiKey: value("MEGH_MAIL_RESEND_API_KEY"),
+        apiKey: value("MAIL_RESEND_API_KEY"),
       },
       ...(failover?.length
         ? { failover: { transport: "failover", mailers: failover } }
@@ -246,7 +257,7 @@ function defaultEnvReader() {
 
 /**
  * Merge `useMail()` options over the environment, and choose the default
- * mailer: `MEGH_MAIL_MAILER`, else `smtp` when `MEGH_MAIL_HOST` is set, else
+ * mailer: `MAIL_TRANSPORT`, else `smtp` when `MAIL_HOST` is set, else
  * `log` in development and `array` in tests.
  *
  * @throws MailError in production when no mailer is set, or when the default
@@ -312,8 +323,8 @@ function implicitDefault(smtp: SmtpMailerConfig | undefined): string {
   if (process.env.NODE_ENV === "development") return "log";
   if (process.env.NODE_ENV === "test") return "array";
   throw new MailError(
-    "No mailer is set. Set MEGH_MAIL_MAILER (smtp, sendgrid, mailgun, postmark, resend, failover or log) " +
-      "or MEGH_MAIL_HOST in .env, " +
+    "No mailer is set. Set MAIL_TRANSPORT (smtp, sendgrid, mailgun, postmark, resend, failover or log) " +
+      "or MAIL_HOST in .env, " +
       "or pass { default } to app.useMail().",
   );
 }
@@ -338,25 +349,25 @@ export function mailerProblem(
     case "smtp":
       return c.host || c.options
         ? undefined
-        : missing("a host: set MEGH_MAIL_HOST or mailers.smtp.host");
+        : missing("a host: set MAIL_HOST or mailers.smtp.host");
     case "sendgrid":
       return c.apiKey
         ? undefined
-        : missing("an API key: set MEGH_MAIL_SENDGRID_API_KEY or apiKey");
+        : missing("an API key: set MAIL_SENDGRID_API_KEY or apiKey");
     case "mailgun":
       if (!c.apiKey)
-        return missing("an API key: set MEGH_MAIL_MAILGUN_API_KEY or apiKey");
+        return missing("an API key: set MAIL_MAILGUN_API_KEY or apiKey");
       return c.domain
         ? undefined
-        : missing("a domain: set MEGH_MAIL_MAILGUN_DOMAIN or domain");
+        : missing("a domain: set MAIL_MAILGUN_DOMAIN or domain");
     case "postmark":
       return c.token
         ? undefined
-        : missing("a server token: set MEGH_MAIL_POSTMARK_TOKEN or token");
+        : missing("a server token: set MAIL_POSTMARK_TOKEN or token");
     case "resend":
       return c.apiKey
         ? undefined
-        : missing("an API key: set MEGH_MAIL_RESEND_API_KEY or apiKey");
+        : missing("an API key: set MAIL_RESEND_API_KEY or apiKey");
     case "failover": {
       if (!c.mailers?.length) return missing("a list of mailers to try");
       for (const member of c.mailers) {
