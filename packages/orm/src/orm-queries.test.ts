@@ -231,6 +231,37 @@ describe("whereHas", () => {
   });
 });
 
+// ─── find ────────────────────────────────────────────────────────────────────
+
+describe("find on a query", () => {
+  it("finds by primary key within the query's scope", async () => {
+    const article = await Article.where("title", "A1").firstOrFail();
+    await article.delete();
+    expect(await Article.find(article.id)).toBeUndefined();
+    expect((await Article.withTrashed().find(article.id))?.title).toBe("A1");
+
+    const writer = await Writer.with("articles").find(ann.id);
+    expect(writer?.articles.map((a) => a.title)).toEqual(["A2"]);
+  });
+
+  it("is not widened by orWhere()", async () => {
+    const query = Writer.where("email", "ann@x.io").orWhere(
+      "email",
+      "bob@x.io",
+    );
+    expect((await query.find(bob.id))?.email).toBe("bob@x.io");
+    expect(await query.find(cat.id)).toBeUndefined();
+    expect(await query.count()).toBe(2); // the query itself is unchanged
+  });
+
+  it("findOrFail throws a 404", async () => {
+    expect((await Writer.query().findOrFail(ann.id)).email).toBe("ann@x.io");
+    await expect(
+      Writer.where("active", false).findOrFail(ann.id),
+    ).rejects.toThrow(NotFoundException);
+  });
+});
+
 // ─── withCount ───────────────────────────────────────────────────────────────
 
 describe("withCount", () => {
