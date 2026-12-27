@@ -604,6 +604,26 @@ html:not(.dark) .vp-code-group .tabs { border-color: rgba(1, 106, 211, 0.12); }
 .VPHome .vp-doc td { border: 0; border-bottom: 1px solid var(--megh-edge); }
 .VPHome .vp-doc tbody tr:last-child td { border-bottom: 0; }
 
+/* Phones: three columns leave the purpose one word wide, so each package
+   becomes a block: name and link on one line, the purpose below. */
+@media (max-width: 639px) {
+  .VPHome .vp-doc table,
+  .VPHome .vp-doc tbody { display: block; }
+  .VPHome .vp-doc thead { display: none; }
+  .VPHome .vp-doc tbody tr {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 12px;
+    padding: 12px 14px;
+    border: 0;
+    border-bottom: 1px solid var(--megh-edge);
+  }
+  .VPHome .vp-doc tbody tr:last-child { border-bottom: 0; }
+  .VPHome .vp-doc td { padding: 0; border: 0; }
+  .VPHome .vp-doc td:nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
+  .VPHome .vp-doc td:nth-child(3) { text-align: right; }
+}
+
 /* ---------- examples: screenshot galleries and the full-size viewer ---------- */
 /* Two screenshots side by side (one fills the row), in glass frames that
    lift and glow on hover. Clicking one opens it full size (theme/index.ts). */

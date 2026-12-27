@@ -1,10 +1,10 @@
-import DefaultTheme from 'vitepress/theme';
+// Without VitePress's Inter font: style.css sets its own fonts.
+import DefaultTheme from 'vitepress/theme-without-fonts';
 import { useRoute } from 'vitepress';
 import { h, nextTick, onMounted, watch } from 'vue';
 import NextBanner from './NextBanner.vue';
 import HeroLogo from './HeroLogo.vue';
 import HomeClouds from './HomeClouds.vue';
-import MeghEcosystem from './MeghEcosystem.vue';
 import './style.css';
 
 /** Space left above the section heading, in px. */
@@ -63,8 +63,7 @@ function animateHome() {
     { threshold: 0.12, rootMargin: '0px 0px -40px 0px' },
   );
   document.querySelectorAll<HTMLElement>(REVEAL_TARGETS).forEach((el) => {
-    // The ecosystem diagram animates itself.
-    if (el.closest('.eco') || el.classList.contains('megh-reveal')) return;
+    if (el.classList.contains('megh-reveal')) return;
     el.classList.add('megh-reveal');
     // Feature cards come in one after another.
     const card = el.closest('.item');
@@ -110,9 +109,6 @@ function openViewer(img: HTMLImageElement) {
 
 export default {
   extends: DefaultTheme,
-  enhanceApp({ app }: { app: import('vue').App }) {
-    app.component('MeghEcosystem', MeghEcosystem);
-  },
   // The prerelease banner on the /next/ docs (renders nothing on the latest
   // docs), the animated logo in the home hero, and clouds in the home page's
   // top-right corner.
