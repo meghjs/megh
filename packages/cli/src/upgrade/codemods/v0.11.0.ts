@@ -253,7 +253,6 @@ const MAIL_TRANSPORTS = ["Smtp", "Log", "Array", "Failover", "SendGrid", "Mailgu
 export const codemods0110: Codemod[] = [
   workers,
   renameMethod("use-workers", "useWorker", "useWorkers"),
-  renameMethod("use-orm", "useMeghORM", "useOrm"),
   inlineMiddlewares,
   testApplication,
   listenerHandle,

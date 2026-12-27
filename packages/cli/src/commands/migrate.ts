@@ -17,12 +17,12 @@ export const DEFAULT_FACTORIES = "src/database/factories";
 export type DatabasePaths = {
   /**
    * A module exporting the app's own Kysely instance (`default` or `db`),
-   * from before `useOrm`. `null` when the connection comes from settings.
+   * from before `useMeghORM`. `null` when the connection comes from settings.
    */
   connection: string | null;
   /**
    * Connection settings from `megh.database` in package.json, merged over
-   * the environment (DATABASE_URL, DB_*) the way `app.useOrm()` does.
+   * the environment (DATABASE_URL, DB_*) the way `app.useMeghORM()` does.
    */
   settings: Record<string, unknown>;
   /** Folder of migration files. */
@@ -183,7 +183,7 @@ function compiled(root: string) {
   if (paths.connection && !fs.existsSync(paths.connection)) {
     throw new CliError(
       `No database connection module at ${rel(paths.connection)}.\n` +
-        'Remove "megh.database" from package.json to connect from DATABASE_URL, as app.useOrm() does.',
+        'Remove "megh.database" from package.json to connect from DATABASE_URL, as app.useMeghORM() does.',
     );
   }
 

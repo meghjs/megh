@@ -231,7 +231,7 @@ export class User extends Model {
   @HasMany(() => Post) posts?: Post[];
 }
 
-app.useOrm(); // reads DATABASE_URL
+app.useMeghORM(); // reads DATABASE_URL
 
 const users = await User.where("email", "like", "%@acme.io").with("posts").get();
 const ids = await DB.table("users").where("active", true).pluck("id");

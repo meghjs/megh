@@ -225,7 +225,7 @@ export class User extends Model {
   @HasMany(() => Post) posts?: Post[];
 }
 
-app.useOrm(); // DATABASE_URL পড়ে
+app.useMeghORM(); // DATABASE_URL পড়ে
 
 const users = await User.where("email", "like", "%@acme.io").with("posts").get();
 const ids = await DB.table("users").where("active", true).pluck("id");

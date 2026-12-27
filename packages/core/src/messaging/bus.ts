@@ -204,7 +204,7 @@ export class MessageBus {
     if (requested === true) {
       if (!getMessagingStore()) {
         throw new Error(
-          "[Megh Messaging] The outbox needs Megh ORM: call app.useOrm() and create the messaging tables (megh make:messaging).",
+          "[Megh Messaging] The outbox needs Megh ORM: call app.useMeghORM() and create the messaging tables (megh make:messaging).",
         );
       }
       return true;

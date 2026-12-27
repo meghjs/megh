@@ -87,7 +87,7 @@ Each `use*` method returns the app, so they chain. Call them before `run()`.
 | `useVersioning(options)` | Version routes with `@Version()`, by URI or header | [Controllers](/core-concept/controller#global-prefix-and-versioning) |
 | `useEnvSchema(EnvDto)` | Validate environment variables at boot | [Configuration](/core-concept/configuration#validating-at-boot) |
 | `useCache(options)` | Memory or Redis cache | [Caching](/advanced/caching) |
-| `useOrm(options)` | Database connection for MeghORM | [MeghORM](/advanced/orm) |
+| `useMeghORM(options)` | Database connection for MeghORM | [MeghORM](/advanced/orm) |
 | `useScheduler([...])` or `useScheduler({ path })` | Scheduled tasks | [Scheduler](/advanced/scheduler) |
 | `useWorkers([...])` | Queue workers | [Queue](/advanced/queue) |
 | `useMail(options?)` | Send mail over SMTP or a provider's API, now or queued | [Mail](/advanced/mail) |

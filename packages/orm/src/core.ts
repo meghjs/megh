@@ -56,16 +56,14 @@ declare module "@meghjs/core" {
      * shuts down.
      *
      * ```ts
-     * app.useOrm({ dialect: "postgres", url: process.env.DATABASE_URL });
+     * app.useMeghORM({ dialect: "postgres", url: process.env.DATABASE_URL });
      * ```
      */
-    useOrm(options?: DatabaseOptions | MeghConfigClass<DatabaseOptions>): this;
-    /** @deprecated Use `useOrm()`. Removed in 1.0. */
     useMeghORM(
       options?: DatabaseOptions | MeghConfigClass<DatabaseOptions>,
     ): this;
     /**
-     * @deprecated Use `useOrm()`, which creates the connection for you.
+     * @deprecated Use `useMeghORM()`, which creates the connection for you.
      * Kept for apps that build their own Kysely instance.
      */
     useDatabase(db: Kysely<any>): this;

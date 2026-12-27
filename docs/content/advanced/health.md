@@ -15,7 +15,7 @@ uptime monitors:
 
 ```ts
 app
-  .useOrm({ dialect: 'postgres', url: process.env.DATABASE_URL })
+  .useMeghORM({ dialect: 'postgres', url: process.env.DATABASE_URL })
   .useHealth({
     checks: {
       redis: () => redis.ping(),

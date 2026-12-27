@@ -17,7 +17,7 @@ const app = Megh.createApplication();
 
 // Connects from DATABASE_URL in .env (sqlite:database.sqlite); megh migrate
 // uses the same setting. Closed when the app shuts down.
-app.useOrm();
+app.useMeghORM();
 
 // Renders views/**/*.megh.html for Results.View("users.index", data).
 app.useViews({ root: path.join(process.cwd(), "views") });

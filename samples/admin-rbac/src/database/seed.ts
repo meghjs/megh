@@ -74,7 +74,7 @@ export async function seed(db: Kysely<any>): Promise<void> {
 if (require.main === module) {
   // Loaded here, not at the top, so tests can import seed() with their own database.
   if (require("fs").existsSync(".env")) process.loadEnvFile(".env");
-  // The same connection app.useOrm() makes: from DATABASE_URL.
+  // The same connection app.useMeghORM() makes: from DATABASE_URL.
   const db = createDatabase(resolveDatabaseOptions());
   seed(db)
     .then(async () => {

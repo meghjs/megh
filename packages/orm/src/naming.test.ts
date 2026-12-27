@@ -180,7 +180,7 @@ describe("explicit column names", () => {
 });
 
 describe("snake_case naming strategy", () => {
-  it("is set by setNamingStrategy (and useOrm({ naming }))", () => {
+  it("is set by setNamingStrategy (and useMeghORM({ naming }))", () => {
     expect(getNamingStrategy()).toBe("snake_case");
     expect(columnName(Book, "pageCount")).toBe("page_count");
     expect(() => setNamingStrategy("kebab" as any)).toThrow(

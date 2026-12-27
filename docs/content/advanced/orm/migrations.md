@@ -161,7 +161,7 @@ Then run them:
 | `megh migrate:refresh` | Undo every migration, then run them all again |
 
 The commands compile `src/` with SWC, load `.env`, and connect the way
-`app.useOrm()` does: from `DATABASE_URL` or the `DB_*` variables. Settings
+`app.useMeghORM()` does: from `DATABASE_URL` or the `DB_*` variables. Settings
 that aren't secret can go in `package.json`, as can a different migrations
 folder:
 
@@ -196,7 +196,7 @@ at deploy time:
 ```ts
 import { Migrations, Model } from '@meghjs/orm';
 
-// After app.useOrm() (or Model.useConnection()):
+// After app.useMeghORM() (or Model.useConnection()):
 const migrations = new Migrations(Model.db(), { folder: `${__dirname}/database/migrations` });
 await migrations.latest();     // names that ran
 await migrations.rollback(2);

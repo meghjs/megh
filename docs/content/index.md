@@ -83,7 +83,7 @@ import { UserController } from './controllers/user.controller';
 
 const app = Megh.createApplication();
 
-app.useOrm();
+app.useMeghORM();
 app.useOpenApi({ info: { title: 'My API', version: '1.0.0' }, provider: 'scalar' });
 app.useMonitor();
 app.useControllers([UserController]);

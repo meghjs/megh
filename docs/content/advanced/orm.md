@@ -51,7 +51,7 @@ npm i @meghjs/orm tedious tarn
 
 `@meghjs/orm` is released with `@meghjs/core`: install the same version of
 both. It is a Megh plugin that registers itself, so once it is installed the
-app has `useOrm()`. (With `autoloadPlugins: false`, pass it yourself:
+app has `useMeghORM()`. (With `autoloadPlugins: false`, pass it yourself:
 `Megh.createApplication({ autoloadPlugins: false, plugins: [ormPlugin] })`,
 with `ormPlugin` from `@meghjs/orm`.)
 
@@ -63,14 +63,14 @@ imports to `@meghjs/orm` and installs it: see
 
 ## Connecting
 
-Call `useOrm()` with the connection settings. Megh creates the connection
+Call `useMeghORM()` with the connection settings. Megh creates the connection
 and its pool, checks it when the app starts, and closes it on shutdown:
 
 ```ts [app.ts]
 import { Megh } from '@meghjs/core';
 
 const app = Megh.createApplication();
-app.useOrm({ dialect: 'postgres', url: process.env.DATABASE_URL });
+app.useMeghORM({ dialect: 'postgres', url: process.env.DATABASE_URL });
 ```
 
 With no arguments, the settings come from the environment (and `.env`), which
@@ -81,7 +81,7 @@ DATABASE_URL=postgres://app:secret@localhost:5432/app
 ```
 
 ```ts
-app.useOrm(); // reads DATABASE_URL
+app.useMeghORM(); // reads DATABASE_URL
 ```
 
 The URL scheme picks the database, so `dialect` is optional with a URL:
@@ -96,7 +96,7 @@ The URL scheme picks the database, so `dialect` is optional with a URL:
 Instead of a URL, give the parts:
 
 ```ts
-app.useOrm({
+app.useMeghORM({
   dialect: 'mysql',
   host: 'localhost',
   port: 3306,
@@ -119,7 +119,7 @@ app.useOrm({
 | `trustServerCertificate` | | SQL Server: accept a self-signed certificate |
 | `naming` | | `"preserve"` (default) or `"snake_case"`. See [Column names](/advanced/orm/models#column-names) |
 
-Settings passed to `useOrm()` override the environment. To build them
+Settings passed to `useMeghORM()` override the environment. To build them
 in an `@AppConfig` class ([example](/advanced/database#using-a-config-class)), pass the class:
 
 ```ts
@@ -130,7 +130,7 @@ class DatabaseConfig extends MeghConfig<DatabaseOptions> {
   }
 }
 
-app.useOrm(DatabaseConfig);
+app.useMeghORM(DatabaseConfig);
 ```
 
 If the database can't be reached, `app.run()` fails with the reason and where
@@ -142,7 +142,7 @@ Outside an app, in scripts and tests, connect with
 
 ::: details Upgrading from `useDatabase(kysely)`
 `app.useDatabase(db)` still works, with a deprecation warning, for apps that
-create their own Kysely instance. Replace it with `useOrm()` and delete
+create their own Kysely instance. Replace it with `useMeghORM()` and delete
 `src/database/connection.ts`: the migration commands now connect from
 `DATABASE_URL` too.
 :::

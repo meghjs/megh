@@ -130,7 +130,7 @@ feature needs one:
 | Static files (`useStaticFiles`)                                  | `npm i @fastify/static`                                                              |
 | OpenAPI with Swagger UI                                          | `npm i @fastify/swagger @fastify/swagger-ui`                                         |
 | OpenAPI with Scalar                                              | `npm i @fastify/swagger @scalar/fastify-api-reference`                               |
-| MeghORM (`useOrm`)                                               | `npm i @meghjs/orm` + a driver (`pg`, `mysql2`, `better-sqlite3`, or `tedious tarn`) |
+| MeghORM (`useMeghORM`)                                           | `npm i @meghjs/orm` + a driver (`pg`, `mysql2`, `better-sqlite3`, or `tedious tarn`) |
 | Redis messaging, queues or cache                                 | `npm i @redis/client` (queues on Redis also need `bullmq`)                           |
 | RabbitMQ messaging                                               | `npm i amqplib`                                                                      |
 | Kafka messaging                                                  | `npm i @confluentinc/kafka-javascript`                                               |
@@ -712,7 +712,7 @@ export class User extends Model {
 }
 
 // app.ts: no Kysely setup, no connection file
-app.useOrm(); // reads DATABASE_URL, or pass { dialect, host, ... }
+app.useMeghORM(); // reads DATABASE_URL, or pass { dialect, host, ... }
 
 const users = await User.where("email", "like", "%@acme.io")
   .with("posts")
@@ -1321,7 +1321,7 @@ releases before 1.0 can contain breaking changes, and each has a guide.
 0.10 in short:
 
 - **MeghORM is its own package.** Install `@meghjs/orm` and import models,
-  migrations and `useOrm` from it instead of `@meghjs/core`.
+  migrations and `useMeghORM` from it instead of `@meghjs/core`.
 - **Messaging clients are optional.** Install `@redis/client`, `amqplib` or
   `bullmq` for the transport you use.
 - **`registerFastifyPlugin()` is now `useFastifyPlugin()`**, and it takes an

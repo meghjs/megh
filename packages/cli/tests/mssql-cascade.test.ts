@@ -71,7 +71,7 @@ describe("scaffolding for SQL Server", () => {
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 
-  it("reads the dialect like useOrm", () => {
+  it("reads the dialect like useMeghORM", () => {
     expect(projectDialect(tmp)).toBe("mssql");
     fs.writeFileSync(path.join(tmp, "package.json"), JSON.stringify({ name: "x", megh: { database: { dialect: "postgres" } } }));
     expect(projectDialect(tmp)).toBe("postgres");

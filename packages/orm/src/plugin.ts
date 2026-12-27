@@ -1,6 +1,6 @@
 /**
  * The ORM as a Megh plugin. The package's `"megh": { "plugin": … }` entry
- * points here, so an app that depends on `@meghjs/orm` gets `useOrm()`
+ * points here, so an app that depends on `@meghjs/orm` gets `useMeghORM()`
  * without registering anything.
  */
 import type { Kysely } from "kysely";
@@ -32,7 +32,6 @@ function readEnv(ctx: PluginContext) {
 }
 
 let warnedUseDatabase = false;
-let warnedUseMeghOrm = false;
 
 /**
  * The app and the ORM must share one `@meghjs/core`. With two copies (the
@@ -52,9 +51,9 @@ export const ormPlugin = definePlugin({
   name: "@meghjs/orm",
   register(ctx) {
     assertSameCore(ctx.app);
-    const useOrm = (
-      options?: DatabaseOptions | MeghConfigClass<DatabaseOptions>,
-    ) => {
+    ctx.extend(
+      "useMeghORM",
+      (options?: DatabaseOptions | MeghConfigClass<DatabaseOptions>) => {
         const given = isConfigClass(options)
           ? ctx.container
               .get<MeghConfig<DatabaseOptions>>(options)
@@ -71,25 +70,14 @@ export const ormPlugin = definePlugin({
         ctx.onClose(() => db.destroy());
         ctx.addHealthCheck("database", () => pingDatabase(db));
         return ctx.app;
-      };
-
-    ctx.extend("useOrm", useOrm);
-
-    ctx.extend("useMeghORM", (options?: Parameters<typeof useOrm>[0]) => {
-      if (!warnedUseMeghOrm) {
-        warnedUseMeghOrm = true;
-        ctx.logger.warn(
-          "app.useMeghORM() is deprecated and will be removed in 1.0. Use app.useOrm().",
-        );
-      }
-      return useOrm(options);
-    });
+      },
+    );
 
     ctx.extend("useDatabase", (db: Kysely<any>) => {
       if (!warnedUseDatabase) {
         warnedUseDatabase = true;
         ctx.logger.warn(
-          "app.useDatabase(kysely) is deprecated. Use app.useOrm({ dialect, url }); Megh creates the connection.",
+          "app.useDatabase(kysely) is deprecated. Use app.useMeghORM({ dialect, url }); Megh creates the connection.",
         );
       }
       setConnection(db);

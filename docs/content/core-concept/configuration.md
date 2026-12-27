@@ -246,11 +246,11 @@ import { DatabaseConfig } from './config/database.config';
 
 const app = Megh.createApplication();
 
-app.useOrm(DatabaseConfig);   // MeghConfig<DatabaseOptions>
+app.useMeghORM(DatabaseConfig);   // MeghConfig<DatabaseOptions>
 app.useOpenApi(OpenApiConfig);    // MeghConfig<OpenApiUiOptions>
 ```
 
-`useOrm` only recognises a class that extends `MeghConfig`, so always
+`useMeghORM` only recognises a class that extends `MeghConfig`, so always
 extend it. The config is read once, when the method is called.
 
 ## Summary

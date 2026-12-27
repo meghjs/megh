@@ -115,7 +115,7 @@ By default a property is stored in the column with the same name. To use
 camelCase properties with snake_case columns, set the naming strategy once:
 
 ```ts
-app.useOrm({ naming: 'snake_case' });
+app.useMeghORM({ naming: 'snake_case' });
 
 @Table()
 class Post extends Model {

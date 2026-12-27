@@ -376,7 +376,7 @@ It needs [Megh ORM](/advanced/orm) and the messaging tables. Turn it on:
 
 ```ts [src/app.ts]
 app
-  .useOrm()
+  .useMeghORM()
   .useMessaging({ transport: 'redis', url: process.env.REDIS_URL, outbox: true });
 ```
 

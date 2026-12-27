@@ -86,6 +86,6 @@ export const dependencies0100: DependencyChange = {
   version: "0.10.0",
   addAtTarget: ["@meghjs/orm"],
   when: (texts) =>
-    texts.some((t) => importsPackage(t, "@meghjs/orm") || /\.use(MeghORM|Orm|Database)\s*\(/.test(t) || splitOrmImports(t) !== t),
+    texts.some((t) => importsPackage(t, "@meghjs/orm") || /\.use(MeghORM|Database)\s*\(/.test(t) || splitOrmImports(t) !== t),
   guide: `${GUIDE_0100}#the-orm-is-its-own-package`,
 };

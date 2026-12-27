@@ -34,7 +34,7 @@ const fromUrl = (url: string | undefined): Dialect | undefined => {
 
 /**
  * The database the project's migrations run on, found the way
- * app.useOrm() finds it: `megh.database` in package.json, then
+ * app.useMeghORM() finds it: `megh.database` in package.json, then
  * DB_DIALECT, then the scheme of DATABASE_URL (the environment over .env).
  * Undefined when nothing says.
  */

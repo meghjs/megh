@@ -128,7 +128,6 @@ them.
 | Old | New |
 | --- | --- |
 | `app.useWorker()`, `feature.useWorker()` | `useWorkers()` |
-| `app.useMeghORM()` | `app.useOrm()` |
 | `@UseMiddleware` | `@UseMiddlewares` |
 | `mapGet(…).useMiddleware()` | `mapGet(…).useMiddlewares()` |
 | `@Injectable()` | `@AppService` |

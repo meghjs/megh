@@ -12,7 +12,7 @@ import "./listeners/clear-catalog-cache.listener";
 const app = Megh.createApplication();
 
 // SQLite locally, Postgres in docker-compose.yml (DATABASE_URL).
-app.useOrm();
+app.useMeghORM();
 
 // Carries @DistributedEvent events between processes: memory by default,
 // Redis in docker-compose.yml (MEGH_MESSAGING_TRANSPORT, MEGH_MESSAGING_URL).

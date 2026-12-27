@@ -19,7 +19,7 @@ let strategy: NamingStrategy = "preserve";
 
 /**
  * How decorated properties without an explicit `name` map to columns.
- * `app.useOrm({ naming })` sets it; call it directly in scripts and tests.
+ * `app.useMeghORM({ naming })` sets it; call it directly in scripts and tests.
  */
 export function setNamingStrategy(value: NamingStrategy): void {
   if (value !== "preserve" && value !== "snake_case") {

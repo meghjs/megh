@@ -4,7 +4,7 @@ import { cwdArg, fromCli, jsonFromCli, safe, text, type ToolResult } from "../re
 import type { ToolContext } from "./context";
 
 const CONNECTS =
-  "Connects like app.useOrm() does, from DATABASE_URL (or DB_*) in the environment or .env.";
+  "Connects like app.useMeghORM() does, from DATABASE_URL (or DB_*) in the environment or .env.";
 
 /**
  * Database tools. Reading the migration status is always available; running

@@ -37,9 +37,9 @@ afterEach(async () => {
   delete process.env.DATABASE_URL;
 });
 
-describe("app.useOrm", () => {
+describe("app.useMeghORM", () => {
   it("creates the connection from settings, with no Kysely in the app", async () => {
-    const app = createApp().useOrm({
+    const app = createApp().useMeghORM({
       dialect: "sqlite",
       database: ":memory:",
     });
@@ -58,7 +58,7 @@ describe("app.useOrm", () => {
 
   it("reads DATABASE_URL when given no settings", async () => {
     process.env.DATABASE_URL = "sqlite::memory:";
-    createApp().useOrm();
+    createApp().useMeghORM();
     await expect(
       Model.db()
         .selectNoFrom((eb) => eb.lit(1).as("one"))
@@ -73,7 +73,7 @@ describe("app.useOrm", () => {
         return { url: "sqlite::memory:" };
       }
     }
-    createApp().useOrm(DatabaseConfig);
+    createApp().useMeghORM(DatabaseConfig);
     await expect(
       Model.db()
         .selectNoFrom((eb) => eb.lit(1).as("one"))
@@ -82,7 +82,7 @@ describe("app.useOrm", () => {
   });
 
   it("checks the connection when the app starts", async () => {
-    const app = createApp().useOrm({
+    const app = createApp().useMeghORM({
       dialect: "sqlite",
       database: "/nonexistent-dir/megh/app.db",
     });
@@ -92,7 +92,7 @@ describe("app.useOrm", () => {
   });
 
   it("sets the naming strategy", () => {
-    createApp().useOrm({ url: "sqlite::memory:", naming: "snake_case" });
+    createApp().useMeghORM({ url: "sqlite::memory:", naming: "snake_case" });
     expect(getNamingStrategy()).toBe("snake_case");
     setNamingStrategy("preserve");
   });
@@ -103,7 +103,7 @@ describe("app.useOrm", () => {
     const cwd = vi.spyOn(process, "cwd").mockReturnValue(empty);
     try {
       expect(() =>
-        createApp().useOrm({ url: "mssql://sa:pw@localhost/app" }),
+        createApp().useMeghORM({ url: "mssql://sa:pw@localhost/app" }),
       ).toThrow(/npm install tedious/);
     } finally {
       cwd.mockRestore();
@@ -112,7 +112,7 @@ describe("app.useOrm", () => {
   });
 
   it("explains what to configure when nothing is set", () => {
-    expect(() => createApp().useOrm()).toThrow(/Set DATABASE_URL/);
+    expect(() => createApp().useMeghORM()).toThrow(/Set DATABASE_URL/);
   });
 
   it("is registered as the @meghjs/orm plugin", () => {
@@ -121,7 +121,7 @@ describe("app.useOrm", () => {
 
   it("is missing when the plugin isn't registered", () => {
     const app = createApp({ plugins: [] });
-    expect((app as any).useOrm).toBeUndefined();
+    expect((app as any).useMeghORM).toBeUndefined();
   });
 
   it("refuses an app from another copy of @meghjs/core", () => {

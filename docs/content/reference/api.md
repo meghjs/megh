@@ -88,8 +88,8 @@ calls chain.
 | `useMail(options?: MailConfig \| Constructor<MeghConfig<MailConfig>>)` | Configure `Mailer` over `MEGH_MAIL_*`, and start the mail queue's worker when `queue` is set. Throws when the default mailer is misconfigured. See [Mail](/advanced/mail). |
 | `useSocketIo(options?: SocketIoOptions)` | Enable Socket.IO through `fastify-socket.io`. |
 | `useGlobal(options: GlobalOptions)` | Call several `use*` methods from one object (`cors`, `openApi`, `controllers`, `middlewares`, `interceptors`, `authorization`, `multipart`, `staticFiles`, `securityHeaders`, `rateLimit`). |
-| `useOrm(options?: DatabaseOptions \| MeghConfigClass<DatabaseOptions>)` | Connect Megh ORM. Added by the built-in ORM plugin. See [ORM](/advanced/orm). |
-| `useDatabase(db: Kysely<any>)` | Deprecated. Use an existing Kysely instance as the ORM connection. Use `useOrm()` instead. |
+| `useMeghORM(options?: DatabaseOptions \| MeghConfigClass<DatabaseOptions>)` | Connect Megh ORM. Added by the built-in ORM plugin. See [ORM](/advanced/orm). |
+| `useDatabase(db: Kysely<any>)` | Deprecated. Use an existing Kysely instance as the ORM connection. Use `useMeghORM()` instead. |
 
 #### Functional routes
 
@@ -591,7 +591,7 @@ Guides: [ORM](/advanced/orm), [Models](/advanced/orm/models), [Queries](/advance
 [Seeding](/advanced/orm/seeding), [Query builder](/advanced/orm/query-builder).
 
 The ORM ships inside `@meghjs/core` as a built-in plugin. Connect it with
-`app.useOrm()`.
+`app.useMeghORM()`.
 
 ### Models
 
@@ -654,7 +654,7 @@ For models that declare relations as fields instead of decorators.
 | `ormPlugin` | const | The ORM as a Megh plugin. Registered automatically. |
 | `setNamingStrategy` | function | `setNamingStrategy("preserve" \| "snake_case")`. |
 | `getNamingStrategy` | function | The current naming strategy. |
-| `DatabaseOptions` | interface | Settings for `useOrm()`. |
+| `DatabaseOptions` | interface | Settings for `useMeghORM()`. |
 | `ResolvedDatabaseOptions` | interface | Settings after the environment and URL are applied. |
 | `Dialect` | type | `"postgres" \| "mysql" \| "sqlite" \| "mssql"`. |
 | `PoolOptions` | interface | Connection pool settings. |
