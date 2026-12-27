@@ -181,7 +181,11 @@ export function getViewEngine(): ViewEngine {
   return defaultEngine;
 }
 
-/** Replace the engine `Results.View` renders with. `app.useViews()` calls this. */
+/**
+ * Replace the engine `Results.View` renders with. `app.useViews()` calls this.
+ *
+ * @internal
+ */
 export function setViewEngine(engine: ViewEngine | undefined) {
   defaultEngine = engine;
 }

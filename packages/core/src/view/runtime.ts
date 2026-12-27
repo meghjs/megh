@@ -68,6 +68,8 @@ export type LoopInfo = {
  * One RenderContext per top-level render. It is the `__rt` object compiled
  * templates call into, and it carries state shared across the whole layout
  * chain (sections, stacks), so a child view can fill slots in its layout.
+ *
+ * @internal
  */
 export class RenderContext {
   readonly sections = new Map<string, string>();

@@ -173,6 +173,8 @@ const parseBoolean = (val: any): boolean => {
 /**
  * The 400 for failed path, query or header rules: the same body as a failed
  * DTO, with each constraint keyed by its name in `errors`.
+ *
+ * @internal
  */
 export function ruleValidationError(
   issues: ValidatorIssue[],

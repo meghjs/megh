@@ -87,6 +87,32 @@ select * from comments where post_id in (?, ?, ?)
 select * from profiles where user_id in (?, ?)
 ```
 
+### Queries in a loop
+
+Megh never loads a relation behind your back, so an N+1 problem is always a
+query in a loop of your own:
+
+```ts
+const posts = await Post.all();
+for (const post of posts) {
+  await Comment.where('post_id', post.id).get(); // one query for each post
+}
+```
+
+In development, Megh logs a warning when one request runs the same `select` 10
+times. The warning shows the SQL and the line in your code it came from. Load
+the rows at once instead, with `Post.with('comments')` or `whereIn()`.
+
+Each query is reported once until the app restarts. Queries made by `chunk()`
+and `lazy()` don't count, and neither does code outside a request. Change the
+limit, or turn the warning off:
+
+```ts
+app.useMeghORM({ warnRepeatedQueries: 50 }); // or false
+```
+
+Nothing is counted in production.
+
 ### Constraining eager loads
 
 Pass a callback to shape a relation's query. It gets the related model's

@@ -237,6 +237,8 @@ export const Session = createParamDecorator("route:session");
  * Fail at boot when a route's `@Body()` or `@Query()` parameter has no type
  * because the compiler didn't emit decorator metadata. Without it the DTO
  * would silently go unvalidated.
+ *
+ * @internal
  */
 export function assertParamTypes(
   prototype: object,

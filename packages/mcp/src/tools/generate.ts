@@ -3,7 +3,11 @@ import { runMegh } from "../megh";
 import { cwdArg, fromCli, safe } from "../result";
 import type { ToolContext } from "./context";
 
-/** The `make:*` generators the `megh_make` tool can run. */
+/**
+ * The `make:*` generators the `megh_make` tool can run.
+ *
+ * @internal
+ */
 export const GENERATORS = [
   "model",
   "controller",

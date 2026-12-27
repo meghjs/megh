@@ -1,7 +1,11 @@
 import type { IncomingMessage } from "http";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 
-/** HTTP methods a form may ask for with `_method`. */
+/**
+ * HTTP methods a form may ask for with `_method`.
+ *
+ * @internal
+ */
 export const OVERRIDABLE_METHODS = ["PUT", "PATCH", "DELETE"] as const;
 
 const URLENCODED = "application/x-www-form-urlencoded";
@@ -43,7 +47,11 @@ export function takeFormToken(request: FastifyRequest): string | undefined {
   return typeof token === "string" ? token : undefined;
 }
 
-/** Parse a urlencoded body; a repeated field (`tags=a&tags=b`) becomes an array. */
+/**
+ * Parse a urlencoded body; a repeated field (`tags=a&tags=b`) becomes an array.
+ *
+ * @internal
+ */
 export function parseForm(body: string): Record<string, string | string[]> {
   const out: Record<string, string | string[]> = Object.create(null);
   for (const [key, value] of new URLSearchParams(body)) {

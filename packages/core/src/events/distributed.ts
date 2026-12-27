@@ -136,7 +136,11 @@ function rebuildEvent(event: EventClass, data: any): MeghEvent {
   return instance;
 }
 
-/** What a distributed event carries on the wire. */
+/**
+ * What a distributed event carries on the wire.
+ *
+ * @internal
+ */
 export function eventWireData(event: MeghEvent) {
   return {
     name: event.name,

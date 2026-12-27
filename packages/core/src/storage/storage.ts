@@ -172,6 +172,8 @@ function isDisk(config: DiskConfig): config is Disk {
 /**
  * A disk that looks its target up on every call, so a `Storage.fake()` made
  * after a service was built still applies. What {@link InjectDisk} injects.
+ *
+ * @internal
  */
 export class DiskRef implements Disk {
   constructor(private readonly diskName?: string) {}
