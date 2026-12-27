@@ -82,11 +82,12 @@ source_of() {
 # editors/vscode/src. Refuse to mirror a committed bundle that is stale.
 check_neovim() {
   local bundle="editors/neovim/server/megh-language-server.js"
-  echo "==> neovim: checking $bundle is up to date"
+  local snippets="editors/neovim/data/typescript-snippets.json"
+  echo "==> neovim: checking $bundle and $snippets are up to date"
   (cd editors/vscode && npm run --silent build:server >/dev/null)
-  if ! git diff --quiet -- "$bundle"; then
-    git checkout -- "$bundle"
-    echo "$bundle is out of date. Run 'npm run build:server' in editors/vscode, commit it, then mirror again." >&2
+  if ! git diff --quiet -- "$bundle" "$snippets"; then
+    git checkout -- "$bundle" "$snippets"
+    echo "$bundle or $snippets is out of date. Run 'npm run build:server' in editors/vscode, commit them, then mirror again." >&2
     exit 1
   fi
 }

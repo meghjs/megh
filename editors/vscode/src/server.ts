@@ -35,6 +35,7 @@ import type { FormatOptions } from './format';
 import type { DirectiveItem } from './directive-complete';
 import type { CodeItem } from './megh-code';
 import { ProjectIndex, SourceFile } from './project';
+import { completeSnippets, SnippetItem } from './template-snippets';
 
 const CODE_FILE = /\.(ts|mts|cts|js|mjs|cjs)$/;
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'out', 'build', 'coverage', '.git']);
@@ -193,10 +194,13 @@ connection.onCompletion(({ textDocument, position }) => {
   if (!document) return null;
   const { completer, view } = projects.for(document.uri);
   const result = completer.complete(document.uri, document.getText(), position, view);
-  if (!result) return null;
-  if (result.type === 'html') return result.list;
+  const snippets = completeSnippets(document.getText(), document.offsetAt(position)).map((item) =>
+    toSnippetCompletion(item, document, position),
+  );
+  if (!result) return snippets.length ? snippets : null;
+  if (result.type === 'html') return { ...result.list, items: [...result.list.items, ...snippets] };
   if (result.type === 'directive') {
-    return result.items.map((item) => toDirectiveCompletion(item, document, position));
+    return [...result.items.map((item) => toDirectiveCompletion(item, document, position)), ...snippets];
   }
   return result.items.map((item) => toCompletionItem(item, document, position));
 });
@@ -210,6 +214,20 @@ function toDirectiveCompletion(item: DirectiveItem, document: TextDocument, posi
     sortText: item.sortText,
     preselect: item.preselect,
     // The label starts with "@", so clients filter on what was typed after it too.
+    filterText: item.label,
+    insertTextFormat: InsertTextFormat.Snippet,
+    insertTextMode: InsertTextMode.adjustIndentation,
+    textEdit: TextEdit.replace({ start: document.positionAt(item.start), end: position }, item.snippet),
+  };
+}
+
+function toSnippetCompletion(item: SnippetItem, document: TextDocument, position: Position): CompletionItem {
+  return {
+    label: item.label,
+    kind: CompletionItemKind.Snippet,
+    detail: item.detail,
+    // After the directives: `@extends` and `@react` are also one of those.
+    sortText: `4${item.label}`,
     filterText: item.label,
     insertTextFormat: InsertTextFormat.Snippet,
     insertTextMode: InsertTextMode.adjustIndentation,
