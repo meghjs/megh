@@ -609,7 +609,6 @@ function renderResourceController(
     ...vars,
     ownerType: access.owner?.ts === "number" ? "number" : "string",
     owner: access.owner?.name ?? "",
-    modelImport: importPath(controllerFile, model.file),
     Plural: pascalCase(pluralize(snakeCase(m.base))),
     dtoImport: importPath(controllerFile, dtoFile),
     primaryKeyType: numeric ? "number" : "string",
@@ -694,6 +693,12 @@ export function makeController(name: string, opts: MakeControllerOptions = {}): 
     }
     content = renderResourceController(model, file, n.className, route, serviceFile, dtoFile, access);
     spec = () => renderResourceControllerSpecFor(model, file, n.className, route, dtoFile, access);
+    if (!model.typeorm && fs.existsSync(dtoFile) && !new RegExp(`class ${m.base}Dto\\b`).test(fs.readFileSync(dtoFile, "utf8"))) {
+      log.warn(
+        `${relPath(projectRoot, dtoFile)} has no ${m.base}Dto, which the controller uses for its responses. ` +
+          `Add one, or rewrite the DTOs: megh make:resource ${m.base} --force`,
+      );
+    }
     // Dependencies first, so a failure leaves no controller pointing at missing files.
     if (!model.typeorm) ensureDependency(dtoFile, () => renderDtoFor(model, access), "DTO", projectRoot);
     if (ensureDependency(serviceFile, () => renderResourceService(model, serviceFile, serviceClass, access), "Service", projectRoot)) {
@@ -1355,6 +1360,13 @@ function specForExisting(file: string, kind: TestKind | undefined): string {
     const modelFile = importedFile(file, source, modelName);
     return modelFile ? { modelFile, schema: readModelSchema(fs.readFileSync(modelFile, "utf8")) } : undefined;
   };
+  // A controller that only names the DTOs: find the model through its service.
+  const schemaFromService = (serviceName: string, modelName: string) => {
+    const serviceFile = importedFile(file, source, serviceName);
+    if (!serviceFile) return undefined;
+    const modelFile = importedFile(serviceFile, fs.readFileSync(serviceFile, "utf8"), modelName);
+    return modelFile ? { modelFile, schema: readModelSchema(fs.readFileSync(modelFile, "utf8")) } : undefined;
+  };
   const varOf = (cls: string) => cls[0].toLowerCase() + cls.slice(1);
 
   if (kind === "service" && ClassName) {
@@ -1373,11 +1385,12 @@ function specForExisting(file: string, kind: TestKind | undefined): string {
   if (kind === "controller" && ClassName) {
     const route = source.match(/@Controller\(\s*['"`]\/?([^'"`]*)['"`]/)?.[1] ?? "";
     const ctor = source.match(/constructor\(\s*private\s+readonly\s+(\w+)\s*:\s*(\w+)/);
-    const paginated = source.match(/Paginated\((\w+)\)/)?.[1];
+    // `Paginated(UserDto)`, or `Paginated(User)` in controllers from before 0.11.
+    const paginated = source.match(/Paginated\((\w+?)(?:Dto)?\)/)?.[1];
     const plural = source.match(/List(\w+)Query/)?.[1];
     // An owner-scoped controller (`@AuthUser()` on each route) gets the generic spec.
     if (ctor && paginated && plural && !/@AuthUser\(\)/.test(source)) {
-      const model = schemaFrom(paginated);
+      const model = schemaFrom(paginated) ?? schemaFromService(ctor[2], paginated);
       const dtoFile = importedFile(file, source, `Create${paginated}Dto`);
       if (model && dtoFile) {
         return renderModelControllerSpec({

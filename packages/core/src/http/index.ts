@@ -19,6 +19,8 @@ export * from "./middleware";
 export * from "./multipart";
 export * from "./response";
 export * from "./results";
+export { Returns } from "./returns";
+export type { ReturnsType } from "./returns";
 export * from "./validation";
 export * from "./map-types";
 export { parseForm, OVERRIDABLE_METHODS } from "./method-override";

@@ -32,6 +32,8 @@ export interface ResourceSchema {
   primaryKeyType: string;
   /** Columns a client may send when creating or updating a row. */
   inputFields: ResourceField[];
+  /** Every column but the hidden ones: what a response may contain. */
+  outputFields: ResourceField[];
 }
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
@@ -202,6 +204,8 @@ export function readModelSchema(source: string, table?: MigrationTable): Resourc
       table: source.match(/@Entity\s*\(\s*(?:\{[^}]*name\s*:\s*)?["'`]([^"'`]+)/)?.[1],
       primaryKey: pk?.name ?? "id",
       primaryKeyType: pk?.ts ?? "number",
+      // Its generated controller is untyped, so it has no response DTO.
+      outputFields: [],
       inputFields: columns
         .filter((p) => !p.decorators.some((d) => skip.test(d)))
         .map((p) =>
@@ -228,6 +232,9 @@ export function readModelSchema(source: string, table?: MigrationTable): Resourc
 
   const props = declaredProperties(source);
   const pk = props.find((p) => p.name === primaryKey);
+  const hidden = new Set(staticList(source, "hidden") ?? []);
+  const toField = (p: Declared) =>
+    withSql({ name: p.name, ts: p.ts, nullable: p.nullable, generated: generated.has(p.name) });
   return {
     kind: "megh",
     table: staticString(source, "table"),
@@ -236,7 +243,8 @@ export function readModelSchema(source: string, table?: MigrationTable): Resourc
     inputFields: props
       // An auto-generated key and the timestamps are never sent by clients.
       .filter((p) => !implicit.has(p.name) && !(p.name === primaryKey && generated.has(p.name)))
-      .map((p) => withSql({ name: p.name, ts: p.ts, nullable: p.nullable, generated: generated.has(p.name) })),
+      .map(toField),
+    outputFields: props.filter((p) => !hidden.has(p.name)).map(toField),
   };
 }
 
@@ -252,6 +260,9 @@ function readDecoratedModel(source: string, withSql: (f: ResourceField) => Resou
   const pk = columns.find((p) => has(p, /^PrimaryKey\b/));
   const primaryKey = pk?.name ?? "id";
   const generated = (p: Declared) => p.optional || has(p, /^(AutoIncrement|Identity)\b/);
+  const hidden = new Set(staticList(source, "hidden") ?? []);
+  const toField = (p: Declared) =>
+    withSql({ name: p.name, ts: p.ts, nullable: p.nullInType, generated: generated(p) });
   return {
     kind: "megh",
     table: source.match(/@Table\s*\(\s*["'`]([^"'`]+)["'`]/)?.[1],
@@ -261,7 +272,8 @@ function readDecoratedModel(source: string, withSql: (f: ResourceField) => Resou
       // The timestamps and an auto-generated key are never sent by clients.
       .filter((p) => !has(p, /^(CreatedAt|UpdatedAt|DeletedAt)\b/))
       .filter((p) => !(p.name === primaryKey && generated(p)))
-      .map((p) => withSql({ name: p.name, ts: p.ts, nullable: p.nullInType, generated: generated(p) })),
+      .map(toField),
+    outputFields: columns.filter((p) => !hidden.has(p.name)).map(toField),
   };
 }
 
@@ -314,6 +326,43 @@ function renderFields(fields: ResourceField[], allOptional: boolean): string {
     .join("\n\n");
 }
 
+/** Columns that are never put in a generated response DTO. */
+const SECRET_NAMES = /passw(or)?d|passphrase|secret|token|api_?key|private_?key|(^|_)(hash|salt|otp|pin)(_|$)/i;
+
+/** OpenAPI type of a nullable column, whose TypeScript type is erased to `Object`. */
+const NULLABLE_SCHEMAS: Record<string, string> = {
+  string: "type: 'string'",
+  number: "type: 'number'",
+  boolean: "type: 'boolean'",
+  Date: "type: 'string', format: 'date-time'",
+};
+
+/** The fields of the response DTO, and the decorators they use. */
+function renderResponseFields(fields: ResourceField[]): { code: string; used: string[] } {
+  const used = new Set<string>();
+  const code = fields
+    .map((f) => {
+      const { ts } = validators(f);
+      const schema = f.nullable ? NULLABLE_SCHEMAS[ts] : undefined;
+      const lines: string[] = [];
+      if (schema) {
+        used.add("OpenApiProperty");
+        lines.push(`@OpenApiProperty({ ${schema}, nullable: true })`);
+      } else if (ts in NULLABLE_SCHEMAS || ts === "Buffer") {
+        used.add("Expose");
+        lines.push("@Expose()");
+      } else {
+        // A JSON column: sent whole.
+        used.add("Type");
+        lines.push("@Type(() => Object)");
+      }
+      lines.push(`${key(f.name)}!: ${f.nullable ? `${ts} | null` : ts};`);
+      return lines.map((l) => `  ${l}`).join("\n");
+    })
+    .join("\n\n");
+  return { code, used: [...used] };
+}
+
 /** Column names that hold the owning user when the migration doesn't say. */
 const OWNER_NAMES = new Set(["user_id", "userId", "owner_id", "ownerId"]);
 
@@ -329,8 +378,9 @@ export function ownerField(schema: ResourceSchema): ResourceField | undefined {
 }
 
 /**
- * `src/dtos/<model>.dto.ts`: create, update and list-query DTOs. `owner` is
- * left out of them: the controller takes it from the signed-in user.
+ * `src/dtos/<model>.dto.ts`: create, update, response and list-query DTOs.
+ * `owner` is left out of the first two: the controller takes it from the
+ * signed-in user. Columns that look secret are left out of the response.
  */
 export function renderResourceDto(
   model: string,
@@ -347,6 +397,13 @@ export function renderResourceDto(
   for (const f of fields) {
     for (const d of validators(f).decorators) used.add(d.match(/^\w+/)![0]);
   }
+  const secret = schema.outputFields.filter((f) => SECRET_NAMES.test(f.name));
+  const output = schema.outputFields.filter((f) => !secret.includes(f));
+  if (!output.some((f) => f.name === schema.primaryKey) && !SECRET_NAMES.test(schema.primaryKey)) {
+    output.unshift({ name: schema.primaryKey, ts: schema.primaryKeyType, nullable: false, generated: true });
+  }
+  const response = renderResponseFields(output);
+  for (const name of response.used) used.add(name);
   const empty = "  // No writable columns were found on the model.";
   return renderStub("dtos/resource-dto.stub", {
     validators: [...used].sort().join(", "),
@@ -355,5 +412,8 @@ export function renderResourceDto(
     route,
     createFields: create || empty,
     updateFields: update || empty,
+    modelTitle: model,
+    responseFields: response.code,
+    omitted: secret.length > 0 ? `\n * Left out because they look secret: ${secret.map((f) => f.name).join(", ")}.` : "",
   });
 }

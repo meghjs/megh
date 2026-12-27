@@ -7,7 +7,7 @@ description: "Generating API documentation from your controllers: typed options,
 
 Megh generates an OpenAPI document from your controllers and serves a browsable
 UI. Request bodies and query strings come from your DTOs, responses from
-`@ApiResponse()` with a DTO or MeghORM model, and the errors a route can return
+`@Returns()` and `@ApiResponse()` with a DTO or MeghORM model, and the errors a route can return
 from what its controller declares. The UI packages are optional peer
 dependencies. Install the one you use:
 
@@ -277,7 +277,27 @@ OpenAPI spec.
 
 ## Responses
 
-Document what a route returns with `@ApiResponse(status, type)`. The type is a
+[`@Returns(Dto)`](/core-concept/validation#returns) documents the DTO as the
+route's success response and sends only its fields, so the document and the
+response match. The status is the one from `@HttpCode`, else 200:
+
+```ts
+@Post()
+@HttpCode(201)
+@Returns(UserDto)
+create(@Body() body: CreateUserDto) {
+  return this.users.create(body);
+}
+```
+
+`Results.Ok()` and `Results.Created()` wrap the value in `{ data }`, and
+`Results.Created()` sends a 201, which Megh can't know before the route runs.
+Add an `@ApiResponse` with the right status and schema to such a route: a
+documented success response replaces the one from `@Returns`.
+
+### Without filtering
+
+To document a response and send it unchanged, use `@ApiResponse(status, type)`. The type is a
 DTO class, a MeghORM model, `[Class]` for an array, `Paginated(Class)` for a
 page, or a JSON schema:
 
@@ -315,20 +335,20 @@ class-validator's), as
 request bodies are. `@ApiResponse` on the controller class applies to every
 route in it.
 
-Responses are documentation only: the handler's return value is sent as it is,
+`@ApiResponse` is documentation only: the handler's return value is sent as it is,
 so fields outside the documented schema (loaded relations, `withCount()`
 counts) still reach the client. `@OpenApi({ response: { 200: User } })` works
 the same way. A plain JSON schema there (`{ 200: { type: 'object', … } }`) is
 also Fastify's response schema, which serializes the reply and drops fields
 it doesn't list.
 
-`megh make:resource` writes these annotations for you: a page of the model for
-`index`, the model for `show`, `create` and `update`, and `404` where the
-service calls `findOrFail()`.
+`megh make:resource` writes these annotations for you: `@Returns` with a
+response DTO for `index`, `show`, `create` and `update`, and
+`@ApiResponse(404)` where the service calls `findOrFail()`.
 
 ::: info Why not from the return type?
 TypeScript's types don't exist at runtime, so Megh can't read that `show()`
-returns a `Promise<User>`. Name the type once in `@ApiResponse`.
+returns a `Promise<User>`. Name the type once in `@Returns` or `@ApiResponse`.
 :::
 
 ### Errors

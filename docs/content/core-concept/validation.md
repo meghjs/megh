@@ -429,7 +429,80 @@ validated synchronously. To validate one by hand, use `validateDtoAsync`
 The validator class is created once, with no constructor arguments, and
 reused.
 
-## Shaping responses
+## Filtering responses with `@Returns` {#returns}
+
+A handler's return value is sent as it is, extra fields included.
+`@Returns(Dto)` sends only the fields the DTO declares, and documents the DTO
+as the route's response in [OpenAPI](/microservices/openapi#responses):
+
+```ts
+import { Controller, Expose, Get, Paginated, Param, Query, Returns, Type } from '@meghjs/core';
+
+class PostDto {
+  @Expose() id: number;
+  @Expose() title: string;
+}
+
+export class UserDto {
+  @Expose() id: number;
+  @Expose() name: string;
+  @Type(() => PostDto) posts?: PostDto[];
+}
+
+@Controller('/users')
+export class UserController {
+  @Get('/:id')
+  @Returns(UserDto)
+  show(@Param('id') id: number) {
+    return this.users.findOrFail(id); // password_hash is not sent
+  }
+
+  @Get()
+  @Returns(Paginated(UserDto)) // { data: UserDto[], meta }
+  index(@Query() query: ListUsersQuery) {
+    return this.users.paginate(query);
+  }
+}
+```
+
+Pass a class, `[Class]` for an array, or `Paginated(Class)` for a page.
+`Results.Ok()` and `Results.Created()` keep their `{ data }`, and the value
+inside is filtered. Errors, views, files, streams and redirects are sent as
+they are.
+
+**Which fields are sent**
+
+- A field is declared by `@Expose()`, `@Type()`, `@Transform()`,
+  `@OpenApiProperty()` or a validation decorator. TypeScript removes a field
+  with no decorator, so Megh can't see it. The app doesn't start if a DTO has
+  no declared fields.
+- `@Exclude()` wins over the others. `@Expose({ name })` renames a field,
+  `@Transform()` changes its value, and a getter with `@Expose()` is computed.
+- Values are filtered, not validated or converted. Only `@Type(() => Number)`,
+  `String` and `Boolean` convert.
+- For a model, `toJSON()` runs first: a column in its `hidden` list isn't sent
+  even if the DTO declares it.
+
+**Nested objects** need `@Type(() => Dto)`, so that their fields are filtered
+too. Without it, a field that holds an object is answered with a 500, and the
+log names the field to fix. To send an object whole, such as a JSON column,
+use `@Type(() => Object)`.
+
+**Which one to use**
+
+| | Use it to |
+| --- | --- |
+| `@Returns(Dto)` | Choose the fields one route sends. The default choice for an API |
+| `static hidden` on a [model](/advanced/orm/models#hiding-columns-from-json) | Keep a secret column out of every response, also where `@Returns` is missing |
+| `@ApiResponse(status, type)` | Document other responses, such as a 404. It never changes what is sent |
+
+`@Returns` filters what a controller method returns. It doesn't apply to inline
+routes (`app.mapGet`), or to a reply you send yourself with `reply.send()`.
+
+## Shaping responses by hand {#shaping-responses}
+
+[`@Returns`](#returns) does this for a whole route. Don't combine it with
+`HttpResponse`: its `{ message, data }` object isn't your DTO.
 
 `HttpResponse.Ok(data, Class)` and `HttpResponse.Created(data, Class)` return
 `data` shaped by `Class`: only properties marked with `@Expose()` are kept,

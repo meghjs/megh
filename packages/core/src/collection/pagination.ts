@@ -48,8 +48,8 @@ export interface Paginated<T> {
 export const PAGINATED_ITEM = Symbol.for("megh.openapi.paginated");
 
 /**
- * For OpenAPI: a page of `item`s, `{ data: Item[], meta }`, as `paginate()`
- * returns. `@ApiResponse(200, Paginated(User))`.
+ * A page of `item`s, `{ data: Item[], meta }`, as `paginate()` returns, for
+ * `@Returns(Paginated(UserDto))` and `@ApiResponse(200, Paginated(User))`.
  */
 export function Paginated(item: abstract new (...args: any[]) => any): {
   readonly [PAGINATED_ITEM]: abstract new (...args: any[]) => any;

@@ -10,6 +10,14 @@ export class Update{Model}Dto {
 {updateFields}
 }
 
+/**
+ * What the API sends for one {modelTitle}: `@Returns({Model}Dto)` drops every field not
+ * listed here. Add a loaded relation with `@Type(() => OtherDto)`.{omitted}
+ */
+export class {Model}Dto {
+{responseFields}
+}
+
 /** `GET /{route}?page=1&perPage=10` */
 export class List{Plural}Query {
   @IsOptional()

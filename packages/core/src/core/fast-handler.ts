@@ -71,6 +71,8 @@ export type FastHandlerInput = {
   paramValidators?: Validator[];
   headerValidators?: Validator[];
   sendResult: (res: any, result: any, httpCode?: number) => any;
+  /** `@Returns`: `sendResult` filters, so every result must go through it. */
+  filtersResult?: boolean;
   /** Turns validator issues into the 400 the router throws. */
   validationError: (errors: any, value: unknown) => Error;
 };
@@ -344,7 +346,7 @@ export function buildFastHandler(
   // A plain object or array goes straight to reply.send; anything else
   // (HttpResult, views, streams, downloads, withStatus bodies) takes the
   // full sendResult path.
-  if (input.responseHeaders || input.redirect) {
+  if (input.responseHeaders || input.redirect || input.filtersResult) {
     const headers = input.responseHeaders;
     const redirect = input.redirect;
     // The generic handler's post-processing, unchanged.
