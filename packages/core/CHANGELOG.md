@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.10.4](https://github.com/meghjs/megh/compare/v0.10.3...v0.10.4) (2026-12-27)
+
+### Bug Fixes
+
+- **core:** type inline route handlers and warn about ignored test options ([1c18f93](https://github.com/meghjs/megh/commit/1c18f93638761c5916bc7497b0b6765ec760579b))
+
 ## [0.10.3](https://github.com/meghjs/megh/compare/v0.10.2...v0.10.3) (2026-12-26)
 
 ### Features

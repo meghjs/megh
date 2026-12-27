@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.10.4](https://github.com/meghjs/megh/compare/v0.10.3...v0.10.4) (2026-12-27)
+
+### Bug Fixes
+
+* **cli:** say that the install in megh new can take a minute ([c014629](https://github.com/meghjs/megh/commit/c0146296f5adfa7c133a8f8b30e6074346874312))
+
+
+
 ## [0.10.3](https://github.com/meghjs/megh/compare/v0.10.2...v0.10.3) (2026-12-26)
 
 ### Features
