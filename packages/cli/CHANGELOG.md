@@ -3,6 +3,29 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.11.0-next.2](https://github.com/meghjs/megh/compare/v0.11.0-next.1...v0.11.0-next.2) (2026-12-27)
+
+* feat(cli)!: camelCase auth JSON, plural controllers and single quotes ([b2d6d15](https://github.com/meghjs/megh/commit/b2d6d1542f95d051f8a32354463d2c05beaab2f2)), closes [#279](https://github.com/meghjs/megh/issues/279)
+* feat(orm)!: columnNaming, with snake_case columns by default ([eba7553](https://github.com/meghjs/megh/commit/eba755310c944116a7020f6854b8bc593577abfb)), closes [#279](https://github.com/meghjs/megh/issues/279)
+* feat(cli)!: noun:verb commands and one meaning per short flag ([3c0cc3c](https://github.com/meghjs/megh/commit/3c0cc3c5cfd62dfeff92b564dbc420fe78882ffa)), closes [#279](https://github.com/meghjs/megh/issues/279)
+* feat(core)!: read REDIS_URL, MAIL_* and APP_NAME without the MEGH_ prefix ([7c88414](https://github.com/meghjs/megh/commit/7c884143126b3f30dcad6be2ff2d4090449502f8)), closes [#279](https://github.com/meghjs/megh/issues/279)
+* feat(core)!: consistent names for core exports and errors ([c46e6a3](https://github.com/meghjs/megh/commit/c46e6a35f8db8eaa5bcf2cb726f09109cc6864ee)), closes [#279](https://github.com/meghjs/megh/issues/279)
+
+### BREAKING CHANGES
+
+* `@MeghWorker` is `@AppWorker` and `MeghWorkerBase` is
+  `MeghWorker`. Run `megh upgrade` to change both.
+* an app that sets REDIS_URL, MAIL_* or APP_NAME for its own use,
+  without the old Megh name, now has Megh read it too.
+* camelCase properties of decorated models without a `name`
+  map to snake_case columns unless `columnNaming` is "same".
+* generated controllers have plural names, and `megh sc:auth`
+  generates an API with camelCase JSON. Existing code doesn't change.
+* the old command names, their aliases (s:m, u:m, update:model)
+  and the removed short flags no longer work.
+
+
+
 # [0.11.0-next.1](https://github.com/meghjs/megh/compare/v0.11.0-next.0...v0.11.0-next.1) (2026-12-27)
 
 ### Features

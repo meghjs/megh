@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.11.0-next.2](https://github.com/meghjs/megh/compare/v0.11.0-next.1...v0.11.0-next.2) (2026-12-27)
+
+* feat(orm)!: columnNaming, with snake_case columns by default ([eba7553](https://github.com/meghjs/megh/commit/eba755310c944116a7020f6854b8bc593577abfb)), closes [#279](https://github.com/meghjs/megh/issues/279)
+
+### BREAKING CHANGES
+
+* camelCase properties of decorated models without a `name`
+  map to snake_case columns unless `columnNaming` is "same".
+
+
+
 # [0.11.0-next.1](https://github.com/meghjs/megh/compare/v0.11.0-next.0...v0.11.0-next.1) (2026-12-27)
 
 ### Features

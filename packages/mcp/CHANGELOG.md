@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.11.0-next.2](https://github.com/meghjs/megh/compare/v0.11.0-next.1...v0.11.0-next.2) (2026-12-27)
+
+* feat(cli)!: camelCase auth JSON, plural controllers and single quotes ([b2d6d15](https://github.com/meghjs/megh/commit/b2d6d1542f95d051f8a32354463d2c05beaab2f2)), closes [#279](https://github.com/meghjs/megh/issues/279)
+* feat(cli)!: noun:verb commands and one meaning per short flag ([3c0cc3c](https://github.com/meghjs/megh/commit/3c0cc3c5cfd62dfeff92b564dbc420fe78882ffa)), closes [#279](https://github.com/meghjs/megh/issues/279)
+
+### BREAKING CHANGES
+
+* generated controllers have plural names, and `megh sc:auth`
+  generates an API with camelCase JSON. Existing code doesn't change.
+* the old command names, their aliases (s:m, u:m, update:model)
+  and the removed short flags no longer work.
+
+
+
 # [0.11.0-next.1](https://github.com/meghjs/megh/compare/v0.11.0-next.0...v0.11.0-next.1) (2026-12-27)
 
 **Note:** Version bump only for package @meghjs/mcp
