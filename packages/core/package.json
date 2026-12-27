@@ -272,9 +272,16 @@
     "zod": "^4.6.7"
   },
   "lint-staged": {
-    "*.{js,mjs,ts,json,md}": "prettier --write",
-    "*.{js,mjs,ts}": "npm exec -w @meghjs/core -- eslint --fix",
-    "*.ts": "npm exec -w @meghjs/core -- vitest related --run --passWithNoTests"
+    "*.{json,md}": "prettier --write",
+    "*.{js,mjs}": [
+      "prettier --write",
+      "npm exec -w @meghjs/core -- eslint --fix"
+    ],
+    "*.ts": [
+      "prettier --write",
+      "npm exec -w @meghjs/core -- eslint --fix",
+      "npm exec -w @meghjs/core -- vitest related --run --passWithNoTests"
+    ]
   },
   "repository": {
     "type": "git",
