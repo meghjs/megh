@@ -147,6 +147,12 @@ class PlainController {
   @Redirect("/elsewhere") @Get("/redirect-override") redirectOverride() {
     return { url: "/chosen", statusCode: 307 };
   }
+  @Redirect("/elsewhere") @Get("/redirect-external") redirectExternal() {
+    return { url: "https://evil.example/" };
+  }
+  @Redirect("/elsewhere") @Get("/redirect-allowed") redirectAllowed() {
+    return { url: "https://docs.example.com/", allowExternal: true };
+  }
   @ResponseHeader("x-custom", "yes") @Get("/response-header") rh() {
     return { with: "header" };
   }
@@ -334,6 +340,8 @@ const PLAIN_REQUESTS: Req[] = [
     "sent",
     "redirect",
     "redirect-override",
+    "redirect-external",
+    "redirect-allowed",
     "response-header",
     "response-header-result",
     "session",

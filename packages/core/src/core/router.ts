@@ -82,6 +82,7 @@ import {
   FileResult,
   HTTP_STATUS_KEY,
   HttpResult,
+  redirectTarget,
   OkStream,
 } from "../http/results";
 import fs from "fs";
@@ -1357,12 +1358,11 @@ export class MeghRouter {
               }
               if (_redirect && !(result instanceof HttpResult)) {
                 // `{ url, statusCode }` from the handler overrides the decorator.
-                const url =
-                  typeof result?.url === "string" ? result.url : _redirect.url;
-                const code = Number.isInteger(result?.statusCode)
-                  ? result.statusCode
-                  : _redirect.statusCode;
-                return res.code(code).header("location", url).send();
+                const to = redirectTarget(result, _redirect);
+                return res
+                  .code(to.statusCode)
+                  .header("location", to.url)
+                  .send();
               }
               return sendResult(res, result, _httpCode);
             }),

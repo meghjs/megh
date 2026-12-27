@@ -36,7 +36,7 @@ import {
 } from "../errors/http-exceptions";
 import { setRequestUser } from "../observability/request-context";
 import { sessionOf } from "../http/session";
-import { HttpResult } from "../http/results";
+import { HttpResult, redirectTarget } from "../http/results";
 import { fastPath } from "../common/utils/fast-path";
 import type { MethodParamMeta } from "./route-types";
 
@@ -356,11 +356,8 @@ export function buildFastHandler(
         }
       }
       if (redirect && !(result instanceof HttpResult)) {
-        const url = typeof result?.url === "string" ? result.url : redirect.url;
-        const code = Number.isInteger(result?.statusCode)
-          ? result.statusCode
-          : redirect.statusCode;
-        return res.code(code).header("location", url).send();
+        const to = redirectTarget(result, redirect);
+        return res.code(to.statusCode).header("location", to.url).send();
       }
       return input.sendResult(res, result, input.httpCode);
     };

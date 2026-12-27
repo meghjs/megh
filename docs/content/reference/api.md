@@ -169,7 +169,7 @@ Guide: [Controllers](/core-concept/controller).
 | `All` | decorator | same as `Get` | Handle every HTTP method Fastify supports. |
 | `Route` | decorator | `@Route(method: RouteMethods, pathOrOptions?, options?)` | Generic form of the method decorators above. |
 | `HttpCode` | decorator | `@HttpCode(statusCode: number)` | Status code for a successful response. A returned `Results.*` or `HttpResponse.*` status wins. Throws for codes outside 100–599. |
-| `Redirect` | decorator | `@Redirect(url: string, statusCode = 302)` | Redirect instead of sending the return value. Returning `{ url, statusCode }` overrides both. Throws for non-3xx codes. |
+| `Redirect` | decorator | `@Redirect(url: string, statusCode = 302)` | Redirect instead of sending the return value. Returning `{ url, statusCode }` overrides both; a returned URL on another site also needs `allowExternal: true`. Throws for non-3xx codes. |
 | `ResponseHeader` | decorator | `@ResponseHeader(name: string, value: string)` | Set a response header on the route. Stackable. |
 | `Version` | decorator | `@Version(version: string \| string[])` | API version(s) of a controller or route, with `useVersioning()`. |
 | `VersioningOptions` | type | `{ type: 'uri'; prefix?; defaultVersion? } \| { type: 'header'; header?; defaultVersion? }` | Options for `useVersioning()`. |
@@ -231,7 +231,8 @@ Guide: [Controllers](/core-concept/controller).
 | `FileResult` | class | A file from a path, Buffer or stream; made by `Results.File` and `Results.Download`. A missing path answers 404. |
 | `FileResultOptions` | type | `{ filename?: string; contentType?: string; inline?: boolean }`. |
 | `OkStream` | class | `200` with a stream body. |
-| `RedirectResult` | class | A 3xx with `Location`; made by `Results.Redirect(url, statusCode?)`. |
+| `RedirectResult` | class | A 3xx with `Location`; made by `Results.Redirect(url, options?)`. Throws for a URL on another site without `allowExternal`. |
+| `RedirectResultOptions` | type | `{ statusCode?: number; allowExternal?: boolean }`. Defaults: `302`, `false`. |
 | `OkStreamOptions` | type | `{ contentType?: string; filename?: string }`. With `filename`, the stream is sent as an attachment. |
 | `RouteResult` | type | `typeof Results.Ok<T>`. |
 
@@ -254,7 +255,7 @@ Results.Html(html: string, statusCode = 200): ContentResult
 Results.Status(statusCode: number): StatusResult
 Results.File(source: string | Buffer | Uint8Array | Readable, options?: FileResultOptions): FileResult
 Results.Download(source: string | Buffer | Uint8Array | Readable, filename?: string, options?: { contentType?: string }): FileResult
-Results.Redirect(url: string, statusCode = 302): RedirectResult
+Results.Redirect(url: string, options?: number | RedirectResultOptions): RedirectResult
 Results.OkStream(stream: Readable, options?: OkStreamOptions): OkStream
 Results.View(name: string, data?: object, statusCode?: number): ViewResult
 Results.Inertia(component: string, props?: InertiaProps): InertiaResult
@@ -541,6 +542,7 @@ Guide: [Security Hardening](/production/security#add-security-headers).
 | `ReferrerPolicy` | type | A `Referrer-Policy` token, such as `"no-referrer"`. |
 | `CsrfOptions` | type | `{ except?: (string \| RegExp)[]; cookie?: boolean }` for `useCsrf()`. `cookie` defaults to `true` with `useInertia()`. |
 | `SkipCsrf` | decorator | `@SkipCsrf()`. Leaves a controller or route out of `useCsrf()`. |
+| `sameSitePath` | function | `sameSitePath(value: unknown): string \| undefined`. `value` if it's a path on this site, else `undefined`. For a redirect target from the request. |
 | `csrfToken` | function | `csrfToken(): string`. The current request's token. Throws without `useCsrf()` or outside a request. |
 | `CsrfException` | class | The 403 `useCsrf()` throws. Extends `ForbiddenException`. |
 | `RateLimit` | decorator | `@RateLimit(options: RouteRateLimitOptions \| false)`. A controller's or route's own limit and counter, or `false` for none. Works without `useRateLimit()`. |

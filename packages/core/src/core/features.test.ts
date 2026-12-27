@@ -9,7 +9,9 @@ import { MeghApplication } from "./application";
 import { MeghTest } from "./testing";
 import { Controller } from "../http/controller";
 import { Get, Redirect, ResponseHeader } from "../http/route-methods";
+import { Query } from "../http/params";
 import { Results } from "../http/results";
+import { sameSitePath } from "../security/urls";
 import { Version } from "../http/versioning";
 import { IsInt, IsString, Min } from "../validator/decorators";
 import {
@@ -149,6 +151,28 @@ describe("redirects and response headers (#61)", () => {
       return Results.Redirect("/login");
     }
 
+    @Get("/next")
+    next(@Query("next") next: string) {
+      return Results.Redirect(next);
+    }
+
+    @Get("/next-or-home")
+    nextOrHome(@Query("next") next: string) {
+      return Results.Redirect(sameSitePath(next) ?? "/");
+    }
+
+    @Get("/dynamic-next")
+    @Redirect("/fallback")
+    dynamicNext(@Query("next") next: string) {
+      return { url: next };
+    }
+
+    @Get("/partner")
+    @Redirect("/fallback")
+    partner() {
+      return { url: "https://partner.example/", allowExternal: true };
+    }
+
     @Get("/headers")
     @ResponseHeader("Cache-Control", "no-store")
     @ResponseHeader("X-Thing", "1")
@@ -180,6 +204,42 @@ describe("redirects and response headers (#61)", () => {
     expect(res.statusCode).toBe(302);
     expect(res.headers.location).toBe("/login");
     expect(() => Results.Redirect("/x", 200)).toThrow("3xx");
+  });
+
+  // Security regression (#272): `?next=` was an open redirect.
+  it.each([
+    "https://evil.example/login",
+    "//evil.example",
+    "/\\evil.example",
+    "/\t/evil.example",
+    " //evil.example",
+    "javascript:alert(1)",
+  ])("doesn't redirect to %j from the request", async (next) => {
+    const api = http();
+    const query = `?next=${encodeURIComponent(next)}`;
+    for (const route of ["/r/next", "/r/dynamic-next"]) {
+      const res = await api.get(route + query);
+      expect(res.statusCode).toBe(500);
+      expect(res.headers.location).toBeUndefined();
+    }
+    const res = await api.get("/r/next-or-home" + query);
+    expect(res.statusCode).toBe(302);
+    expect(res.headers.location).toBe("/");
+  });
+
+  it("follows a path from the request", async () => {
+    const api = http();
+    const query = `?next=${encodeURIComponent("/orders?page=2#top")}`;
+    for (const route of ["/r/next", "/r/dynamic-next", "/r/next-or-home"]) {
+      const res = await api.get(route + query);
+      expect(res.headers.location).toBe("/orders?page=2#top");
+    }
+  });
+
+  it("a handler can return an external URL with allowExternal", async () => {
+    const res = await http().get("/r/partner");
+    expect(res.statusCode).toBe(302);
+    expect(res.headers.location).toBe("https://partner.example/");
   });
 
   it("@ResponseHeader sets headers", async () => {

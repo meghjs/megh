@@ -385,7 +385,8 @@ async callback(@Param("provider") provider: string) {
   const { profile, returnTo, codeChallenge } = await this.oauth.callback(provider);
   const user = await this.social.findOrCreate(profile);
   const code = await this.oauth.issueCode({ userId: user.id }, { codeChallenge });
-  return Results.Redirect(`${returnTo ?? "/"}?code=${code}`);
+  // returnTo may be on allowedReturnOrigins; Megh already checked it.
+  return Results.Redirect(`${returnTo ?? "/"}?code=${code}`, { allowExternal: true });
 }
 
 @Post("/social/exchange")
@@ -590,7 +591,8 @@ What `@meghjs/oauth` checks, so you don't have to:
 - **Fixed callback URL.** Built from `APP_URL`, never from the request's
   `Host` header.
 - **No open redirects.** `returnTo` is kept only when it's a path on your
-  site or a URL on `allowedReturnOrigins`.
+  site or a URL on `allowedReturnOrigins`. `Results.Redirect` needs
+  `{ allowExternal: true }` to follow the second kind.
 - **https only.** Provider URLs, discovery and keys are fetched over https
   (localhost excepted), without following redirects, with a timeout.
 - **ID tokens** are verified against the provider's published keys: RSA,

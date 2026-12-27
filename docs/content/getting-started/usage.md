@@ -119,7 +119,7 @@ async findOne(@Param('id') id: number) {
 | `Results.File(source, options?)` | 200 | a path, Buffer or stream, shown in the browser |
 | `Results.Download(source, filename?)` | 200 | a path, Buffer or stream, downloaded |
 | `Results.OkStream(stream, { contentType, filename })` | 200 | the stream |
-| `Results.Redirect(url, status?)` | 302 (or 301, 303, 307, 308) | empty, `Location: url` |
+| `Results.Redirect(url, status?)` | 302 (or 301, 303, 307, 308) | empty, `Location: url`. [This site only](#redirects-to-other-sites) by default |
 | `HttpResponse.Created(x)` | 201 | `{ message, data }` |
 | `HttpResponse.NoContent()` | 204 | empty |
 
@@ -216,6 +216,40 @@ me(@AuthUser() user?: User) {
   return user ?? Results.Redirect('/login');
 }
 ```
+
+#### Redirects to other sites
+
+`Results.Redirect` stays on your site: it takes a path (`/orders`) or a
+relative URL (`?page=2`), and throws for anything else. Otherwise a link such
+as `https://your-app.com/login?next=https://evil.example` could send your
+users to a phishing page.
+
+For a URL that came from the request, use `sameSitePath()`. It returns the
+path, or `undefined` when the URL leads elsewhere:
+
+```ts
+import { Get, Query, Results, sameSitePath } from '@meghjs/core';
+
+@Get('/continue')
+continue(@Query('next', { required: false }) next?: string) {
+  return Results.Redirect(sameSitePath(next) ?? '/');
+}
+```
+
+To send users to another site, one your code chose or checked, say so:
+
+```ts
+return Results.Redirect(checkoutUrl, { allowExternal: true });
+return Results.Redirect(checkoutUrl, { allowExternal: true, statusCode: 303 });
+```
+
+With `@Redirect`, the URL in the decorator can be on any site, because it's
+written in your code. A returned `url` follows the same rule as
+`Results.Redirect`: return `{ url, allowExternal: true }` for another site.
+
+Fastify's own `reply.redirect()` isn't checked.
+
+#### Response headers
 
 `@ResponseHeader(name, value)` sets a header on every response from the
 route. Stack it for several; a header a returned `Results.*` sets wins:

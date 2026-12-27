@@ -23,6 +23,8 @@ exports[`generated route handlers > answer exactly as the generic handler does 1
   "PlainController.obj": true,
   "PlainController.ok": true,
   "PlainController.redirect": true,
+  "PlainController.redirectAllowed": true,
+  "PlainController.redirectExternal": true,
   "PlainController.redirectOverride": true,
   "PlainController.rh": true,
   "PlainController.rhResult": true,

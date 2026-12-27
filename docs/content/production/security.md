@@ -61,6 +61,16 @@ hides why a health check failed outside development.
 The MIME type is not checked unless you set `allowedMimeTypes`. See
 [File Uploads](/advanced/file-uploads).
 
+### Redirects stay on your site
+
+`Results.Redirect(url)` throws for a URL on another site, so a `?next=`
+parameter can't send users to a phishing page. Use `sameSitePath()` for URLs
+from the request and `{ allowExternal: true }` for sites you trust. See
+[Redirects to other sites](/getting-started/usage#redirects-to-other-sites).
+
+In views, print a URL that comes from data with
+[`@url()`](/advanced/views#urls), which blocks `javascript:` links.
+
 ### Download headers are escaped
 
 `Results.OkStream(stream, { filename })` builds `Content-Disposition` so a
