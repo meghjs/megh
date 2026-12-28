@@ -188,6 +188,8 @@ for variant in default esm minimal; do
 
   step "$app: build"
   (cd "$dir" && npm run build) || fail "$app: npm run build failed"
+  step "$app: typecheck"
+  (cd "$dir" && npm run typecheck) || fail "$app: npm run typecheck failed"
   if [ "$variant" != minimal ]; then
     step "$app: test"
     (cd "$dir" && npm test) || fail "$app: npm test failed"
@@ -199,9 +201,9 @@ done
 
 # ── 3. Generators on top of the default app ──────────────────────────────────
 dir="$WORK/smoke-app"
-step "smoke-app: megh sc:auth --social github --skip-install -y"
+step "smoke-app: megh sc:auth --social github --password-reset --verify-email --skip-install -y"
 GEN_LOG="$WORK/generators.log"
-(cd "$dir" && megh sc:auth --social github --skip-install -y) 2>&1 | tee "$GEN_LOG"
+(cd "$dir" && megh sc:auth --social github --password-reset --verify-email --skip-install -y) 2>&1 | tee "$GEN_LOG"
 [ "${PIPESTATUS[0]}" = 0 ] || fail "smoke-app: megh sc:auth failed"
 # The keys stay empty: the app's tests must pass before a user fills them in.
 grep -q '^GITHUB_CLIENT_ID=$' "$dir/.env" || fail "smoke-app: sc:auth --social didn't add GITHUB_CLIENT_ID to .env"
@@ -223,6 +225,7 @@ done
 install "$dir"
 step "smoke-app: build and test after the generators"
 (cd "$dir" && npm run build) || fail "smoke-app: npm run build failed after sc:auth and make:resource"
+(cd "$dir" && npm run typecheck) || fail "smoke-app: npm run typecheck failed after sc:auth and make:resource"
 (cd "$dir" && npm test) || fail "smoke-app: npm test failed after sc:auth and make:resource"
 
 # ── 4. Samples ───────────────────────────────────────────────────────────────

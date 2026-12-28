@@ -83,7 +83,7 @@ import { AppService, withSpan } from '@meghjs/core';
 export class ReportService {
   async daily() {
     const orders = await withSpan('load orders', () => Order.where('day', today()).get());
-    return withSpan('build report', () => this.build(orders), { 'report.rows': orders.length });
+    return withSpan('build report', () => buildReport(orders), { 'report.rows': orders.length });
   }
 }
 ```

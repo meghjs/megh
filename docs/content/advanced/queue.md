@@ -351,15 +351,21 @@ With `sync: true`, `add()` runs the job before it resolves and ignores
 `delay`. That suits tests:
 
 ```ts [signup.service.test.ts]
-import { setQueueTransport, waitForMemoryQueues, resetMemoryQueues } from '@meghjs/core';
+import { Mailer, setQueueTransport, waitForMemoryQueues, resetMemoryQueues } from '@meghjs/core';
 
 beforeAll(() => setQueueTransport('memory'));
-afterEach(() => resetMemoryQueues());
+afterEach(() => {
+  Mailer.restore();
+  resetMemoryQueues();
+});
 
 it('sends a welcome mail', async () => {
+  const mail = Mailer.fake();
+
   await signupService.register('a@example.com');
   await waitForMemoryQueues(); // wait for queued jobs to finish
-  expect(mailer.sent).toHaveLength(1);
+
+  mail.assertSent(WelcomeMail);
 });
 ```
 

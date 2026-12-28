@@ -79,9 +79,9 @@ Inject `ToolSet` (or call `app.tools()`) to get the tools, in the shape each
 provider expects:
 
 ```ts
-constructor(private readonly tools: ToolSet) {}  // every @Tool route
-
-const tools = this.tools.filter({ tags: ["orders"] }); // or app.tools({ tags: ["orders"] })
+const tools = app.tools({ tags: ["orders"] });
+// or, in a class with `constructor(private readonly tools: ToolSet) {}`:
+// const tools = this.tools.filter({ tags: ["orders"] });
 
 tools.forAnthropic(); // [{ name, description, input_schema }]
 tools.forOpenAI();    // [{ type: "function", function: { name, description, parameters } }]
@@ -98,6 +98,8 @@ forwarded:
 
 ```ts
 import Anthropic from "@anthropic-ai/sdk";
+import { Authorized, BadRequestException, Body, Controller, MeghRequest, Post } from "@meghjs/core";
+import type { HttpRequest } from "@meghjs/core";
 import { ToolSet } from "@meghjs/ai";
 
 @Controller("/assistant")
@@ -183,8 +185,13 @@ npm install @modelcontextprotocol/sdk
 ```ts
 app.useMcp({
   tools: { tags: ["public"] },  // required: which tools to serve, or "all"
+  authorize: true,              // only signed-in clients can connect
 });
 ```
+
+Without `authorize`, anyone who can reach `/mcp` can list the tools and call
+the ones whose route has no `@Authorized`. It takes what `@Authorized()` takes,
+so `authorize: { roles: ["admin"] }` works too.
 
 The server speaks MCP's Streamable HTTP transport at `/mcp`.
 

@@ -451,6 +451,8 @@ export class UserDto {
 
 @Controller('/users')
 export class UsersController {
+  constructor(private readonly users: UserService) {}
+
   @Get('/:id')
   @Returns(UserDto)
   show(@Param('id') id: number) {

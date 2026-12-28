@@ -67,6 +67,8 @@ function ignored(url: string, ignore: (string | RegExp)[]): boolean {
 /**
  * One SERVER span per request, continuing the caller's trace from the
  * `traceparent` header. Span name is `METHOD /route/:pattern`.
+ *
+ * @internal
  */
 export function registerTracing(
   fastify: FastifyInstance,

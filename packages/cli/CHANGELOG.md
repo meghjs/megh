@@ -45,6 +45,22 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * the default upload folder is storage/uploads, which isn't
   served, and allowedMimeTypes rejects files whose content doesn't match.
 
+## [0.10.5](https://github.com/meghjs/megh/compare/v0.10.4...v0.10.5) (2026-12-27)
+
+### Features
+
+* **cli:** refresh tokens, password reset and email verification in sc:auth ([2b71c4f](https://github.com/meghjs/megh/commit/2b71c4fee972513cf0377639b906550206513a9f)), closes [#254](https://github.com/meghjs/megh/issues/254) [#295](https://github.com/meghjs/megh/issues/295)
+* **cli:** turn on strict in new apps and type-check their tests ([c99f8b1](https://github.com/meghjs/megh/commit/c99f8b1bb4a2a2d947675ad6d58399c3fc601782)), closes [#270](https://github.com/meghjs/megh/issues/270)
+
+
+
+## [0.10.4](https://github.com/meghjs/megh/compare/v0.10.3...v0.10.4) (2026-12-27)
+
+### Bug Fixes
+
+* **cli:** say that the install in megh new can take a minute ([c014629](https://github.com/meghjs/megh/commit/c0146296f5adfa7c133a8f8b30e6074346874312))
+
+
 
 ## [0.10.3](https://github.com/meghjs/megh/compare/v0.10.2...v0.10.3) (2026-12-26)
 

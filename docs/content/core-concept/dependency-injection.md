@@ -24,6 +24,26 @@ export class MailerService {
 }
 ```
 
+::: warning Services are shared by every request
+There is one instance of a service, and it serves many requests at once. Don't
+keep anything about one request (the user, a tenant, a running total) in a
+field: another request overwrites it, or reads it.
+
+```ts
+@AppService
+export class CartService {
+  private user?: User; // wrong: shared by every request
+
+  total() {
+    const user = requestContext.getUser<User>(); // right: this request's user
+    // ...
+  }
+}
+```
+
+See [Request Context](/core-concept/request-context).
+:::
+
 ## Injecting with `inject()`
 
 Call `inject()` in a field initializer:

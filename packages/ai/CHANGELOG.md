@@ -16,6 +16,8 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 # [0.11.0-next.1](https://github.com/meghjs/megh/compare/v0.11.0-next.0...v0.11.0-next.1) (2026-12-27)
 
+## [0.10.5](https://github.com/meghjs/megh/compare/v0.10.4...v0.10.5) (2026-12-27)
+
 **Note:** Version bump only for package @meghjs/ai
 
 
@@ -24,7 +26,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 # [0.11.0-next.0](https://github.com/meghjs/megh/compare/v0.10.3...v0.11.0-next.0) (2026-12-27)
 
+
+## [0.10.4](https://github.com/meghjs/megh/compare/v0.10.3...v0.10.4) (2026-12-27)
+
 **Note:** Version bump only for package @meghjs/ai
+
+
+
 
 
 

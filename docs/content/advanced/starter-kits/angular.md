@@ -57,6 +57,7 @@ export default defineConfig({
 
 ### Entry point & lazy page resolution
 
+<!-- no-check: frontend types -->
 ```ts [frontend/main.ts]
 import type { Type } from '@angular/core';
 import { createInertiaApp } from './inertia';
@@ -129,8 +130,8 @@ export default class ContactsIndex {
 - **Lowercase filenames on Windows:** Angular component HMR on Windows works
   reliably with lowercase page filenames (e.g. `pages/contacts/index.ts`).
 - **Node & TypeScript:** Angular 22 targets Node `^22.22.3 || ^24.15.0` and
-  TypeScript 6 (`rootDir` explicit in `tsconfig.json`, already set by
-  `megh new`).
+  TypeScript 6 (`rootDir` explicit in the tsconfig that builds the app;
+  `megh new` sets it in `tsconfig.build.json`).
 
 ## Option 2: Standalone Angular SPA + Megh API
 

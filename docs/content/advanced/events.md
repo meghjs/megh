@@ -110,7 +110,7 @@ import { UserCreatedEvent } from '../events/user-created.event';
 
 @AppService
 export class UserService {
-  private readonly dispatcher = new EventDispatcher();
+  constructor(private readonly dispatcher: EventDispatcher) {}
 
   async create(name: string) {
     const userId = 1; // ...persist the user
@@ -120,6 +120,15 @@ export class UserService {
     return { userId, name };
   }
 }
+```
+
+Outside a class, get the same dispatcher with `inject()`. The examples below
+use it:
+
+```ts
+import { EventDispatcher, inject } from '@meghjs/core';
+
+const dispatcher = inject(EventDispatcher);
 ```
 
 By default listeners run synchronously, in the current tick, before `dispatch`

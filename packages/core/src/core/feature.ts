@@ -259,7 +259,11 @@ export class MeghFeature {
   }
 }
 
-/** True for a value made by `Megh.createFeature()`. */
+/**
+ * True for a value made by `Megh.createFeature()`.
+ *
+ * @internal
+ */
 export function isFeature(value: unknown): value is MeghFeature {
   return (
     typeof value === "object" &&

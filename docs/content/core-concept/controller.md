@@ -68,19 +68,28 @@ findOne(@Param('id') id: number) {
 A `number` parameter takes plain decimals only: `42`, `-1`, `3.14`. Anything
 else (`abc`, `0x10`, `1e3`, an empty value) is answered with a 400.
 
+## Status codes
+
+Every route answers **200** by default, `@Post()` included. For a 201, add
+`@HttpCode(201)` or return `Results.Created(...)`; for an empty 204, return
+`Results.NoContent()`:
+
+```ts
+@Post()
+@HttpCode(201)
+create(@Body() body: CreateUserDto) {
+  return this.users.create(body);
+}
+```
+
 ## REST controller with a built-in collection
 
 `Collection` holds items in memory — useful for prototypes and tests, with no
-database required.
+database required. In an app **without** `@meghjs/orm`, `--model` generates
+this version:
 
 ```sh
 npx megh make:controller users --model user --rest
-```
-
-or shorthand
-
-```sh
-npx megh m:c users -m user -r
 ```
 
 ::: code-group
@@ -159,8 +168,9 @@ see [Pagination](/advanced/orm/queries#pagination).
 
 ## REST controller with a MeghORM model
 
-With `--model` the generated controller delegates to a service that queries a
-[MeghORM](/advanced/orm) model, which keeps data access out of the controller.
+In an app **with** `@meghjs/orm` installed, the same command generates a
+controller that delegates to a service, which queries a
+[MeghORM](/advanced/orm) model. That keeps data access out of the controller.
 The model, its DTOs and the service are generated too if they don't exist yet;
 the model's columns are read from the migration that creates its table.
 
@@ -173,6 +183,10 @@ or shorthand
 ```sh
 npx megh m:c users -m user -r
 ```
+
+Its service is marked `@AppService`. Every class you inject needs that
+decorator: without it, building the controller fails with a `ContainerError`
+that says the service is not registered.
 
 ::: code-group
 ```ts [users.controller.ts]

@@ -94,6 +94,11 @@ export class NotificationFake {
       );
     }
   }
+
+  /** Stop faking; same as {@link Notifier.restore}. */
+  restore(): void {
+    Notifier.restore();
+  }
 }
 
 let fake: NotificationFake | undefined;
@@ -111,6 +116,7 @@ export class Notifier {
     return fake;
   }
 
+  /** Stop faking; notifications are sent again. */
   static restore(): void {
     fake = undefined;
   }

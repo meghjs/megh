@@ -34,6 +34,30 @@ class HelloController {
 }
 
 describe("MeghTest.from", () => {
+  it("warns when a body is passed as the options", async () => {
+    const app = createApp();
+    app.mapPost("/users", (req) => ({ body: req.body ?? null }));
+    const http = MeghTest.from(app);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await http.post("/users", { name: "Ann" } as object);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toMatch(
+        /POST \/users: unknown option\(s\) name .*payload/,
+      );
+      warn.mockClear();
+      const res = await http.post("/users", {
+        payload: { name: "Ann" },
+        headers: { "x-a": "1" },
+      });
+      expect(res.json()).toEqual({ body: { name: "Ann" } });
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+      await http.close();
+    }
+  });
+
   it("maps inline routes", async () => {
     const app = createApp();
     app.mapGet("/inline", () => ({ inline: true }));

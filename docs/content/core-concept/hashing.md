@@ -31,7 +31,8 @@ With both `bcrypt` and `bcryptjs` installed, Megh uses `bcrypt`.
 Inject `Hash` like any service:
 
 ```ts
-import { AppService, Hash } from '@meghjs/core';
+import { AppService, Hash, UnauthorizedException } from '@meghjs/core';
+import { User } from '../models/user.model';
 
 @AppService
 export class AccountService {

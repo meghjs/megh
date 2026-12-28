@@ -14,7 +14,11 @@ instead of guessing.
 ::: tip Serving your own app to AI assistants?
 This page is about a server for *building* Megh apps. To let assistants use
 *your app's* API, with your users' permissions, see
-[LLM Tools: Serve the tools over MCP](/ai/tools#serve-the-tools-over-mcp).
+[LLM Tools: Serve the tools over MCP](/ai/tools#serve-the-tools-over-mcp):
+
+```ts
+app.useMcp({ tools: { tags: ['public'] }, authorize: true });
+```
 :::
 
 It gives an assistant:
@@ -130,7 +134,7 @@ files or the database.
 | `megh_make` | `megh make:<kind> <name>` for model, controller, service, resource, dto, config, middleware, mail, event, listener, queue, worker, task, migration, seeder and factory |
 | `megh_sync_model` | `megh model:sync`: updates a model after an alter-table migration. `dryRun` shows the changes first |
 | `megh_scaffold_domain` | `megh scaffold:domain`: the tables (and models or resources) of a domain's templates |
-| `megh_scaffold_auth` | `megh scaffold:auth`: sign-up and sign-in with JWTs, API keys or both, optionally with roles |
+| `megh_scaffold_auth` | `megh scaffold:auth`: sign-up and sign-in with JWTs, API keys or both, optionally with roles, password reset and email verification |
 | `megh_scaffold_rbac` | `megh scaffold:rbac`: roles and permissions for an app that already has users |
 | `megh_build` | `megh build`: compiles to the output folder and copies assets |
 

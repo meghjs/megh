@@ -255,12 +255,12 @@ export class MessageBus {
    * ```ts
    * const messaging = Messaging.fake();
    * await orders.place(cart);
-   * messaging.expectDispatched(OrderPlaced, (e) => e.payload.total === 42);
-   * messaging.expectQueued(EmailQueue, "receipt");
+   * messaging.assertDispatched(OrderPlaced, (e) => e.payload.total === 42);
+   * messaging.assertQueued(EmailQueue, "receipt");
    * ```
    */
   fake(): MessagingFake {
-    this.faked = new MessagingFake();
+    this.faked = new MessagingFake(() => this.restore());
     return this.faked;
   }
 

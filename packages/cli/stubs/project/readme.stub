@@ -16,6 +16,7 @@ Built with [Megh](https://github.com/meghjs/megh).
 | `start:dev` | Start the development server with reload (`megh serve`) |
 | `build`     | Compile TypeScript to `dist/` (`megh build`) |
 | `start`     | Run the compiled app in production (`megh start`) |
+| `typecheck` | Check the types of the app and its tests |
 {TestRow}
 ## Project Structure
 

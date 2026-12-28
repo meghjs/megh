@@ -55,6 +55,12 @@ export interface DatabaseOptions {
   columnNaming?: ColumnNaming;
   /** @deprecated Use `columnNaming`: `"preserve"` is now `"same"`. Removed in 1.0. */
   naming?: NamingStrategy;
+  /**
+   * In development, warn when one request runs the same `select` this many
+   * times, which usually means a query in a loop (N+1). Default 10; `false`
+   * turns it off. Never runs in production.
+   */
+  warnRepeatedQueries?: number | false;
 }
 
 /** Settings after the environment and URL are applied. */

@@ -188,6 +188,14 @@ export class OrderService {
 }
 ```
 
+Outside a class, use the `mailer` helper:
+
+```ts
+import { mailer } from '@meghjs/core';
+
+await mailer.to('ann@example.com').send(new WelcomeMail(user));
+```
+
 `to()`, `cc()` and `bcc()` each take one or more addresses and can be chained:
 
 ```ts
@@ -366,6 +374,8 @@ needed: without `MAIL_FROM_ADDRESS` the fake uses `fake@example.com`.
 ```ts
 import { Mailer } from '@meghjs/core';
 
+afterEach(() => Mailer.restore());
+
 it('sends a welcome mail', async () => {
   const mail = Mailer.fake();
 
@@ -373,7 +383,6 @@ it('sends a welcome mail', async () => {
 
   mail.assertSent(WelcomeMail, (sent) => sent.hasTo('ann@example.com'));
   mail.assertNotSent(PasswordResetMail);
-  mail.restore();
 });
 ```
 

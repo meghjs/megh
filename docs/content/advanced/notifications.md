@@ -23,6 +23,7 @@ Extend `Notification`. `via()` returns the channels; add `toMail()` and/or
 
 ```ts
 import { Mailable, Notification } from '@meghjs/core';
+import type { Invoice } from '../models/invoice.model';
 
 class InvoicePaidMail extends Mailable {
   constructor(private readonly invoice: Invoice) {
@@ -87,7 +88,10 @@ goes to every connected client.
 Inject `Notifier`, or use the `notifier` helper:
 
 ```ts
-import { Notifier } from '@meghjs/core';
+import { AppService, Notifier } from '@meghjs/core';
+import type { Invoice } from '../models/invoice.model';
+import type { User } from '../models/user.model';
+import { InvoicePaid } from '../notifications/invoice-paid.notification';
 
 @AppService
 export class BillingService {
@@ -98,6 +102,14 @@ export class BillingService {
     await this.notifier.send(user, new InvoicePaid(invoice));
   }
 }
+```
+
+Outside a class, use the helper:
+
+```ts
+import { notifier } from '@meghjs/core';
+
+await notifier.send(user, new InvoicePaid(invoice));
 ```
 
 `send()` also takes an array, and sends to each recipient in turn.
@@ -136,4 +148,5 @@ it('notifies the customer', async () => {
 | `assertSentTo(user, Type)` | At least one `Type` was sent to `user` |
 | `assertNothingSent()` | Nothing was sent |
 | `sentTo(user, Type)` | Returns the recorded sends, one per channel |
+| `restore()` | Stops faking, like `Notifier.restore()` |
 | `sent` | Every recorded `{ notifiable, notification, channel }` |

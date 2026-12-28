@@ -32,6 +32,8 @@ optional tags:
 
 ```ts [services/users.service.ts]
 import { AppService, CacheManager } from '@meghjs/core';
+import type { UpdateInput } from '@meghjs/orm';
+import { User } from '../models/user.model';
 
 @AppService
 export class UsersService {
@@ -41,13 +43,14 @@ export class UsersService {
     const cached = await this.cache.get<User[]>('users:all');
     if (cached) return cached;
 
-    const users = await this.repo.find();
+    const users = await User.query().orderBy('id').get();
     await this.cache.set('users:all', users, 3600, ['users']);
     return users;
   }
 
-  async update(user: User) {
-    await this.repo.save(user);
+  async update(id: number, changes: UpdateInput<User>) {
+    const user = await User.findOrFail(id);
+    await user.fill(changes).save();
     await this.cache.invalidateTags('users'); // drops every key tagged 'users'
   }
 }

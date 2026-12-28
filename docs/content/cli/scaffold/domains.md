@@ -59,6 +59,8 @@ Users, roles, categories and other tables most apps share.
 | `address` | `addresses` | addressable_type, addressable_id, label, address_line1, address_line2, city, state, postal_code, country, latitude, longitude, is_default |
 | `attachment` | `attachments` | attachable_type, attachable_id, name, path, disk, mime_type, size |
 | `api_key` | `api_keys` | user_id, name, prefix, key_hash, last_used_at, expires_at, revoked_at |
+| `refresh_token` | `refresh_tokens` | user_id, family, token_hash, expires_at, used_at, revoked_at |
+| `auth_token` | `auth_tokens` | user_id, purpose, email, token_hash, expires_at |
 | `setting` | `settings` | name, value, group |
 
 ### E-commerce `ecommerce`
