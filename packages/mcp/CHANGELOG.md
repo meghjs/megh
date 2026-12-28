@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.11.0-next.3](https://github.com/meghjs/megh/compare/v0.11.0-next.2...v0.11.0-next.3) (2026-12-28)
+
+Adds the changes from 0.10.4 and 0.10.5.
+
+### Features
+
+* **cli:** refresh tokens, password reset and email verification in sc:auth ([2b71c4f](https://github.com/meghjs/megh/commit/2b71c4fee972513cf0377639b906550206513a9f)), closes [#254](https://github.com/meghjs/megh/issues/254) [#295](https://github.com/meghjs/megh/issues/295)
+
 # [0.11.0-next.2](https://github.com/meghjs/megh/compare/v0.11.0-next.1...v0.11.0-next.2) (2026-12-27)
 
 * feat(cli)!: camelCase auth JSON, plural controllers and single quotes ([b2d6d15](https://github.com/meghjs/megh/commit/b2d6d1542f95d051f8a32354463d2c05beaab2f2)), closes [#279](https://github.com/meghjs/megh/issues/279)

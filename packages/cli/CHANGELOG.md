@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.11.0-next.3](https://github.com/meghjs/megh/compare/v0.11.0-next.2...v0.11.0-next.3) (2026-12-28)
+
+Adds the changes from 0.10.4 and 0.10.5.
+
+In 0.11, the new `sc:auth` routes use camelCase JSON, such as `refreshToken`.
+
+### Bug Fixes
+
+* **cli:** say that the install in megh new can take a minute ([c014629](https://github.com/meghjs/megh/commit/c0146296f5adfa7c133a8f8b30e6074346874312))
+
+### Features
+
+* **cli:** refresh tokens, password reset and email verification in sc:auth ([2b71c4f](https://github.com/meghjs/megh/commit/2b71c4fee972513cf0377639b906550206513a9f)), closes [#254](https://github.com/meghjs/megh/issues/254) [#295](https://github.com/meghjs/megh/issues/295)
+* **cli:** turn on strict in new apps and type-check their tests ([c99f8b1](https://github.com/meghjs/megh/commit/c99f8b1bb4a2a2d947675ad6d58399c3fc601782)), closes [#270](https://github.com/meghjs/megh/issues/270)
+
 # [0.11.0-next.2](https://github.com/meghjs/megh/compare/v0.11.0-next.1...v0.11.0-next.2) (2026-12-27)
 
 * feat(cli)!: camelCase auth JSON, plural controllers and single quotes ([b2d6d15](https://github.com/meghjs/megh/commit/b2d6d1542f95d051f8a32354463d2c05beaab2f2)), closes [#279](https://github.com/meghjs/megh/issues/279)

@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.11.0-next.3](https://github.com/meghjs/megh/compare/v0.11.0-next.2...v0.11.0-next.3) (2026-12-28)
+
+Adds the changes from 0.10.4 and 0.10.5.
+
+### Bug Fixes
+
+* **orm:** add find() and findOrFail() to queries ([829e850](https://github.com/meghjs/megh/commit/829e850c4999c4cc174682881c3288e45102689e))
+
+### Features
+
+* **orm:** warn in development about a query repeated in one request ([5dddbbe](https://github.com/meghjs/megh/commit/5dddbbea6fe642910eceaae25323a1a2e5df8e3f)), closes [#274](https://github.com/meghjs/megh/issues/274)
+
 # [0.11.0-next.2](https://github.com/meghjs/megh/compare/v0.11.0-next.1...v0.11.0-next.2) (2026-12-27)
 
 * feat(orm)!: columnNaming, with snake_case columns by default ([eba7553](https://github.com/meghjs/megh/commit/eba755310c944116a7020f6854b8bc593577abfb)), closes [#279](https://github.com/meghjs/megh/issues/279)
