@@ -31,13 +31,6 @@ To keep one area of the app together, with its own folder, route prefix and
 middleware, make it a [feature](#feature): `--feature billing` writes into
 `src/features/billing/`.
 
-::: info 0.6.3 to 0.8
-Nested names wrote the folder before the type folder
-(`src/admin/models/user.model.ts`). Files already there keep working:
-`make:resource`, `make:factory` and `model:sync` look there when the new
-location has no file.
-:::
-
 ## Feature
 
 A [feature](/core-concept/features) groups the controllers, tasks and workers of

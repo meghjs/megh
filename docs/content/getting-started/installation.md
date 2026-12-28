@@ -31,7 +31,17 @@ yarn dlx @meghjs/cli new myapi
 
 The CLI asks which package manager and module system (ESM or CommonJS) to use
 and which features to include — OpenAPI docs, CORS and MeghORM — then scaffolds
-the project and installs its dependencies.
+the project and installs its dependencies. The install can take a minute.
+
+To skip the questions, in a script or CI, pass `--yes`. It uses the defaults
+for anything you don't give as an option:
+
+```sh
+npx @meghjs/cli new myapi --yes
+npx @meghjs/cli new myapi --yes --pm pnpm --features openapi,orm --database postgres
+```
+
+See [CLI: New](/cli/basic) for every option.
 
 ```sh
 cd myapi
@@ -46,15 +56,30 @@ served at `/docs`.
 ```
 myapi/
 ├── src/
-│   ├── controllers/     # Route controllers
+│   ├── controllers/     # Route controllers, with a .spec.ts next to each
 │   ├── services/        # Business logic
 │   ├── config/          # App configuration
 │   ├── app.ts           # App setup
 │   └── serve.ts         # Entry point
-├── test/
+├── public/              # Static files
+├── .env                 # Settings for this machine; not in git
+├── megh-env.d.ts        # Types of the installed plugins; generated
+├── AGENTS.md            # Instructions for coding agents
+├── CLAUDE.md            # Points Claude Code to AGENTS.md
 ├── tsconfig.json
+├── tsconfig.build.json  # What `megh build` compiles: no tests
+├── vitest.config.mts    # Unit tests: src/**/*.spec.ts
+├── vitest.e2e.config.mts # Route tests: test/**/*.e2e-spec.ts
 └── package.json
 ```
+
+There is no `test/` folder yet. Create it with your first
+[route test](/advanced/testing#route-tests), such as
+`test/users.e2e-spec.ts`.
+
+`tsconfig.json` has `strict` on and covers `src/` and `test/`, so your editor
+and `npm run typecheck` check the tests too. `strictPropertyInitialization` is
+off, because Megh fills in the fields of DTOs and models, not a constructor.
 
 `megh serve` compiles into `.megh/build/` and `megh build` into `dist/`.
 Both are generated and ignored by git.
@@ -64,7 +89,9 @@ Both are generated and ignored by git.
 | `start:dev` | Start the dev server with hot reload |
 | `build` | Compile TypeScript to JavaScript |
 | `start` | Start the production server |
+| `typecheck` | Check the types of the app and its tests |
 | `test` | Run unit tests |
+| `test:e2e` | Run the route tests in `test/` |
 
 ## Manual setup
 
@@ -118,6 +145,9 @@ tsconfig.json — Megh's decorators do not work without them.
   }
 }
 ```
+
+With `strict` on, also set `strictPropertyInitialization` to `false`, or every
+DTO field needs a `!`.
 
 Then add a minimal entry point:
 

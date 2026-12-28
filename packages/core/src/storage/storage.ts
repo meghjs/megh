@@ -113,7 +113,7 @@ export class Storage {
    */
   static fake(name?: string): FakeDisk {
     const diskName = name ?? Storage.defaultDisk;
-    const fake = new FakeDisk(diskName);
+    const fake = new FakeDisk(diskName, () => Storage.restore(diskName));
     Storage.fakes.set(diskName, fake);
     return fake;
   }
@@ -172,6 +172,8 @@ function isDisk(config: DiskConfig): config is Disk {
 /**
  * A disk that looks its target up on every call, so a `Storage.fake()` made
  * after a service was built still applies. What {@link InjectDisk} injects.
+ *
+ * @internal
  */
 export class DiskRef implements Disk {
   constructor(private readonly diskName?: string) {}

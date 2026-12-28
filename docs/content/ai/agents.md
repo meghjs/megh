@@ -81,6 +81,7 @@ Inject `AgentRunner` and start a run from a controller, an event listener or a
 scheduled task:
 
 ```ts
+import { AuthUser, Authorized, Controller, Get, Param, Post } from "@meghjs/core";
 import { AgentRunner } from "@meghjs/ai";
 
 @Controller("/tickets")
@@ -118,8 +119,8 @@ A run has `id`, `agent`, `status`, `input`, `output` (the final answer),
 `toolCalls`. Sending a run in a response leaves out the user.
 
 The status is one of `queued`, `running`, `succeeded`, `failed` or
-`cancelled`. (`waiting_approval` and `expired` are reserved for approvals,
-which are coming later.)
+`cancelled`. (`waiting_approval` and `expired` are reserved for approvals and
+aren't used yet.)
 
 ## How a run executes
 
@@ -149,8 +150,7 @@ A failed run has `error: { reason, message }`. The reasons are:
 | `agent` | The worker has no agent with the run's name (it isn't in `useAgents`). |
 
 **Approval isn't supported yet.** A run that reaches a `confirm: true` tool
-fails with "approval needed", and the tool doesn't run. Waiting for a person to
-approve the call is coming in a later version. Until then, leave `confirm` tools
+fails with "approval needed", and the tool doesn't run. Leave `confirm` tools
 out of an agent's tags, or give the agent read-only tools.
 
 **Crashes.** Before a tool runs, its step is saved as `started`. If the worker
@@ -201,7 +201,7 @@ runs, so Megh logs a warning. Pass your own store, an object with `create`,
 app.useAgents([SupportTriageAgent], { store: new MyAgentRunStore() });
 ```
 
-A database store with migrations is coming later.
+Megh doesn't include a database store.
 
 ## Testing
 
@@ -240,10 +240,11 @@ test the duration limit) or `error` (to test retries). In the process that runs
 it, a run follows its own progress, so assertions after `waitForMemoryQueues()`
 see the final state. Elsewhere, call `run.refresh()` or `agents.get(id)`.
 
-## Coming later
+## Not supported yet
+
+None of these has a release planned:
 
 - Approval: `waiting_approval`, `agents.approve()` and `agents.reject()`, and
   expiry.
 - A database store, with migrations and retention.
 - `agents.stream(runId)` over SSE and Socket.IO.
-- `megh agent:list`.

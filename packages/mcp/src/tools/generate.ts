@@ -3,7 +3,11 @@ import { runMegh } from "../megh";
 import { cwdArg, fromCli, safe } from "../result";
 import type { ToolContext } from "./context";
 
-/** The `make:*` generators the `megh_make` tool can run. */
+/**
+ * The `make:*` generators the `megh_make` tool can run.
+ *
+ * @internal
+ */
 export const GENERATORS = [
   "model",
   "controller",
@@ -142,19 +146,23 @@ export function registerGenerateTools({ server, project, readOnly }: ToolContext
     {
       title: "Scaffold authentication",
       description:
-        "Run megh scaffold:auth: add sign-up and sign-in. Writes the users table (and roles, permissions, api_keys as chosen) as migrations and models, src/auth/, an AuthService, DTOs and an AuthController (POST /auth/register, POST /auth/login, GET /auth/me), and registers them in src/app.ts.",
+        "Run megh scaffold:auth: add sign-up and sign-in. Writes the users table (and roles, permissions, api_keys as chosen) as migrations and models, src/auth/, an AuthService, DTOs and an AuthController (POST /auth/register, POST /auth/login, GET /auth/me; with JWTs also POST /auth/refresh, /auth/logout and /auth/logout-all), and registers them in src/app.ts.",
       inputSchema: {
         cwd: cwdArg,
         strategy: z.enum(AUTH_STRATEGIES).optional().describe("How clients sign in (default jwt)."),
         roles: z.enum(["none", "single", "multiple"]).optional().describe("Roles per user (default none)."),
         permissions: z.boolean().optional().describe("Whether roles grant permissions."),
+        passwordReset: z.boolean().optional().describe("Reset a forgotten password with a mailed link (strategy jwt or both)."),
+        verifyEmail: z.boolean().optional().describe("Confirm new users' email addresses with a mailed link (strategy jwt or both)."),
         force: z.boolean().optional().describe("Overwrite the generated auth files."),
       },
       annotations: writes,
     },
-    safe(async ({ cwd, strategy, roles, permissions, force }) => {
+    safe(async ({ cwd, strategy, roles, permissions, passwordReset, verifyEmail, force }) => {
       const args = ["scaffold:auth", "--yes"];
       if (strategy) args.push("--strategy", strategy);
+      if (passwordReset) args.push("--password-reset");
+      if (verifyEmail) args.push("--verify-email");
       if (roles) args.push("--roles", roles);
       args.push(...tri("permissions", permissions));
       if (force) args.push("--force");

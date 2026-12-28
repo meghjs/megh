@@ -34,6 +34,13 @@ app
 }
 ```
 
+Only these two routes exist: `/healthz`, `/livez` and `/health/live` answer
+404 unless you choose those paths:
+
+```ts
+app.useHealth({ path: '/healthz', readyPath: '/readyz' });
+```
+
 Megh ORM registers the `database` check itself (`select 1`), and
 `useMessaging()` a `messaging` check that pings the broker, so you only add
 checks for the services you connect to yourself.

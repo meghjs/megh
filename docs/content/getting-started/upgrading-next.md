@@ -1,6 +1,6 @@
 ---
 title: Upcoming changes
-description: "Changes since 0.10.3 that will ship in 0.11.0: @MeghWorker is now @AppWorker, consistent names with the old ones kept until 1.0, REDIS_URL and MAIL_* environment variables without the MEGH_ prefix, renamed CLI commands and short flags, the ORM maps createdAt to created_at by default, camelCase auth JSON and plural controllers in newly generated code, redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, @Returns() to send only the fields of a DTO, interceptors that run around a route handler, sameSitePath() for redirect targets from the request, @url() for links in views."
+description: "Changes since 0.10.5 that will ship in 0.11.0: @MeghWorker is now @AppWorker, consistent names with the old ones kept until 1.0, REDIS_URL and MAIL_* environment variables without the MEGH_ prefix, renamed CLI commands and short flags, the ORM maps createdAt to created_at by default, camelCase auth JSON and plural controllers in newly generated code, redirects to other sites need allowExternal, uploads are saved outside public/ and their content is checked, @Returns() to send only the fields of a DTO, interceptors that run around a route handler, sameSitePath() for redirect targets from the request, @url() for links in views."
 ---
 
 # Upcoming changes
@@ -139,6 +139,7 @@ The API that `megh sc:auth` generates now answers `POST /auth/login`,
 | Old | New |
 | --- | --- |
 | `access_token` | `accessToken` |
+| `refresh_token` | `refreshToken` |
 | `token_type` | `tokenType` |
 | `expires_in` | `expiresIn` |
 | `api_key` | `apiKey` |

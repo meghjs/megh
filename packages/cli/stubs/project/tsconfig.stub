@@ -3,7 +3,6 @@
     "target": "ES2022",
     "module": "nodenext",
     "moduleResolution": "nodenext",
-    "rootDir": "./src",
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "outDir": "./dist",
@@ -12,8 +11,9 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
     "sourceMap": true,
-    "strict": false
+    "strict": true,
+    "strictPropertyInitialization": false
   },
-  "include": ["megh-env.d.ts", "src/**/*"],
+  "include": ["megh-env.d.ts", "src/**/*", "test/**/*"],
   "exclude": ["node_modules", "dist"]
 }

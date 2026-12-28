@@ -75,7 +75,9 @@ const ListUsers = z.object({
 });
 
 @Get('/')
-list(@Query(ListUsers) query: z.infer<typeof ListUsers>) { ... }
+list(@Query(ListUsers) query: z.infer<typeof ListUsers>) {
+  return query;
+}
 ```
 
 A keyed query parameter takes a schema for that one value. The schema decides

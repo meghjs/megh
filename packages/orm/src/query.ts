@@ -37,6 +37,7 @@ import {
   morphTypeOf,
   type RelationDefinition,
 } from "./relations";
+import { withoutCounting } from "./repeated-queries";
 import { hydrate, tableOf, withTimestamps } from "./state";
 import type {
   ColumnKeys,
@@ -1074,6 +1075,23 @@ export class ModelQuery<
     return row;
   }
 
+  /**
+   * The row with this primary key, within the query's other conditions:
+   * `Post.withTrashed().find(id)`, `Post.with("author").find(id)`.
+   */
+  async find(
+    id: string | number | bigint,
+  ): Promise<(Row<M, P, S, E> & X) | undefined> {
+    return this.clone().guard(this.model.primaryKey, id).first();
+  }
+
+  /** Like {@link find}, but throws a 404 `NotFoundException` when there is none. */
+  async findOrFail(
+    id: string | number | bigint,
+  ): Promise<Row<M, P, S, E> & X> {
+    return this.clone().guard(this.model.primaryKey, id).firstOrFail();
+  }
+
   async count(): Promise<number> {
     const db = getConnection();
     const ctx = this.context();
@@ -1279,7 +1297,9 @@ export class ModelQuery<
       if (query.selected && !query.selected.includes(pkProp)) {
         query.selected.push(pkProp);
       }
-      const rows = await query.limit(size).offset(0).get();
+      const rows = await withoutCounting(() =>
+        query.limit(size).offset(0).get(),
+      );
       if (rows.length === 0) return;
       yield rows;
       if (rows.length < size) return;

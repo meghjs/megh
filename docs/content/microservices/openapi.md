@@ -307,6 +307,8 @@ import { User } from '../models/user.model';
 
 @Controller('/users')
 export class UsersController {
+  constructor(private readonly users: UserService) {}
+
   @Get()
   @ApiResponse(200, Paginated(User))      // { data: User[], meta }
   index(@Query() query: ListUsersQuery) {

@@ -36,6 +36,7 @@ import {
   renderSocialController,
   renderSocialService,
   SOCIAL_PROVIDERS,
+  usesAccount,
   usesApiKeys,
   usesSocial,
   usesJwt,
@@ -47,6 +48,18 @@ import {
   type RoleMode,
   type SocialProvider,
 } from "./auth-files";
+
+import {
+  renderAccountController,
+  renderAccountDto,
+  renderAccountService,
+  renderAuthLinks,
+  renderAuthTest,
+  renderAuthTokens,
+  renderRefreshTokens,
+  renderResetPasswordMail,
+  renderVerifyEmailMail,
+} from "./auth-account-files";
 
 export type { AuthStrategy, RoleMode, SocialProvider } from "./auth-files";
 export const SOCIAL_PROVIDER_NAMES = Object.keys(SOCIAL_PROVIDERS) as SocialProvider[];
@@ -63,6 +76,10 @@ export type AuthOptions = {
   permissions?: boolean;
   /** scaffold:auth only: social sign-in providers, comma-separated (`google,github`). */
   social?: string;
+  /** scaffold:auth with JWTs only: reset a forgotten password by email. */
+  passwordReset?: boolean;
+  /** scaffold:auth with JWTs only: confirm a new user's email address. */
+  verifyEmail?: boolean;
   /** Overwrite generated auth files that already exist. */
   force?: boolean;
   /** Prompt when run in a terminal. */
@@ -113,6 +130,17 @@ async function ask(opts: AuthOptions, withStrategy: boolean, defaultRoles: RoleM
   if (roles !== undefined && !ROLE_MODES.includes(roles)) {
     throw new CliError(`Unknown --roles "${roles}". Choose from: ${ROLE_MODES.join(", ")}.`);
   }
+  let { passwordReset, verifyEmail } = opts;
+  // A reset signs the user out everywhere, which API keys have no notion of.
+  const noAccount = () => {
+    if (strategy !== "api-key" || !(passwordReset || verifyEmail)) return;
+    const flag = passwordReset ? "--password-reset" : "--verify-email";
+    throw new CliError(
+      `${flag} needs --strategy jwt or both. With api-key alone, signing in creates a permanent API key instead of a session, ` +
+        "so there is no session for these links to end or confirm.",
+    );
+  };
+  noAccount();
   if (isInteractive(opts)) {
     const prompt = (await import("inquirer")).default;
     if (withStrategy && !strategy) {
@@ -155,6 +183,22 @@ async function ask(opts: AuthOptions, withStrategy: boolean, defaultRoles: RoleM
         },
       ]));
     }
+    noAccount();
+    if (withStrategy && strategy !== "api-key" && passwordReset === undefined && verifyEmail === undefined) {
+      const { account } = await prompt.prompt([
+        {
+          type: "checkbox",
+          name: "account",
+          message: "Emails (space to pick, enter for none):",
+          choices: [
+            { name: "Password reset: a link to choose a new password", value: "reset" },
+            { name: "Email verification: a link that confirms a new user's address", value: "verify" },
+          ],
+        },
+      ]);
+      passwordReset = account.includes("reset");
+      verifyEmail = account.includes("verify");
+    }
     if (roles !== "none" && permissions === undefined) {
       ({ permissions } = await prompt.prompt([
         { type: "confirm", name: "permissions", message: "Should roles grant permissions?", default: true },
@@ -167,6 +211,8 @@ async function ask(opts: AuthOptions, withStrategy: boolean, defaultRoles: RoleM
     roles,
     permissions: roles !== "none" && permissions === true,
     social: withStrategy ? (social ?? []) : [],
+    passwordReset: withStrategy && passwordReset === true,
+    verifyEmail: withStrategy && verifyEmail === true,
   };
 }
 
@@ -188,13 +234,15 @@ function tableTemplates(projectRoot: string, plan: AuthChoice): { users: ModelTe
   if (plan.permissions) others.push(t("permission"), t("role_permission"));
   if (plan.roles === "multiple") others.push(t("user_role"));
   if (usesApiKeys(plan)) others.push(t("api_key"));
+  if (usesJwt(plan)) others.push(t("refresh_token"));
+  if (usesAccount(plan)) others.push(t("auth_token"));
   if (usesSocial(plan)) others.push(t("social_account"));
   return { users, others };
 }
 
 /** Columns the users table needs for this plan. */
 function requiredUserColumns(plan: AuthChoice, users: ModelTemplate): FieldDef[] {
-  const names = [...(plan.strategy ? ["email", "password"] : []), ...(plan.roles === "single" ? ["role_id"] : [])];
+  const names = [...(plan.strategy ? ["email", "password"] : []), ...(plan.verifyEmail ? ["email_verified_at"] : []), ...(plan.roles === "single" ? ["role_id"] : [])];
   return users.fields.filter((f) => names.includes(f.name));
 }
 
@@ -267,13 +315,16 @@ function patchModels(projectRoot: string, plan: AuthPlan) {
     });
   }
   if (usesApiKeys(plan)) patchModel(projectRoot, files("ApiKey"), { members: [hideColumns([plan.property("ApiKey", "key_hash")])] });
+  if (usesJwt(plan)) patchModel(projectRoot, files("RefreshToken"), { members: [hideColumns([plan.property("RefreshToken", "token_hash")])] });
+  if (usesAccount(plan)) patchModel(projectRoot, files("AuthToken"), { members: [hideColumns([plan.property("AuthToken", "token_hash")])] });
 }
 
 /** Register the handlers (and controller) in src/app.ts. */
 function patchApp(projectRoot: string, plan: AuthPlan) {
   const file = path.join(projectRoot, "src", "app.ts");
   const ext = isEsmProject(projectRoot) ? ".js" : "";
-  const register: { name: string; from: string; line: string; has: RegExp }[] = [];
+  const register: { name: string; from?: string; line: string; has: RegExp }[] = [];
+  if (usesAccount(plan)) register.push({ name: "useMail", line: "app.useMail();", has: /\.useMail\s*\(/ });
   if (plan.strategy) {
     register.push({
       name: "AppAuthentication",
@@ -298,11 +349,12 @@ function patchApp(projectRoot: string, plan: AuthPlan) {
   });
   const wanted = [
     ...(plan.strategy ? [{ name: "AuthController", from: `./controllers/auth.controller${ext}` }] : []),
+    ...(usesAccount(plan) ? [{ name: "AccountController", from: `./controllers/account.controller${ext}` }] : []),
     ...(usesSocial(plan) ? [{ name: "SocialAuthController", from: `./controllers/social-auth.controller${ext}` }] : []),
   ];
   const manual = () => {
     const steps = [
-      ...register.map((r) => `import { ${r.name} } from "${r.from}";  ${r.line}`),
+      ...register.map((r) => (r.from ? `import { ${r.name} } from "${r.from}";  ${r.line}` : r.line)),
       ...wanted.map((c) => `import { ${c.name} } from "${c.from}";  app.useControllers([..., ${c.name}])`),
     ];
     log.info(`  Register them in your app:\n${steps.map((s) => `    ${s}`).join("\n")}`);
@@ -317,17 +369,17 @@ function patchApp(projectRoot: string, plan: AuthPlan) {
       log.warn(`src/app.ts already calls ${r.line.split("(")[0]}(...): check that it uses ${r.name}.`);
     }
   }
-  const imports = add.map((r) => `import { ${r.name} } from ${quote}${r.from}${quote};`);
+  const imports = add.filter((r) => r.from).map((r) => `import { ${r.name} } from ${quote}${r.from}${quote};`);
   const controllers = /\.useControllers\s*\(\s*\[([^\]]*)\]/;
   const addControllers = wanted.filter((c) => !new RegExp(`\\b${c.name}\\b`).test(source));
   for (const c of addControllers) imports.push(`import { ${c.name} } from ${quote}${c.from}${quote};`);
-  if (!imports.length) return;
+  if (!imports.length && !add.length) return;
 
-  const last = [...source.matchAll(/^import .*;[ \t]*$/gm)].pop();
+  const last = imports.length ? [...source.matchAll(/^import .*;[ \t]*$/gm)].pop() : undefined;
   if (last) {
     const end = last.index! + last[0].length;
     source = `${source.slice(0, end)}\n${imports.join("\n")}${source.slice(end)}`;
-  } else {
+  } else if (imports.length) {
     source = `${imports.join("\n")}\n${source}`;
   }
 
@@ -381,17 +433,28 @@ function patchEnv(projectRoot: string) {
   appendEnv(
     projectRoot,
     "# Auth (megh scaffold:auth): signing key for access tokens and their lifetime.",
-    { JWT_SECRET: crypto.randomBytes(48).toString("hex"), JWT_EXPIRES_IN: "1d" },
-    { JWT_SECRET: "", JWT_EXPIRES_IN: "1d" },
+    { JWT_SECRET: crypto.randomBytes(48).toString("hex"), JWT_EXPIRES_IN: "15m" },
+    { JWT_SECRET: "", JWT_EXPIRES_IN: "15m" },
   );
+}
+
+/** Where the app answers, unless .env has an APP_URL. */
+function defaultAppUrl(projectRoot: string): string {
+  const envFile = path.join(projectRoot, ".env");
+  const port = fs.existsSync(envFile) ? fs.readFileSync(envFile, "utf8").match(/^\s*PORT\s*=\s*(\d+)/m)?.[1] : undefined;
+  return `http://localhost:${port ?? "3000"}`;
+}
+
+/** APP_URL, which the links in auth mails start with. */
+function patchAccountEnv(projectRoot: string) {
+  const env = { APP_URL: defaultAppUrl(projectRoot) };
+  appendEnv(projectRoot, "# Where the app answers (megh scaffold:auth): links in auth mails start with it.", env, env);
 }
 
 /** The app's URL, the state-cookie secret and each provider's keys. */
 function patchSocialEnv(projectRoot: string, plan: AuthPlan) {
-  const envFile = path.join(projectRoot, ".env");
-  const port = fs.existsSync(envFile) ? fs.readFileSync(envFile, "utf8").match(/^\s*PORT\s*=\s*(\d+)/m)?.[1] : undefined;
   const keys = Object.fromEntries(plan.social.flatMap((name) => SOCIAL_PROVIDERS[name].env.map((k) => [k, ""])));
-  const shared = { APP_URL: `http://localhost:${port ?? "3000"}`, OAUTH_RETURN_ORIGINS: "" };
+  const shared = { APP_URL: defaultAppUrl(projectRoot), OAUTH_RETURN_ORIGINS: "" };
   appendEnv(
     projectRoot,
     "# Social sign-in (megh scaffold:auth --social): callback URLs are APP_URL + /auth/<provider>/callback.",
@@ -504,7 +567,7 @@ function modelProperties(projectRoot: string): AuthPlan["property"] {
 }
 
 async function generate(projectRoot: string, picked: AuthChoice, opts: AuthOptions) {
-  const choice: AuthChoice = usesSocial(picked) ? { ...picked, routePrefix: routePrefix(projectRoot) } : picked;
+  const choice: AuthChoice = { ...picked, routePrefix: routePrefix(projectRoot) };
   const { migrations: migrationsDir, seeders } = databasePaths(projectRoot);
   const at = (rel: string) => path.join(projectRoot, ...rel.split("/"));
   const seederRel = relPath(projectRoot, path.join(seeders, "roles.seeder.ts"));
@@ -512,11 +575,24 @@ async function generate(projectRoot: string, picked: AuthChoice, opts: AuthOptio
   const files: Record<string, (plan: AuthPlan) => string> = {};
   if (choice.strategy) {
     if (usesJwt(choice)) files["src/auth/jwt.ts"] = renderJwt;
+    if (usesJwt(choice)) files["src/auth/refresh-tokens.ts"] = (p) => renderRefreshTokens(p, paths);
     if (usesApiKeys(choice)) files["src/auth/api-keys.ts"] = renderApiKeys;
     files["src/auth/authentication.ts"] = (p) => renderAuthentication(p, paths);
     files["src/dtos/auth.dto.ts"] = renderAuthDto;
     files["src/services/auth.service.ts"] = (p) => renderAuthService(p, paths);
     files["src/controllers/auth.controller.ts"] = (p) => renderAuthController(p, paths);
+  }
+  if (usesAccount(choice)) {
+    files["src/auth/auth-tokens.ts"] = (p) => renderAuthTokens(p, paths);
+    files["src/auth/links.ts"] = renderAuthLinks;
+    if (choice.passwordReset) files["src/mail/reset-password.mail.ts"] = () => renderResetPasswordMail(paths);
+    if (choice.verifyEmail) files["src/mail/verify-email.mail.ts"] = () => renderVerifyEmailMail(paths);
+    files["src/dtos/account.dto.ts"] = renderAccountDto;
+    files["src/services/account.service.ts"] = (p) => renderAccountService(p, paths);
+    files["src/controllers/account.controller.ts"] = (p) => renderAccountController(p, paths);
+  }
+  if (usesJwt(choice) && fs.existsSync(at("vitest.e2e.config.mts"))) {
+    files["test/auth-flows.e2e-spec.ts"] = (p) => renderAuthTest(p, paths);
   }
   if (usesSocial(choice)) {
     files["src/auth/social.ts"] = renderSocialConfig;
@@ -612,6 +688,7 @@ async function generate(projectRoot: string, picked: AuthChoice, opts: AuthOptio
   patchApp(projectRoot, plan);
   if (usesRoles(plan)) patchEntrySeeder(projectRoot, seeders);
   if (usesJwt(plan)) patchEnv(projectRoot);
+  if (usesAccount(plan)) patchAccountEnv(projectRoot);
   if (plan.strategy) patchOpenApi(projectRoot, plan);
   if (usesSocial(plan)) {
     patchSocialEnv(projectRoot, plan);
@@ -667,7 +744,7 @@ export async function scaffoldAuth(opts: AuthOptions = {}): Promise<AuthPlan> {
   const choice = await ask(opts, true, "none");
   const plan = await generate(projectRoot, choice, opts);
   await installPackages(projectRoot, patchPackageJson(projectRoot, plan), opts);
-  const signedIn = usesJwt(plan) ? "{ accessToken, ... }" : "{ apiKey, ... }";
+  const signedIn = usesJwt(plan) ? "{ accessToken, refreshToken, ... }" : "{ apiKey, ... }";
 
   log.info(
     [
@@ -675,7 +752,18 @@ export async function scaffoldAuth(opts: AuthOptions = {}): Promise<AuthPlan> {
       "  Routes:",
       "    POST /auth/register   { name, email, password }",
       `    POST /auth/login      { email, password } → ${signedIn}`,
+      ...(usesJwt(plan)
+        ? [
+            `    POST /auth/refresh    { refreshToken } → ${signedIn}`,
+            "    POST /auth/logout     { refreshToken }, POST /auth/logout-all",
+          ]
+        : []),
       "    GET  /auth/me",
+      ...(plan.passwordReset ? ["    POST /auth/forgot-password { email }, POST /auth/reset-password { token, password }"] : []),
+      ...(plan.verifyEmail ? ["    POST /auth/verify-email { token }, POST /auth/verify-email/resend"] : []),
+      ...(usesAccount(plan)
+        ? ["  Mailed links go to pages of yours under APP_URL (src/auth/links.ts). Set up a mailer with MAIL_*: production needs one."]
+        : []),
       ...(usesApiKeys(plan) ? ["    GET|POST /auth/api-keys, DELETE /auth/api-keys/:id"] : []),
       ...(usesSocial(plan)
         ? [

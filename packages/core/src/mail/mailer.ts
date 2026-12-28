@@ -745,3 +745,6 @@ function pick<T extends Mailable>(
   ) as SentMail<T>[];
   return filter ? ofType.filter(filter) : ofType;
 }
+
+/** The {@link Mailer}, for code outside a class: `await mailer.to(user.email).send(...)`. */
+export const mailer = new Mailer();

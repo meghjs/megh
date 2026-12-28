@@ -45,7 +45,11 @@ export type InertiaPage = {
   version: string;
 };
 
-/** Session key the validation errors are flashed under. */
+/**
+ * Session key the validation errors are flashed under.
+ *
+ * @internal
+ */
 export const INERTIA_ERRORS_KEY = "errors";
 
 const ROOT_ID = /^[A-Za-z][\w-]*$/;
@@ -255,6 +259,8 @@ export async function buildPage(
  * JSON for a `<script type="application/json">` element. `<`, `>` and `&`
  * become `<` etc. so a prop cannot close the element; the result is
  * still valid JSON and is not HTML-entity encoded.
+ *
+ * @internal
  */
 export function serializePage(page: InertiaPage): string {
   return JSON.stringify(page).replace(

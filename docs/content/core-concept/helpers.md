@@ -130,13 +130,15 @@ npm install date-fns @date-fns/tz
 ```
 
 ```ts
+import { DateHelper } from '@meghjs/core';
+import { nextFriday, format } from 'date-fns';
+import { bn } from 'date-fns/locale';
+
 // Business days (date-fns)
 DateHelper(invoice.issuedAt).addBusinessDays(10).asDate();
 DateHelper(start).businessDaysUntil(end);
 
 // Any date-fns function: a Date result goes on in the chain
-import { nextFriday, format } from 'date-fns';
-import { bn } from 'date-fns/locale';
 DateHelper(d).fns(nextFriday).fns(format, 'PPPP', { locale: bn });
 
 // Time zones (@date-fns/tz): later steps work in that zone

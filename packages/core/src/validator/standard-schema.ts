@@ -79,6 +79,8 @@ function segmentKey(segment: PropertyKey | StandardSchemaV1.PathSegment) {
  * path (dotted, `items.0.email`; `""` for the value itself) whose
  * `constraints` map the issue code (Zod's `code`, else `schema`) to its
  * message.
+ *
+ * @internal
  */
 export function toValidationIssues(
   issues: ReadonlyArray<StandardSchemaV1.Issue>,

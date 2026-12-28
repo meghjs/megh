@@ -412,6 +412,8 @@ export function packageJson(
     build: "megh build",
     // Not `megh start`: the CLI isn't there after `npm ci --omit=dev`.
     start: "node --enable-source-maps dist/serve.js",
+    // The app and its tests; `build` leaves the tests out.
+    typecheck: "tsc --noEmit",
   };
   if (!minimal) {
     Object.assign(scripts, {
@@ -613,7 +615,7 @@ export async function createApplication(name: string, opts: NewOptions = {}): Pr
   if (skipInstall) {
     log.section("Skipping dependency install");
   } else {
-    log.section(`Installing dependencies (${pm})`);
+    log.section(`Installing dependencies (${pm}). This can take a minute.`);
     try {
       await runInstall(pm, root);
       log.success("Dependencies installed");

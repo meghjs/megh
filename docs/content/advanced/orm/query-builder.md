@@ -146,6 +146,8 @@ transaction, inside `Model.transaction()`). Type it from your models with
 
 ```ts
 import { Model, type DatabaseOf } from '@meghjs/orm';
+import type { Post } from '../models/post.model';
+import type { User } from '../models/user.model';
 
 type DB = DatabaseOf<typeof User | typeof Post>;
 

@@ -25,7 +25,19 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 **Note:** Version bump only for package @meghjs/orm
 
+## [0.10.5](https://github.com/meghjs/megh/compare/v0.10.4...v0.10.5) (2026-12-27)
 
+### Features
+
+* **orm:** warn in development about a query repeated in one request ([5dddbbe](https://github.com/meghjs/megh/commit/5dddbbea6fe642910eceaae25323a1a2e5df8e3f)), closes [#274](https://github.com/meghjs/megh/issues/274)
+
+
+
+## [0.10.4](https://github.com/meghjs/megh/compare/v0.10.3...v0.10.4) (2026-12-27)
+
+### Bug Fixes
+
+* **orm:** add find() and findOrFail() to queries ([829e850](https://github.com/meghjs/megh/commit/829e850c4999c4cc174682881c3288e45102689e))
 
 
 

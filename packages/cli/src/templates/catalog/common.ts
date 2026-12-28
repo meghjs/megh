@@ -63,5 +63,23 @@ export const common = domain("common", "Common", "Users, roles, categories and o
     ["user_id:cascade", "provider:string(32)", "provider_id:string(255)", "email?:string(255)"],
     { unique: [["provider", "provider_id"]] },
   ],
+  [
+    "refresh_token",
+    "A refresh token of a sign-in; only its SHA-256 hash is stored",
+    [
+      "user_id:cascade",
+      "family:string(36):index",
+      "token_hash:string(64):unique",
+      "expires_at:timestamp",
+      "used_at?:timestamp",
+      "revoked_at?:timestamp",
+    ],
+  ],
+  [
+    "auth_token",
+    "A single-use token mailed to a user (password reset, email verification); only its SHA-256 hash is stored",
+    ["user_id:cascade", "purpose:string(32)", "email:string(255)", "token_hash:string(64):unique", "expires_at:timestamp"],
+    { unique: [["user_id", "purpose"]] },
+  ],
   ["setting", "An application setting", ["name:string(128):unique", "value?:text", "group?:string(64)"]],
 ]);

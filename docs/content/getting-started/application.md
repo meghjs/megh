@@ -24,9 +24,8 @@ app.run(3000);
 
 ## Creating the app
 
-`Megh.createApplication(options?)` returns the application. It's a singleton:
-calling it again returns the same app, and the options of the later calls are
-ignored. Pass every option in the first call.
+`Megh.createApplication(options?)` returns a new application on every call. To
+use the same app in other files, export it from `src/app.ts` and import it.
 
 | Option | Default | |
 |--------|---------|---|
